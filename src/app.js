@@ -132,6 +132,8 @@ function effect(type,b){
    learned.vault++;scatter(s.x,s.y-6,8,'star',.75);play('bounce',.6,1.24);setHUD();break;
   case 'slidejump':
    ring(s.x,s.y,7,90);label(s.x+30,s.y-100,'SLIDE JUMP!',CREAM,25,.5);setHUD();break;
+  case 'duck':
+   scatter(s.x+8,s.y-3,8,'dust',.8);play('launch',.28,1.9);break;
   case 'tackle':
    ring(s.x,s.y,6,70);play('launch',.25,1.4);break;
   case 'turn':
@@ -217,7 +219,7 @@ function effect(type,b){
     else if(name&&!b.gold)label(b.x-55,b.y-102,(s.combo>1?s.combo+'× ':'')+name,b.perfect?SUN:CREAM,27,.43);
     play('hit',.92,random(.93,1.07));break;
   case 'hurt':
-    if(!reduced)shake=9;
+    relearn(b);if(!reduced)shake=9;
     stop(.07);buzz(40);
     if(!reduced)$('hearts').animate([{transform:'scale(1)'},{transform:'scale(1.19)',filter:'brightness(2.8)',offset:.24},{transform:'scale(1)'}],{duration:430});
     scatter(s.x,s.y-38,11,'feather');play('pop',.75,.65);setHUD();
@@ -328,7 +330,7 @@ function bare(s){
  s.ribbons=[];s.zips=[];s.gusts=[];s.zaps=[];s.belts=[];s.decks=s.decks.filter(d=>!d.gad&&!d.floor);
 }
 function prepare(index=0,bank,wallCount=0){
- banner={k:-1,t:-9};
+ banner={k:-1,t:-9};coach=null;coachRest=0;
  track.length=0;lip=0;tempo=1;hold=0;s=level(index,bank,profile.gear);s.credited=0;time=0;f=0;ageEnd=0;shake=0;
  particles=[];tossed=[];labels=[];setPause(false);
  const lesson=wallCount==='bounce',spar=wallCount==='boss'||lesson;
@@ -396,6 +398,7 @@ $('practice').onclick=()=>{closePanel();practice()};
 $('home').onclick=$('backHome').onclick=backHome;
 $('longWall').onclick=()=>practice(s.training===2?4:2);
 function doAction(){
+ learn();
  initSound();
  let retry=false;
  if(paused){setPause(false);return}
@@ -478,6 +481,7 @@ function help(){
      else if(s.rush>.18){msg='Chilli Rush!  Smash through chefs';style='gold hot'}
    }
  }
+ if(coach){msg=coach.msg;style='gold coach'}
  if(label.textContent!==msg){
    label.textContent=msg;
    if(msg&&!reduced)label.animate([{scale:.9,opacity:.3},{scale:1,opacity:1}],{duration:130,easing:'ease-out'});
@@ -488,6 +492,77 @@ function help(){
 // Hold a steady frame rate by trading resolution for it. If a step down buys
 // nothing the display itself is slow (battery saver, a throttled tab), so
 // the sharper picture comes back and stays.
+let slideDust=0;
+// ---- Coach ----
+// The first times a move matters the world all but stops, names the button and
+// waits for it. Nothing about the move itself changes.
+const coachKey='bangkok.coach.1',TIMES={jump:3,cross:2,mark:1,hat:2,vault:2,leap:1,climb:2,kick:4,spike:2,pot:1,vent:1,cloth:1,zip:1,gust:1,high:1};
+let taught={},coach=null,coachRest=0;
+try{taught=JSON.parse(localStorage.getItem(coachKey))||{}}catch{}
+function moment(){
+ if(s.held||s.freeze>0||s.rewind>0||s.dive||s.zip||s.mantle)return;
+ const v=s.speed,T=tap().toUpperCase();
+ if(s.wall)return s.wall.low?s.wall.wait>.05&&['climb',T+' to run up the wall']:s.wall.wait>.09&&['kick',T+' to kick off the wall'];
+ if(s.vault)return s.vault.e&&!s.vault.e.gold&&s.vault.u>.42&&s.vault.u<.75&&['vault',T+' to spring off the hat'];
+ if(!s.ground){
+   const hat=bounceTarget(s);
+   if(hat&&s.vy>0&&hat.y-72-s.y<46)return ['hat',T+' as you land on the gold hat'];
+   if(s.vy>40&&s.decks.some(d=>d.gad==='cloth'&&s.x>d.l&&s.x<d.r&&d.y-s.y>0&&d.y-s.y<30))return ['cloth','HOLD to bounce sky high'];
+   if(s.gusts.length&&gustAt(s))return ['gust','HOLD to ride the wind'];
+   return;
+ }
+ const bar=s.duck>0&&s.ceilings.find(c=>c.low&&s.x>c.l&&s.x<c.r&&s.x>c.r-46);
+ if(bar)return ['leap',T+' to leap out of the slide'];
+ if(s.duck>0)return;
+ const hat=s.chefs.find(e=>e.gold&&!e.dead&&abs(e.mark-s.x)<9);
+ if(hat)return ['mark',T+' on the yellow mark'];
+ const thorn=s.chefs.find(e=>e.type==='spike'&&!e.dead&&abs(e.y-s.y)<4&&e.x-s.x<.46*v&&e.x-s.x>.36*v);
+ if(thorn)return ['spike',T+' to jump the spikes. Never land on them'];
+ const soon=q=>abs(q.p.y-s.y)<6&&q.x-s.x<.46*v&&q.x-s.x>.36*v;
+ if(s.pots.some(soon))return ['pot',T+' to jump the hot wok'];
+ if(s.vents.some(soon))return ['vent',T+' to jump the steam'];
+ const j=s.jumps.find(j=>s.x<j.edge-8&&j.edge-s.x<120);
+ if(!j||j.launch||['rope','dragon','planks'].includes(j.via)||abs(s.y-j.y)>6)return;
+ const left=j.edge-s.x;
+ if(j.via==='zip')return left<70&&['zip',T+' to catch the line'];
+ if(j.via)return left<34&&['cross',j.via==='cloth'?T+' to jump onto the awning':T+' to jump across'];
+ return j.high?left<62&&['high','HOLD to jump higher and glide']:left<80&&['jump',T+' to jump the gap'];
+}
+function coaching(dt){
+ coachRest-=dt;
+ if(coach){
+   coach.t+=dt;
+   // Someone who only wants to watch is never stuck.
+   if(coach.t>4||s.state!=='run'){coach=null;coachRest=1.2}
+   return;
+ }
+ if(coachRest>0||s.state!=='run'||s.boss||s.spar||s.training)return;
+ const m=moment();
+ if(m&&(taught[m[0]]||0)<TIMES[m[0]])coach={id:m[0],msg:m[1],t:0};
+}
+// Whatever just went wrong is worth showing again.
+function relearn(cause){
+ const id=cause==='fall'?s.jumps.find(j=>s.x>j.edge-60&&s.x<j.land.l+60)?.via?'cross':'jump':{spike:'spike',hot:'pot',steam:'vent'}[cause];
+ if(!id||!taught[id])return;
+ taught[id]--;coach=null;try{localStorage.setItem(coachKey,JSON.stringify(taught))}catch{}
+}
+function learn(){
+ if(!coach||coach.t<.12)return;
+ taught[coach.id]=(taught[coach.id]||0)+1;coach=null;coachRest=.5;tempo=.75;
+ try{localStorage.setItem(coachKey,JSON.stringify(taught))}catch{}
+}
+function renderGuide(){
+ const T=tap();
+ $('moves').innerHTML=[
+  [T,'Jump','Do it at every gap.'],
+  ['Hold','Jump higher','Keep holding to glide.'],
+  [T+' on a hat','Spring off','The chicken hops chefs on its own. '+T+' mid-hop to launch off the hat. Gold hats go highest.'],
+  [T+' on a wall','Climb','Run up it, then '+T.toLowerCase()+' again to kick off.'],
+  [touch?'Swipe down':'Press ↓','Slam or tackle','In the air it slams. On the ground it knocks chefs over.'],
+  ['Automatic','Hop and slide','The chicken hops crates and slides under signs. '+T+' at the end of a slide to leap out.'],
+  ['Avoid','Spikes, steam and live wires','Jump the green spiky helmets. Never land on them.']
+ ].map(([k,n,d])=>'<div class="move"><b>'+k+'</b><div><strong>'+n+'</strong>'+d+'</div></div>').join('');
+}
 let trial=0,settled=false;
 // Start from what suited this device last time, for a few days.
 const sharpKey='bangkok.sharp.1';
@@ -522,6 +597,8 @@ function play1(dt){
  }
  // Claws scrape on the way down a wall.
  if(s.wall&&!s.wall.low&&s.vy>30&&!reduced&&random(0,1)<dt*26)puff(s.wall.x+s.wall.side*22,s.y-14);
+ // A slide throws up dust and sparks from under the feet.
+ if(s.duck>0&&s.ground&&!reduced&&(slideDust+=dt)>.035){slideDust=0;puff(s.x+random(-6,20),s.y-2);if(random(0,1)<.5)scatter(s.x+16,s.y-3,1,'spark',.35)}
  // Small corrections at a landing are absorbed over a few frames.
  lip=clamp(lip+(s.nudge||0),-24,24)*Math.exp(-dt*20);s.nudge=0;
  if(s.ground&&s.state==='run'&&!s.wall&&!s.duck){
@@ -541,7 +618,8 @@ function frame(now){
    tune(dt);
    const ko=s.state==='clear'&&s.boss&&ageEnd<.75;
    tempo=mix(tempo,ko?.3:playSpeed(s),1-Math.exp(-dt*13));
-   const step=dt*(hold>0?.04:tempo);hold=Math.max(0,hold-dt);
+   coaching(dt);
+   const step=dt*(coach?.015:hold>0?.04:tempo);hold=Math.max(0,hold-dt);
    play1(step);
    if(s.state==='lost'||s.state==='clear'){
     if(s.state==='lost')s.hurtAge+=dt;
@@ -558,7 +636,7 @@ function frame(now){
 }
 let pointer=null,keyHeld=null,swipeY=null;
 $('game').addEventListener('pointerdown',e=>{
- if(!e.isPrimary||e.button!==0||overlay()||e.target.closest('.tools button,.panel,#shop,#routes,#extras,#practiceExtras,#home'))return;
+ if(!e.isPrimary||e.button!==0||overlay()||e.target.closest('.tools button,.panel,#shop,#routes,#extras,#practiceExtras,#home,#how'))return;
  if(e.target.closest('#card')&&!e.target.closest('#again'))return;
  touch=e.pointerType!=='mouse';e.preventDefault();pointer=e.pointerId;swipeY=e.clientY;
  $('game').focus({preventScroll:true});$('game').setPointerCapture(pointer);doAction();
@@ -577,6 +655,7 @@ for(const id of ['action','again']){
  $(id).onclick=e=>{if(e.detail===0){doAction();release(s);$('game').focus({preventScroll:true})}};
 }
 $('reset').onclick=doReset;
+$('reteach').onclick=()=>{taught={};try{localStorage.removeItem(coachKey)}catch{}closePanel()};
 $('pause').onclick=()=>{if(s.state==='ready'||s.state==='run')setPause(!paused);$('game').focus({preventScroll:true})};
 window.addEventListener('keydown',e=>{
  if(e.altKey||e.metaKey||e.ctrlKey)return;

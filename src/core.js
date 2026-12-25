@@ -499,8 +499,14 @@ const flowTier=s=>s.boss?0:Math.min(3,Math.floor(s.combo/3));
 // shape while a long chain runs faster and a gold hat gets a beat to read.
 function playSpeed(s){
  if(s.state!=='run')return 1;
- if(!s.prime&&!s.held&&(s.late>0||bounceTarget(s)))return .8;
- return 1+.03*flowTier(s);
+ if(!s.prime&&!s.held&&(s.late>0||bounceTarget(s)))return .86*pulse(s);
+ return pulse(s)*(1+.04*flowTier(s));
+}
+// The whole game runs quicker as a stage goes on, and each stage starts
+// quicker than the last. Distances and jumps stay exactly the same.
+function pulse(s){
+ if(s.boss||s.spar||s.training)return 1;
+ return 1.14+.015*s.stage+.12*clamp(s.x/s.finish,0,1);
 }
 const hatHeight=e=>FOES[e.type]?.h||hatHeight0(e);
 const hatWidth=e=>FOES[e.type]?.w||hatWidth0(e);
@@ -832,7 +838,7 @@ function advance(s,dt,emit){
      const rolling=ramp&&s.x>ramp.lip&&s.x<ramp.bottom;
      s.slide=mix(s.slide,rolling&&s.ground?1:0,1-Math.exp(-dt*13));
      // Landing out of a backward kick plants the feet before running on.
-     const pace=s.speed*(1+s.slide*.34)*(1-clamp(s.turn/.18,0,1)*.85)*(1+.5*Math.min(1,s.dash/.35));
+     const pace=s.speed*(1+s.slide*.34)*(1-clamp(s.turn/.18,0,1)*.85)*(1+.5*Math.min(1,s.dash/.35))*(s.duck>0&&s.ground?1.3:1);
      s.x+=dt*pace*s.dir;s.leg+=dt*(s.speed?pace:300)*STRIDE;
      fly(s,dt);
    }
@@ -876,7 +882,7 @@ function advance(s,dt,emit){
    }
    if(s.ground&&s.dir>0&&!s.wall&&!s.boss){
      const bar=lowBar(s);
-     if(bar)s.duck=Math.max(s.duck,.1);
+     if(bar){if(s.duck<=0)emit('duck',bar);s.duck=Math.max(s.duck,.05)}
      const q=obstacle(s);
      if(q&&!bar){
        if(s.tackle>0||s.rush>0&&!q.e?.gold){

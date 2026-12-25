@@ -15,7 +15,7 @@ const TAP=610/PULL,tapTo=h=>TAP+fallFor(136-h);
 const LEAP=640/PULL,leapTo=(h,from=0)=>LEAP+fallFor(from+149-h);
 // Where the next thing goes after a last hat: one bounce away if it can be
 // bounced on or vaulted, a landing and a breath later if it has to be read.
-const LINK=.82,READ=1.25;
+const LINK=.8,READ=1.05;
 const hatTop=(type,h=0)=>h+({rider:72,wok:72,lid:76,monkey:118}[type]||FOES[type].h);
 // How far a creature comes to meet the bird before they touch.
 function meets(type,v,pace=0){
@@ -37,7 +37,7 @@ const patterns={
  guard:{hard:1,make(k,x){k.into(x,76);return k.row(x,['lid'])}},
  ledge:{hard:1,tall:true,rest:1,make(k,x,v){k.step(x,.5*v,64);for(let i=0;i<3;i++)k.coin(x+.12*v+i*46,108);k.spice(x+.25*v,270);return x+.5*v}},
  // Crates a spring apart. Land, touch, go again.
- hurdles:{hard:1,low:1,rest:1,make(k,x,v){for(let i=0;i<3;i++){k.crate(x+i*1.2*v);k.over(x+i*1.2*v)}return x+2.4*v}},
+ hurdles:{hard:1,low:1,rest:1,make(k,x,v){for(let i=0;i<3;i++){k.crate(x+i*.86*v);k.over(x+i*.86*v)}return x+1.72*v}},
  // Cooks in a row: vault them all, or bounce down the line.
  duo:{hard:1,make(k,x){k.into(x);return k.row(x,['wok','wok'])}},
  trio:{hard:2,make(k,x){k.into(x);return k.row(x,['wok','wok','lid'])}},
@@ -56,9 +56,9 @@ const patterns={
    k.step(x,w,96);k.cook(hat,'wok');k.step(far,130,184);
    for(let i=0;i<4;i++)k.coin(mix(hat,far,(i+.6)/4),130+i*32);k.spice(far+70,250);return far+130}},
  // Low sign. The bird slides under it, or runs along the top.
- duck:{hard:1,rest:1,make(k,x,v){const w=.75*v;k.bar(x,w);for(let i=0;i<4;i++)k.coin(x+30+i*(w-60)/3,22);for(let i=0;i<3;i++)k.coin(x+50+i*54,136);return x+w}},
+ duck:{hard:1,rest:1,make(k,x,v){const w=.5*v;k.bar(x,w);for(let i=0;i<4;i++)k.coin(x+30+i*(w-60)/3,22);for(let i=0;i<3;i++)k.coin(x+50+i*54,136);return x+w}},
  // A cook right behind a low sign. A tap held through the slide lands on him.
- ambush:{hard:2,make(k,x,v){const out=k.slide(x,.55*v);k.leap(out,72);return k.row(out+v*leapTo(72),['wok','wok'])}},
+ ambush:{hard:2,make(k,x,v){const out=k.slide(x,.42*v);k.leap(out,72);return k.row(out+v*leapTo(72),['wok','wok'])}},
  // Steam that keeps time. Run through when it is off, hop it when it is on.
  vent:{hard:1,low:1,read:1,rest:1,make(k,x){k.vent(x,0);k.over(x);return x}},
  // A second apart and half a cycle out of step, so they always agree: either
@@ -78,10 +78,10 @@ const patterns={
  dog:{hard:1,make(k,x){k.into(x,46);return k.row(x,['dog'])}},
  pack:{hard:2,make(k,x){k.into(x,46);return k.row(x,['dog','dog','dog'])}},
  doghop:{hard:2,make(k,x,v){k.crate(x);k.leap(x,46,60);return k.row(x+v*leapTo(46,60),['dog','wok'])}},
- dogbar:{hard:2,make(k,x,v){const out=k.slide(x,.6*v);k.leap(out,46);return k.row(out+v*leapTo(46),['dog'])}},
+ dogbar:{hard:2,make(k,x,v){const out=k.slide(x,.42*v);k.leap(out,46);return k.row(out+v*leapTo(46),['dog'])}},
  // ---- Low things in a row ---- slide, hop, slide.
- limbo:{hard:2,rest:1,make(k,x,v){const w=.45*v,b=x+w+.95*v;k.slide(x,w);k.crate((x+w+b)/2);k.over((x+w+b)/2);return k.slide(b,w)}},
- laundry:{hard:1,tall:true,make(k,x,v){const out=k.slide(x,.5*v);k.shelf(x+40,.85*v,214);k.leap(out,72);return k.row(out+v*leapTo(72),['wok'])}},
+ limbo:{hard:2,rest:1,make(k,x,v){const w=.38*v,b=x+w+.95*v;k.slide(x,w);k.crate((x+w+b)/2);k.over((x+w+b)/2);return k.slide(b,w)}},
+ laundry:{hard:1,tall:true,make(k,x,v){const out=k.slide(x,.42*v);k.shelf(x+40,.85*v,214);k.leap(out,72);return k.row(out+v*leapTo(72),['wok'])}},
  // ---- Birds ---- a moving staircase if you keep bouncing.
  flock:{hard:2,tall:true,make(k,x,v){k.crate(x);k.leap(x,138,60);const end=k.row(x+v*leapTo(138,60),[['crow',104,70],['crow',146,70],['crow',188,70]]);k.spice(end-.2*v,340);return end}},
  kites:{hard:2,tall:true,make(k,x,v){k.step(x,.5*v,70);return k.row(x+.42*v+v*tapTo(114),[['crow',150,40],['crow',150,40]])}},
@@ -100,12 +100,12 @@ const patterns={
  spiketrio:{hard:3,rest:1,make(k,x,v){for(const at of [x,x+1.6*v]){k.into(at);k.cook(at,'wok');k.foe(at+.62*v,'spike');k.flight(at,72,513,.88)}return x+2.22*v}},
  stallspike:{hard:2,read:1,tall:true,make(k,x,v){k.cloth(x,64,132);k.into(x,64);k.foe(x+.45*v,'spike');k.flight(x,64,612,.95);return k.row(x+.45*v+BEAT*v,['wok'])}},
  spikestack:{hard:3,tall:true,rest:1,make(k,x,v){const w=.5*v,e=x+w;k.step(x,w,92);k.foe(e+.42*v,'spike');k.flight(e-20,92,610,1);k.step(e+1.0*v,.4*v,46);return e+1.4*v}},
- spikebar:{hard:3,rest:1,make(k,x,v){const out=k.slide(x,.55*v);k.foe(out+LEAP*v,'spike');k.leap(out,0);return out+LEAP*v}},
+ spikebar:{hard:3,rest:1,make(k,x,v){const out=k.slide(x,.42*v);k.foe(out+LEAP*v,'spike');k.leap(out,0);return out+LEAP*v}},
  bells:{hard:1,tall:true,rest:1,make(k,x,v){k.step(x,80,58);k.shelf(x+.36*v,.5*v,160);k.foe(x+1.02*v,'spike');k.shelf(x+1.2*v,.5*v,210);return x+1.02*v}},
  // ---- Monkeys ---- they bounce on a beat. Run under or hop their heads.
  monkey:{hard:1,read:1,make(k,x){k.coin(x,224);return k.row(x,[['monkey',0]])}},
  monkeys:{hard:2,read:1,tall:true,make(k,x,v){const end=k.row(x,[['monkey',0],['monkey',.33],['monkey',.66]]);for(let i=0;i<3;i++)k.coin(x+i*BEAT*v,236);k.spice(x+BEAT*v,300);return end}},
- monkeybar:{hard:2,make(k,x,v){const out=k.slide(x,.55*v);k.leap(out,118);return k.row(out+v*leapTo(118),[['monkey',.2]])}},
+ monkeybar:{hard:2,make(k,x,v){const out=k.slide(x,.42*v);k.leap(out,118);return k.row(out+v*leapTo(118),[['monkey',.2]])}},
  canopy:{hard:3,tall:true,make(k,x,v){k.step(x,90,110);k.shelf(x+120,1.1*v,178);return k.row(x+90+.5*v,[['monkey',.5],['monkey',.1]])}},
  // ---- Cargo ---- stacks to climb, and a cook to land on at the far end.
  cargo:{hard:2,tall:true,rest:1,make(k,x,v){const w=.44*v,hat=x+2*w+v*fallFor(184-76)+14;k.step(x,w,92);k.step(x+w,w,184);k.cook(hat,'lid');k.step(hat+.5*v,.42*v,92);
@@ -128,7 +128,7 @@ const patterns={
  // ---- Lion dancers ---- two hits, and his back is a trampoline.
  lion:{hard:1,make(k,x){k.into(x,92);return k.row(x,['lion'])}},
  lions:{hard:3,make(k,x){k.into(x,92);return k.row(x,['lion','wok','lion'])}},
- lionbar:{hard:2,make(k,x,v){const out=k.slide(x,.6*v);k.leap(out,92);return k.row(out+v*leapTo(92),['lion'])}},
+ lionbar:{hard:2,make(k,x,v){const out=k.slide(x,.42*v);k.leap(out,92);return k.row(out+v*leapTo(92),['lion'])}},
  // Vault cook, rider above. The kick off the first reaches the second.
  lift:{hard:3,tall:true,make(k,x,v){k.cook(x,'wok');k.into(x);k.leap(x,176,72);const end=k.row(x+v*leapTo(176,72),[['rider',104],['rider',104]]);k.spice(end-.35*v,330);return end}}
 };
@@ -169,7 +169,7 @@ function dress(s){
      tale.heat=s.flag?.p===p?1:1+1.7*k/Math.max(1,roofs.length-1)+.16*s.stage;
      // Room to land, room to take off, and nothing on top of a set piece.
      const via=s.jumps[p.i]?.via;
-     const busy=[[-1e9,p.l+(p.loft?.95:.5)*v],[p.r-(via?.2:.08)*v,1e9]];
+     const busy=[[-1e9,p.l+(p.loft?.95:.42)*v],[p.r-(via?.2:.08)*v,1e9]];
      for(const e of s.chefs)if(e.p===p)busy.push(e.gold?[e.mark-.3*v,e.x+.45*v]:['roll','high'].includes(e.type)?[e.x-500,e.x]:[e.x-.35*v,e.x]);
      for(const q of s.pots)if(q.p===p)busy.push([q.x-.35*v,q.x]);
      for(const m of s.walls)if(m.i===p.i)busy.push([m.left-.35*v,1e9]);
@@ -209,7 +209,7 @@ function phrase(s,p,tale,from,to,edge){
    const n=parts.length,idle=(to-end-(last?.tail||0))/v;
    const total=worth-1.2*Math.max(0,idle-.45)**1.6;
    if(total>most){most=total;best=parts}
-   if(n===4)return;
+   if(n===5)return;
    const before=last?last.q.hard:tale.last,want=before===3?1:clamp(tale.heat+(n%2?.4:0),1,3);
    let any=false;
    for(const [i,name] of names.entries()){
@@ -229,7 +229,7 @@ function phrase(s,p,tale,from,to,edge){
  if(!best.length)return;
  for(const q of best){tale.used[q.name]=tale.count++;tale.last=q.q.hard;s.plan.push({name:q.name,hard:q.q.hard,roof:p.i,act:p.act})}
  // Under a ceiling the parts keep their places. Elsewhere they spread out.
- const last=best.at(-1),share=lids.length?0:Math.min((to-last.stop-last.tail)/(best.length+1),.3*v);
+ const last=best.at(-1),share=lids.length?0:Math.min((to-last.stop-last.tail)/(best.length+1),.14*v);
  best.forEach((q,i)=>q.q.make(kit(s,p),q.x+share*(i+1),v));
 }
 // The parts a pattern is made of. A dry kit only measures.
@@ -261,7 +261,7 @@ function kit(s,p,dry=false){
    step(x,w,h){block(x,w,h,'step')},
    cook(x,type,walk=0){const e={x,y:p.y,n:s.chefs.length,type,p,dead:false};if(walk){e.walk=walk;e.lo=x-150}s.chefs.push(e)},
    rider(x,h){s.chefs.push({x,y:p.y-h,n:s.chefs.length,type:'wok',p,dead:false,fly:h})},
-   bar(x,w){p.fixed=true;s.ceilings.push({l:x,r:x+w,y:p.y-94,b:p.y-50,low:true,grab:20,ceiling:true,p})},
+   bar(x,w){p.fixed=true;s.ceilings.push({l:x,r:x+w,y:p.y-100,b:p.y-56,low:true,grab:20,ceiling:true,p})},
    vent(x,phase){p.fixed=true;s.vents.push({x,p,phase})},
    foe(x,type,arg=0){
      p.fixed=true;

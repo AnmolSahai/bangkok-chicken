@@ -275,3 +275,15 @@
 #track .act{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#221a30;opacity:.7}
 .paper{animation:arrive .28s cubic-bezier(.2,1.35,.45,1)}
 @keyframes arrive{from{transform:translateY(26px) scale(.9);opacity:0}}
+
+/* Coach prompt and the list of moves */
+#live.coach{bottom:auto;top:27%;font-size:clamp(26px,5.4vh,44px);padding:12px 26px;background:#43f3b7;border-color:#163144;color:#17203b;animation:coach .62s ease-in-out infinite alternate}
+@keyframes coach{to{transform:translateX(-50%) scale(1.07)}}
+@media(max-width:780px),(max-height:550px){#live.coach{font-size:25px;padding:9px 18px;white-space:normal;text-wrap:balance}}
+#how{pointer-events:auto;display:block;width:auto;height:auto;white-space:nowrap;margin:10px auto 0;min-height:44px;padding:4px 18px;font:700 16px Nunito,sans-serif;color:var(--ink);background:#fffbde;border:3px solid var(--ink);border-radius:14px;cursor:pointer}
+.move{display:grid;grid-template-columns:112px 1fr;gap:12px;align-items:center;text-align:left;padding:7px 0;font-size:15px;line-height:1.25}
+.move>b{background:#ffde40;color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:6px;text-align:center;font:400 18px/1.05 Bangers,sans-serif;letter-spacing:.04em}
+.move strong{display:block;font-size:17px}
+#reteach{display:block;width:auto;height:auto;min-height:44px;margin:10px auto 0;padding:6px 16px;font:700 16px Nunito,sans-serif;color:var(--ink);background:#43f3b7;border:3px solid var(--ink);border-radius:14px;cursor:pointer}
+@media(max-height:550px){#moves{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}#guide .paper{width:min(97%,740px)}.move{grid-template-columns:86px 1fr;font-size:13px;padding:4px 0}.move>b{font-size:15px}.move strong{font-size:14px}#reteach{margin-top:4px}#how,#hint{display:inline-block;vertical-align:middle}#how{margin:5px 0 0 8px;font-size:14px;padding:2px 12px}}
+@media(max-width:500px){#live.coach{font-size:23px;padding:9px 12px;max-width:88vw}}

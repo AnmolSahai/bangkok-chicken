@@ -76,7 +76,7 @@ console.log('Jump heights',Math.round(plain),Math.round(slammed),'below shelves 
  const s=only(runner()),emit=log();s.coinsList=[];
  for(let i=0;i<5;i++)link(s,emit);
  assert.equal(s.combo,5);assert.equal(s.coins,5);assert(emit.seen.includes('flow'));
- assert(playSpeed(s)>1&&playSpeed(s)<1.1);
+ assert(playSpeed(s)>pulse(s)&&playSpeed(s)<pulse(s)*1.1);
  s.rooms=[];s.ceilings=[];s.finish=1e6;s.roofs=[{...s.lastFloor,r:1e6,i:1}];s.lastFloor=s.roofs[0];s.walls=[];s.drums=[];s.decks=[];solids(s);
  until(s,emit,()=>s.combo===0,4);assert(emit.seen.includes('chainend'));
 }

@@ -62,8 +62,8 @@ function cast7(D){
      const plant=Math.max(0,1-(wall?.wait??1)/.16);
      return [.24,.52,1.8+.8*sin(time*7)-4*plant,0,0,.68,.68,0,5,0,8,5,0];
    }
-   // Belly down, feet trailing, wings swept back.
-   if(n==='duck')return [-1.02,.30,-15,0,.05*sin(time*13),-.42,-.42,-24,9,-1.1,-17,14,-1.0];
+   // Feet first, leaning back, eyes on the way out. One wing drags for balance.
+   if(n==='duck')return [.50+.03*sin(time*19),.24,-14.5+.8*sin(time*31),.12,.04*sin(time*13),-.9,-.55,31,7,.55,21,5,.3];
    // Hands on, knees up, legs whipping through to the far side.
    if(n==='vault'){
      const u=vault?.u??1,k=sin(PI*u);
@@ -89,7 +89,7 @@ function cast7(D){
  const weights={},P=new Array(13).fill(0);
  let sum=0;
  for(const n of ['run','idle','air','kick','slip','wall','climb','vault','duck','cheer','zip']){
-   const w=ease(rig,n,n===mode?1:0,n==='kick'?34:mode==='wall'||mode==='climb'||mode==='vault'?34:mode==='run'||mode==='duck'?27:20);
+   const w=ease(rig,n,n===mode?1:0,n==='kick'?34:n==='duck'||mode==='duck'||rig.mode==='duck'?42:mode==='wall'||mode==='climb'||mode==='vault'?34:mode==='run'||mode==='duck'?27:20);
    weights[n]=w;
    if(w<.004)continue;
    sum+=w;const q=pose(n);
@@ -105,9 +105,12 @@ function cast7(D){
  else if(rig.ground&&!s.ground&&s.vy<-100)bump=2.9;
  else if(!s.ground&&(rig.vy||0)>60&&s.vy<-250)bump=4.6;
  if(mode==='wall'&&rig.mode!=='wall')bump=-2.6;
+ // Drop into a slide, spring back up out of it.
+ if(mode==='duck'&&rig.mode!=='duck')bump=-2.2;
+ if(mode==='run'&&rig.mode==='duck')bump=3.2;
  if(frameDt>0){rig.ground=s.ground;rig.vy=vy;rig.mode=mode}
  const calm=reduced?.3:1;
- const stretch=clamp(spring(rig,'body',mode==='duck'?-.17:airborne&&!glide?clamp(abs(vy)/900,0,1)*.085*calm:0,25,.36,bump*calm),-.24,.24);
+ const stretch=clamp(spring(rig,'body',mode==='duck'?-.2:airborne&&!glide?clamp(abs(vy)/900,0,1)*.085*calm:0,25,.36,bump*calm),-.24,.24);
  // Loose parts lag behind the body and settle a moment later.
  const drag=clamp(-vy*.0011,-.75,.75);
  const comb=spring(rig,'comb',drag*.22,29,.2);

@@ -13,7 +13,7 @@ function solids(s){
  for(const m of s.walls)add(m.face,m.right,null);
  s.faces=list.sort((a,b)=>a.x-b.x);
 }
-const lowBar=s=>s.ceilings.find(c=>c.low&&s.x>c.l-46&&s.x<c.r+12&&abs(s.y-c.p.y)<14);
+const lowBar=s=>s.ceilings.find(c=>c.low&&s.x>c.l-64&&s.x<c.r+6&&abs(s.y-c.p.y)<14);
 const rampAt=(s,x)=>s.walls.find(m=>x>m.right-HALF&&x<m.bottom);
 function slopeY(m,x){
  const u=clamp((x-m.lip)/(m.bottom-m.lip),0,1);

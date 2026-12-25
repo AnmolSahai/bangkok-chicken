@@ -47,6 +47,8 @@ The preview checks for new deployments once a minute while the watcher runs. Ref
 - In the duel, land on a durian to knock it back and force the head chef to charge.
 - The checkpoint restores one lost heart.
 
+The first few times a move matters, the game slows almost to a stop, names the button and waits. Those prompts come back after a mistake. "How to play" on the title lists every move and can restart the prompts.
+
 ## Where to edit
 
 | Change | Source |
@@ -58,10 +60,11 @@ The preview checks for new deployments once a minute while the watcher runs. Ref
 | Light, weather and backdrop of each district | `src/scenery.js` |
 | Walls, ledges, vaults and patrols | `src/moves.js` |
 | Jump, glide and bounce timing | `src/core.js` in `fly()`, `bounceTarget()` and `launch9()` |
+| Prompts that teach each move | `src/app.js` in `moment()` and `renderGuide()` |
 | Controls, HUD, and effects | `src/app.js`, `src/game.html`, `src/extras.css` and `src/audio.js` |
 | Chicken and chefs | `src/cast.js` |
 | Frame interpolation, springs and pose blending | `src/motion.js` |
-| Combo, slam and tempo rules | `src/core.js` in `link()`, `shockwave()` and `playSpeed()` |
+| Combo, slam and tempo rules | `src/core.js` in `link()`, `shockwave()`, `pulse()` and `playSpeed()` |
 | Camera and rendering | `src/camera.js`, `src/engine.js`, `src/fallback.js` and `src/world.js` |
 | Roofs, rooms, landmarks and shared buildings | `src/platforms.js`, `src/skins.js`, `src/interiors.js`, `src/exteriors.js`, `src/diorama.js` and `src/objects.js` |
 | Upgrades and saved progress | `src/market.js` |
