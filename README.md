@@ -39,7 +39,7 @@ The preview checks for new deployments once a minute while the watcher runs. Ref
 - Any vertical face is a wall. Tap at its foot to run up it, tap while sliding to kick away. A quick kick becomes a somersault and pays extra. Near the top the bird grabs the ledge and pulls itself up.
 - Swipe down on the ground to tackle. It knocks out cooks and breaks crates.
 - Steam vents burn on a steady beat. Hop them while they burn, or run straight across between bursts.
-- Where the street splits, pick a floor. Hold to jump to the walkway, tap to stay on the street, or do nothing and drop downstairs. Some lower floors are basements with stairs back up; others lead to the next roof. A signpost and the words HOLD, TAP and DROP mark each split.
+- Where the street splits, pick a floor. Hold to jump to the walkway, tap to stay on the street, or do nothing and drop downstairs. Some lower floors are basements with stairs back up; others lead to the next roof. A signpost with arrows marks each split.
 - Every stage runs through four districts, each with its own scenery, enemies and ways to cross a gap.
 - Awnings bounce you, higher if you hold. Jump to catch a zip line and tap to let go. Hold to ride rising wind. Old boards fall just after you step on them.
 - Never land on a durian helmet. Jump over it, or slide into it. Ghost festival dancers take two hits. Stay on the ground under a live wire.
@@ -49,7 +49,7 @@ The preview checks for new deployments once a minute while the watcher runs. Ref
 - In the duel, land on a durian to knock it back and force the head chef to charge.
 - The checkpoint restores one lost heart.
 
-The first few times a move matters, the game slows almost to a stop, names the button and waits. Those prompts come back after a mistake. "How to play" on the title lists every move and can restart the prompts.
+The game never explains itself during a run. "How to play" on the title lists every move, and the practice rooms give hints.
 
 ## Where to edit
 
@@ -64,7 +64,7 @@ The first few times a move matters, the game slows almost to a stop, names the b
 | Light, weather and backdrop of each district | `src/scenery.js` |
 | Walls, ledges, vaults and patrols | `src/moves.js` |
 | Jump, glide and bounce timing | `src/core.js` in `fly()`, `trim()`, `hatBelow()`, `bounceTarget()` and `launch9()` |
-| Prompts that teach each move | `src/app.js` in `moment()` and `renderGuide()` |
+| The list of moves, and hints in the practice rooms | `src/app.js` in `renderGuide()` and `help()` |
 | Controls, HUD, and effects | `src/app.js`, `src/game.html`, `src/extras.css` and `src/audio.js` |
 | Chicken and chefs | `src/cast.js` |
 | Frame interpolation, springs and pose blending | `src/motion.js` |

@@ -7,13 +7,6 @@ const STRIDE=.052;
 const streets=['Market roofs','Canal dash','Jungle climb','Night express','Chef showdown'];
 const speeds=[292,304,289,331,316];
 const styles=['market','boat','bamboo','train','arena'];
-const stageTip=[
- 'Short hop on a gold hat. Tap again at contact to spring up.',
- 'Hop over fruit. Land on a durian to send it back.',
- 'Land on a blue lid. Hold through impact to send it spinning.',
- 'Run under cleavers. Jump the durians.',
- 'Dodge the volleys. Stomp the crown as the boss rushes past.'
-];
 // Authored platform lengths, elevations and encounters. Offsets are relative to the landing edge.
 function arena(s,emit){
  const p={l:-1352,r:1690,y:0,home:0,style:'arena',kind:0,i:0};

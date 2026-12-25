@@ -100,11 +100,6 @@ function overlay7(D){
    const [x,y]=D.project(s.x,-s.y+37);
    oval(x,y,49,49,'#5cffe41a','#93ffec',3.8);
  }
- splitLabels(D);
- for(const j of s.jumps)if(j.high&&D.near(j.edge)){
-   const [x,y]=D.project(j.edge-52,-s.roofs[j.land.i-1].y-28,90);
-   box(x-41,y-14,82,28,7,SUN,INK,3);text('HOLD',x,y+1,'Bangers',22,INK);
- }
  // A yellow takeoff mark and a ring at the second input.
  for(const e of s.chefs){
    if(!e.gold||e.dead||!D.near(e.mark,460))continue;
@@ -112,7 +107,7 @@ function overlay7(D){
    const [x,y]=D.project(e.mark,-e.y+1,50);
    if(e.mark>90&&d>-131){
      box(x-51,y-5,102,12,5,lit?'#4cf7ac':SUN,INK,3);
-     if(d>-74){
+     if(s.lesson&&d>-74){
        box(x-36,y+12,72,29,9,lit?'#4cf7ac':SUN,INK,3);
        text('HOP',x,y+28,'Bangers',22,INK);
      }
@@ -168,16 +163,6 @@ function overlay7(D){
    text(q.label,clamp(x,58,W-58),y,'Bangers',q.size*(1+.14*sin(t*PI)),q.color,INK,5);
    g.globalAlpha=1;
  }
-}
-// The three ways on, named in the world until the bird has chosen.
-function splitLabels(D){
- const q=s.splits.find(q=>s.x>q.l-620&&s.x<q.l+40);if(!q||s.state!=='run')return;
- g.globalAlpha=smooth7((s.x-q.l+620)/140)*(1-smooth7((s.x-q.l)/40));
- const tag=(x,y,word,c)=>{const [a,b]=D.project(x,y,60);g.font='22px Bangers';const w=g.measureText(word).width+24;box(a-w/2,b-15,w,30,8,c,INK,3);text(word,a,b+1,'Bangers',22,INK)};
- if(q.high!==null)tag(q.l+262,-q.high+32,'HOLD',SUN);
- tag(q.low===null?q.l+120:q.l+230,-q.y+(q.low===null?26:30),q.low===null?'RUN':'TAP',SUN);
- if(q.low!==null)tag(q.l+80,-q.low+110,'DROP',SUN);
- g.globalAlpha=1;
 }
 // A continuous palace roof moves beneath the duel. The top of the deck
 // stays at y = 0 during each throw, charge and recovery.
