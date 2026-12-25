@@ -1,18 +1,22 @@
 let audio=null,muted=false,samples={},soundTimes={},best=0;
 const recordKey='kick.high.1';
 try{best=Number(localStorage.getItem(recordKey))||0;muted=localStorage.getItem('kick.quiet')==='true'}catch{}
+// Decoding happens behind the title screen, so the first jump has nothing to
+// wait for. Browsers only let the sound start on a tap.
+function loadSound(){
+  if(audio||muted)return;
+  try{
+    audio=new (window.AudioContext||window.webkitAudioContext)();
+    for(const [name,base] of Object.entries(audioData)){
+      const data=Uint8Array.from(atob(base),n=>n.charCodeAt(0));
+      audio.decodeAudioData(data.buffer,buffer=>samples[name]=buffer,()=>{});
+    }
+  }catch{}
+}
 function initSound(){
   if(muted)return;
-  try{
-    if(!audio){
-      audio=new (window.AudioContext||window.webkitAudioContext)();
-      for(const [name,base] of Object.entries(audioData)){
-        const data=Uint8Array.from(atob(base),n=>n.charCodeAt(0));
-        audio.decodeAudioData(data.buffer,buffer=>samples[name]=buffer,()=>{});
-      }
-    }
-    if(audio.state==='suspended')audio.resume().catch(()=>{});
-  }catch{}
+  loadSound();
+  try{if(audio.state!=='running')audio.resume().catch(()=>{})}catch{}
 }
 function play(kind,gain=1,speed=1){
   if(muted||!samples[kind]||audio.state!=='running')return;

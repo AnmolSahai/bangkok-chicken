@@ -4,10 +4,18 @@ let tempo=1,hold=0,stride=0,sharp=1,slowFrames=0,frames=0,frameMean=.016;
 let last=performance.now(),f=0,titleBottom=0;
 const tap=()=>touch?'Tap':'Click';
 function diveHint(){return touch?'Swipe down':'Drag down or press ↓'}
+let view=null;
+// Render resolution only. The layout has not moved, so nothing is read back.
+function resolve(){
+ const r=view,dpr=Math.max(.75,sharp*Math.min(devicePixelRatio||1,2.5,Math.sqrt((!world7.renderer||world7.lite?1250000:touch?2900000:6200000)/(r.width*r.height))));
+ const w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+}
 function measure(){
  const r=canvas.getBoundingClientRect();
  if(!r.height||!r.width)return;
- const ratio=r.width/r.height,dpr=Math.max(.75,sharp*Math.min(devicePixelRatio||1,2.5,Math.sqrt((!world7.renderer||world7.lite?1250000:touch?2900000:6200000)/(r.width*r.height))));
+ view={width:r.width,height:r.height};
+ const ratio=r.width/r.height;
  W=s.boss?Math.max(602,565*ratio):Math.max(637,662*ratio);H=W/ratio;
  anchor=s.boss?W/2-177:clamp(W*.238,120,390);
  Y=Math.min(.71*H,H-130);
@@ -15,17 +23,16 @@ function measure(){
  if(H<640)Y=.73*H;
  titleBottom=($('title').getBoundingClientRect().bottom-r.y)*H/r.height;
  centerCam();
- canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);
- draw();
+ resolve();draw();
 }
 function setHUD(){
  if(s.training)return;
  if(!s.spar)deposit();
- $('points').textContent=s.points.toLocaleString('en-US')+' pts';
+ $('points').textContent=plain.format(s.points)+' pts';
  $('hearts').setAttribute('aria-label',s.hearts+' hearts');
  [...$('hearts').children].forEach((a,i)=>a.classList.toggle('empty',i>=s.hearts));
  if(!s.spar&&s.points>best){
-  best=s.points;try{localStorage.setItem(recordKey,String(best))}catch{}
+  best=s.points;saveSoon();
  }
 }
 function prompt(){
@@ -265,7 +272,7 @@ function trainingPanel(won){
  $('card').hidden=false;
 }
 function setPause(value){
- paused=value;
+ paused=value;if(value)flushSave();
  $('pause').setAttribute('aria-pressed',String(value));$('pause').setAttribute('aria-label',value?'Resume':'Pause');
  $('pause').title=(value?'Resume':'Pause')+' (P)';
  if(!value){$('card').hidden=true;return}
@@ -296,6 +303,7 @@ function sparPanel(pause){
  $('card').hidden=false;
 }
 function showEnd(){
+ flushSave();
  if(s.spar){sparPanel(false);return}
  if(s.training){trainingPanel(true);return}
  const won=s.state==='clear',final=s.stage===streets.length-1;
@@ -351,7 +359,23 @@ function prepare(index=0,bank,wallCount=0){
    s.jumps=s.jumps.filter(j=>j.edge<s.finish);
  }
 
- $('live').hidden=true;setHUD();prompt();measure();
+ $('live').hidden=true;setHUD();prompt();measure();warmUp();
+}
+// Look at the whole stage before it starts. Each district is drawn once behind
+// the title, one a frame, so its scenery, code and buffers are ready long
+// before the bird gets there. The real frame is drawn over it straight after.
+let ahead=[];
+function warmUp(){
+ ahead=s.boss||s.training?[]:[...s.acts.slice(1).map(a=>a.l+W*.5),...s.rooms.map(r=>r.l+W*.3),...s.walls.map(m=>m.left)];
+}
+function warm(){
+ const at=ahead.pop(),keep=[s.x,s.y,viewX,cameraY,farX,cameraDepth,startCam,climbCam,punch],eye={...lens};
+ s.x=at;s.y=(s.roofs.find(p=>p.r>at)||s.lastFloor).y;
+ try{centerCam();draw()}finally{
+   [s.x,s.y,viewX,cameraY,farX,cameraDepth,startCam,climbCam,punch]=keep;
+   for(const k in lens)delete lens[k];
+   Object.assign(lens,eye);
+ }
 }
 function practice(n=2){prepare(n===2?0:2,undefined,n);$('game').focus({preventScroll:true})}
 function lesson(start=false){
@@ -465,18 +489,26 @@ function help(){
 // nothing the display itself is slow (battery saver, a throttled tab), so
 // the sharper picture comes back and stays.
 let trial=0,settled=false;
+// Start from what suited this device last time, for a few days.
+const sharpKey='bangkok.sharp.1';
+try{const [v,at]=(localStorage.getItem(sharpKey)||'').split(' ').map(Number);if(v>=.4&&v<1&&Date.now()-at<3*864e5)sharp=v}catch{}
 function tune(dt){
  if(settled||dt>=.06)return;
+ // Changing resolution costs a frame. On a run it waits for the freeze of an
+ // impact, where nobody can tell, unless none comes for a while.
+ const wait=s.state==='run'&&hold<=0;
+ if(ahead.length)return;
  frameMean=mix(frameMean,dt,.06);
  if(++frames<60)return;
  if(trial){
-   if(frameMean>trial*.9){sharp/=.8;settled=true;measure()}
+   if(frameMean>trial*.9){sharp/=.8;settled=true;resolve()}
+   try{localStorage.setItem(sharpKey,sharp+' '+Date.now())}catch{}
    trial=0;frames=0;return;
  }
  slowFrames=frameMean>.0215?slowFrames+1:0;
- if(slowFrames<30)return;
+ if(slowFrames<(wait?150:30))return;
  if(sharp<.5){settled=true;return}
- trial=frameMean;sharp*=.8;slowFrames=frames=0;measure();
+ trial=frameMean;sharp*=.8;slowFrames=frames=0;resolve();
 }
 // Advance everything by one slice of presentation time.
 function play1(dt){
@@ -505,6 +537,7 @@ function present(){
 function frame(now){
  let dt=clamp((now-last)/1000,0,.06);last=now;
  if(!document.hidden&&!paused&&$('card').hidden&&!overlay()){
+   if(s.state==='ready'&&ahead.length)warm();
    tune(dt);
    const ko=s.state==='clear'&&s.boss&&ageEnd<.75;
    tempo=mix(tempo,ko?.3:playSpeed(s),1-Math.exp(-dt*13));
@@ -567,8 +600,11 @@ window.addEventListener('resize',measure);
 document.addEventListener('contextmenu',e=>e.preventDefault());
 function onBlur(){pointer=keyHeld=null;release(s);if(s.state==='run'&&!paused)setPause(true)}
 window.addEventListener('blur',onBlur);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)onBlur()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){onBlur();flushSave()}});
+window.addEventListener('pagehide',flushSave);
 const testMode=new URLSearchParams(location.search).get('practice');
 if(testMode==='bounce')lesson();else if(testMode==='wall')practice();else if(testMode==='boss')spar();else prepare();
 soundLabel();
-document.fonts.ready.then(measure);requestAnimationFrame(frame);
+document.fonts.ready.then(measure);world7.warm?.();requestAnimationFrame(frame);
+// Idle time never comes while the title is animating, so just let it paint first.
+setTimeout(loadSound,250);

@@ -53,6 +53,7 @@ The preview checks for new deployments once a minute while the watcher runs. Ref
 | --- | --- |
 | Stage layouts and egg positions | `src/core.js` in `course()` |
 | Districts, and what fills the roofs in each one | `src/encounters.js` in `districts` and `patterns` |
+| Spacing, difficulty and variety of encounters | `src/encounters.js` in `hopTo()`, `phrase()` and each pattern's `hard` |
 | Awnings, zip lines, wind, ropes, lifts, animals | `src/gadgets.js` for the rules, `src/fixtures.js` and `src/critters.js` for the looks |
 | Light, weather and backdrop of each district | `src/scenery.js` |
 | Walls, ledges, vaults and patrols | `src/moves.js` |
@@ -65,11 +66,13 @@ The preview checks for new deployments once a minute while the watcher runs. Ref
 | Roofs, rooms, landmarks and shared buildings | `src/platforms.js`, `src/skins.js`, `src/interiors.js`, `src/exteriors.js`, `src/diorama.js` and `src/objects.js` |
 | Upgrades and saved progress | `src/market.js` |
 
-The simulation runs at 150 steps per second and the display interpolates between steps, so motion stays even at any refresh rate. Tempo changes and impact holds scale the presentation clock only and never alter the physics. The chicken moves along a side-view path. Three.js draws the 3D scene in WebGL, with a Canvas fallback. The browser stores progress locally, so a different browser or site address can have a separate save.
+Encounters are laid out in seconds of running, not pixels, so hats sit one bounce apart at every stage's speed. Each pattern is rated from 1 (a breather) to 3 (a real test). Each district opens gently, builds up, and never puts two hard ideas in a row. `tests/flow.js` checks this against the physics.
+
+Sounds, shaders and every district's scenery are prepared behind the title screen. The simulation runs at 150 steps per second and the display interpolates between steps, so motion stays even at any refresh rate. Tempo changes and impact holds scale the presentation clock only and never alter the physics. The chicken moves along a side-view path. Three.js draws the 3D scene in WebGL, with a Canvas fallback. The browser stores progress locally, so a different browser or site address can have a separate save.
 
 ## Tests
 
-Run `node tests/run.js` with Node.js 20 or newer. It checks controls, recovery, walls, ledges, vaults, slides, elevated routes, style moves, every district part and creature, that neighbouring districts differ and that no jump can skip a required spring, then replays five recorded sequences of presses and releases and the final duel. If the layouts or physics change, run `node tests/solve.js` to search for new routes with all five eggs and three hearts. Routes that still work are kept. It rewrites `tests/routes.jsonl` and fails to find a route if a stage has become impossible.
+Run `node tests/run.js` with Node.js 20 or newer. It checks controls, recovery, walls, ledges, vaults, slides, elevated routes, style moves, every district part and creature, that neighbouring districts differ and that no jump can skip a required spring, that rows of hats match the bird's bounce, then replays five recorded sequences of presses and releases and the final duel. If the layouts or physics change, run `node tests/solve.js` to search for new routes with all five eggs and three hearts. Routes that still work are kept. It rewrites `tests/routes.jsonl` and fails to find a route if a stage has become impossible.
 
 ## Included dependencies
 
