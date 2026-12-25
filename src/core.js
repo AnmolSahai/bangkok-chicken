@@ -110,7 +110,7 @@ function course(s){
      for(let j=1;j<5;j++)coin(x+j*60,y-36-223*(1-(j/4-1)**2));
      for(let j=0;j<4;j++)coin(x+167+j*43,y-332);
      spice(x+334,y-342);
-     p.r=x+810;
+     p.r=x+Math.round(367+1.15*s.speed);
    }
    base=y;edge=p.r;
    return p;

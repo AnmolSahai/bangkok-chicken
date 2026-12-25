@@ -2,18 +2,18 @@
 // follow that same curve, including the return trip after missing a gap.
 function routeZ(x){
  if(s.boss)return 0;
- let prev=0;
- for(const p of s.roofs){
-   const z=p.i?53*sin(1.64*p.i+s.stage):0;
-   if(x<=p.r){
-     if(!p.i||x>=p.l)return z;
-     const a=clamp((x-s.roofs[p.i-1].r)/(p.l-s.roofs[p.i-1].r),0,1);
-     return mix(prev,z,a*a*(3-2*a));
-   }
-   prev=z;
- }
- return prev;
+ // Asked for every part drawn, so start from the roof the last one stood on.
+ const all=s.roofs;let i=Math.min(railAt,all.length-1);
+ while(i&&x<=all[i-1].r)i--;
+ while(i<all.length-1&&x>all[i].r)i++;
+ railAt=i;
+ const p=all[i],z=railZ(p);
+ if(!i||x>=p.l)return z;
+ const q=all[i-1],a=clamp((x-q.r)/(p.l-q.r),0,1);
+ return mix(railZ(q),z,a*a*(3-2*a));
 }
+let railAt=0;
+const railZ=p=>p.rail??=p.i?53*sin(1.64*p.i+s.stage):0;
 const smooth7=t=>clamp(t,0,1)**2*(3-2*clamp(t,0,1));
 // Software WebGL benefits more from fewer samples than fewer draws.
 function softwareGL(){
@@ -223,7 +223,14 @@ function createWorld(){
    quat.setFromUnitVectors(up,dir.normalize());
    draw(rod,(x+x2)/2,(y+y2)/2,(z+z2)/2,w,len,w,c,0,0,0,true);
  }
- return {begin,end,push,lite,layer(v){layer=v},rod:beam,pop(){index--},tint(c,a){stain=c;blend=a},
+ // Compile every shader and allocate every buffer now. Left alone, the driver
+ // does both the first time a shape appears, in the middle of a run.
+ function warm(){
+   begin();tmp.makeScale(1e-4,1e-4,1e-4);tmp.setPosition(0,-1e5,0);
+   for(const m of batches){m.setMatrixAt(0,tmp);m.count=1}
+   renderer.compile(scene,camera);end();
+ }
+ return {begin,end,push,lite,warm,layer(v){layer=v},rod:beam,pop(){index--},tint(c,a){stain=c;blend=a},
    cast(p){ground=p&&casts?[-p.y,p.l,p.r,routeZ(s.boss?0:clamp(s.x,p.l,p.r))*(p.deck?1:0)+(p.deck?1000:routeZ(p.l+1))]:null},
    course(){lane=true;distant=false},
    box:draw.bind(null,box),cyl:draw.bind(null,rod),cone:draw.bind(null,cone),

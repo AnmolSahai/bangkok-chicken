@@ -14,10 +14,16 @@ try{
  if(Array.isArray(data.marks))profile.marks=data.marks.slice(0,streets.length).map(x=>x&7);
  for(const item of gearList)profile.gear[item.id]=clamp(Math.floor(data.gear?.[item.id])||0,0,item.cost.length);
 }catch{}
-function save(){try{localStorage.setItem(saveKey,JSON.stringify(profile))}catch{}}
+// Storage writes block the page, so coins picked up on the run are saved
+// together: at a pause, at the end, or when the page is left.
+let unsaved=false;
+function saveSoon(){unsaved=true}
+function flushSave(){if(unsaved)save()}
+function save(){unsaved=false;try{localStorage.setItem(saveKey,JSON.stringify(profile));localStorage.setItem(recordKey,String(best))}catch{}}
+const plain=new Intl.NumberFormat('en-US');
 function updateWallet(){
  const affordable=gearList.some(({id,cost})=>cost[profile.gear[id]||0]<=profile.wallet);
- for(const el of document.querySelectorAll('.balance'))el.textContent=profile.wallet.toLocaleString('en-US');
+ for(const el of document.querySelectorAll('.balance'))el.textContent=plain.format(profile.wallet);
  for(const el of document.querySelectorAll('.openStore'))el.classList.toggle('canBuy',affordable);
  $('routes').hidden=s.state!=='ready';
 }
@@ -25,7 +31,7 @@ function deposit(){
  const collected=s.coins-s.bank.coins;
  if(collected>s.credited){
    profile.wallet+=collected-s.credited;
-   s.credited=collected;save();updateWallet();
+   s.credited=collected;saveSoon();updateWallet();
  }
 }
 function markStage(){
