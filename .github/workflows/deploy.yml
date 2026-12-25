@@ -1,0 +1,70 @@
+name: Test and deploy Bangkok Chicken
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: node tests/run.js
+      - run: python3 build.py
+      - uses: actions/upload-artifact@v6
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: bangkok-chicken
+          path: dist/index.html
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    concurrency: bangkok-chicken-deployment
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+      - uses: actions/download-artifact@v7
+        with:
+          name: bangkok-chicken
+          path: dist
+      - name: Update the deployment branch
+        run: |
+          set -eu
+          test -s dist/index.html
+          head=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo 'A newer commit is on main. Skipping this build.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch --orphan site-build
+          cp dist/index.html index.html
+          touch .nojekyll
+          git add -- index.html .nojekyll
+          parent=()
+          if git ls-remote --exit-code origin refs/heads/gh-pages >/dev/null; then
+            git fetch origin refs/heads/gh-pages
+            parent=(-p "$(git rev-parse FETCH_HEAD)")
+          fi
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m "Deploy $GITHUB_SHA")
+          git push origin "$commit:refs/heads/gh-pages"
+        shell: bash
