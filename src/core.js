@@ -4,7 +4,7 @@ const mix=(a,b,x)=>a+(b-a)*x;
 const STEP=1/150;
 // Leg phase per unit travelled. A planted foot moves exactly with the roof.
 const STRIDE=.052;
-const streets=['Market roofs','Canal dash','Bamboo rise','Night express','Chef showdown'];
+const streets=['Market roofs','Canal dash','Jungle climb','Night express','Chef showdown'];
 const speeds=[292,304,289,331,316];
 const styles=['market','boat','bamboo','train','arena'];
 const stageTip=[
@@ -19,13 +19,20 @@ function arena(s,emit){
  const p={l:-1352,r:1690,y:0,home:0,style:'arena',kind:0,i:0};
  const boss={x:354,y:0,n:0,type:'boss',p,dead:false,hp:3,mode:'wait',timer:0,belt:0,launched:0,recoil:0,cue:null,charging:false,clock:0};
  Object.assign(s,{x:0,y:0,vy:0,leg:0,ground:true,upper:false,speed:0,
-  boss,rooms:[],ceilings:[],prime:0,late:0,canFloat:false,glide:0,spent:false,flap:0,queue:0,early:0,landed:0,rebound:0,hurtAge:99,blocked:false,wall:null,vault:null,mantle:null,kick:null,dir:1,turn:0,duck:0,blocks:[],vents:[],faces:[],ribbons:[],zips:[],gusts:[],zaps:[],belts:[],zip:null,unzip:0,dash:0,perch:-1,exitRamp:null,slide:0,roofs:[p],chefs:[boss],lastFloor:p,peppers:[],jumps:[],pots:[],coinsList:[],shots:[],decks:[],
+  boss,rooms:[],ceilings:[],prime:0,late:0,canFloat:false,glide:0,spent:false,flap:0,queue:0,early:0,landed:0,rebound:0,hurtAge:99,blocked:false,wall:null,vault:null,mantle:null,kick:null,dir:1,turn:0,duck:0,blocks:[],vents:[],faces:[],floors:[],splits:[],ribbons:[],zips:[],gusts:[],zaps:[],belts:[],zip:null,unzip:0,dash:0,perch:-1,exitRamp:null,slide:0,roofs:[p],chefs:[boss],lastFloor:p,peppers:[],jumps:[],pots:[],coinsList:[],shots:[],decks:[],
   walls:[],drums:[],missiles:[],lift:0,coyote:0,slam:0,pend:0,fresh:false,dive:false,rush:0,boost:0,freeze:.51,inv:0,heat:0,checkpoint:'boss'});
  emit('arena');
 }
-const GAPS=['cloth','stones','zip','rope','dragon','gust','planks','lift','lanterns','croc'];
+const GAPS=['levels','cloth','stones','zip','rope','dragon','gust','planks','lift','lanterns','croc'];
+// Split levels. Downstairs is DROP below the street, the walkway RISE above it.
+// Rise sits between a tap and a hold, so the button alone picks the floor:
+// hold for the top, tap to stay on the street, do nothing and drop downstairs.
+const DROP=250,RISE=178,SLAB=26,WELL=150;
 function course(s){
  let edge=105,base=0;
+ // Height gained or lost on split levels so far. The scripts below give every
+ // roof as if the whole stage were on one level.
+ let sea=0;
  const style=styles[s.stage];
  function coin(x,y){s.coinsList.push({x,y,id:s.coinsList.length})}
  function spice(x,y){s.peppers.push({x,y})}
@@ -50,6 +57,7 @@ function course(s){
    s.chefs.push(e);return e;
  }
  function span(gap,y,len,cast=[],items=[],deck=null,kind=''){
+   if(kind!=='loft')y+=sea;
    // On these crossings the flat middle of the trail asks for a sustained glide.
    const crossing=kind==='glide',via=GAPS.includes(kind)?kind:'';
    const l=edge+gap,p=floor(l,l+len,y),rise=base-y;
@@ -182,7 +190,6 @@ function course(s){
    const l=ps[0].l,r=ps.at(-1).r;
    s.rooms.push({l,r,y:ps[0].y,i:s.rooms.length})
  }
- function bridge(gap,y,len,kind='glide'){return span(gap,y,len,[],[],null,kind)}
  function step(gap,y,len,kind=''){return span(gap,y,len,[],[],null,kind)}
  // A new district begins halfway over the next gap.
  function act(){s.acts.push({l:s.acts.length?edge+60:-1e9,i:s.acts.length})}
@@ -195,7 +202,7 @@ function course(s){
    let n=0;
    if(hops){n=Math.max(1,Math.round((gap/v-hops[0]-hops[2])/hops[1])+1);gap=Math.round(v*(hops[0]+hops[1]*(n-1)+hops[2]))}
    const at=k=>l+v*(hops[0]+hops[1]*k);
-   const l=edge,b=base,r=l+gap,ry=y,prev=s.roofs.at(-1);
+   const l=edge,b=base,r=l+gap,ry=y+sea,prev=s.roofs.at(-1);
    prev.fixed=true;
    const nest=(x,yy,tip)=>s.eggs.push({x,y:yy,i:s.eggs.length,tip});
    const deck=(x,w,yy,gad,more)=>{const d={l:x-w/2,r:x+w/2,y:yy,deck:true,floor:true,gad,live:!!more?.live,...more};s.decks.push(d);return d};
@@ -257,47 +264,93 @@ function course(s){
    }
    return next;
  }
+ // Floors stacked over one another. `cellar` goes down and comes back up,
+ // `down` carries on from the lower floor, `up` from the walkway.
+ function split(kind,gap,len,{theme='kitchen',egg:nest='',top=true,hole=kind==='cellar'&&gap>1420}={}){
+   const l=edge,b=base,r=l+gap,prev=s.roofs.at(-1),v=s.speed,flat=kind==='up';
+   prev.fixed=true;sea+=kind==='down'?DROP:flat?-RISE:0;
+   const low=b+DROP,high=b-RISE,next=span(gap,(kind==='down'?low:flat?high:b)-sea,len,[],[],null,'levels');
+   next.fixed=true;
+   const q={l,r,y:b,low:flat?null:low,high:top||flat?high:null,kind,theme,act:prev.act,i:prev.i,holes:[]};s.splits.push(q);
+   const lay=(a,z,y,role,free,more)=>{const f={l:a,r:z,y,home:y,i:prev.i,act:prev.act,deck:true,floor:true,fixed:true,role,free,theme,...more};s.floors.push(f);return f};
+   const slab=(a,z,free)=>s.ceilings.push(lay(a,z,b,'street',free,{b:b+SLAB,ceiling:true,p:prev,cap:q.high===null?0:150}));
+   const stairs=(end,from,n,rise,p)=>{for(let j=0;j<n;j++)s.blocks.push({l:end-64*(n-j),r:end-64*(n-j-1),y:from-rise*(j+1),b:from,p,kind:'step',stair:true,n:s.blocks.length})};
+   const eggAt=(x,y)=>s.eggs.push({x,y,i:s.eggs.length,tip:'levels'});
+   // The street. Its first few paces are missing unless the way is up.
+   const a=flat?l:l+WELL,z=kind==='cellar'?r-94:kind==='down'?r-150:r;
+   if(hole){
+     const h=Math.round(mix(a,z,.52));q.holes.push([h,h+200]);
+     slab(a,h,[a+.42*v,h-.3*v]);slab(h+200,z,[h+200+.42*v,z-.3*v]);
+     // A cloth under the hole throws a bird that holds back up to the street.
+     s.decks.push({l:h-25,r:h+105,y:low-44,deck:true,floor:true,live:true,gad:'cloth',stall:44});
+     for(let j=0;j<4;j++)coin(h+70+j*14,low-120-j*62);
+   }else slab(a,z,[a+(flat?.3:.42)*v,z-(flat?192+.35*v:.3*v)]);
+   if(flat)stairs(r,b,3,RISE/4,s.floors.at(-1));
+   // Downstairs. The stairs back up are climbed without a tap.
+   if(!flat){
+     const out=kind==='cellar'?256:0,d=lay(l+2,r,low,'low',[l+1.02*v,r-out-(out?.4:.1)*v],{clear:DROP-SLAB});
+     if(hole)d.free=[[l+1.02*v,q.holes[0][0]-.35*v],[q.holes[0][0]+.75*v,r-out-.4*v]];
+     s.decks.push(d);if(out)stairs(r,low,4,DROP/5,d);
+     for(const t of [.2,.31,.42,.53])coin(l+t*v,b+PULL/2*t*t-34);
+     if(nest==='low')eggAt(r-out-.62*v,low-142);
+   }
+   if(q.high!==null){
+     // The walkway, broken once when there is room. The street is below.
+     const u=l+(flat?190:210),w=flat?r:r-120,cut=w-u>1000?Math.round(mix(u,w,.56)):0;
+     const up=cut?[[u,cut],[cut+150,w]]:[[u,w]];
+     up.forEach(([c,e],k)=>{const d=lay(c,e,high,'high',[c+(k?.42:.8)*v,e-(flat&&e===w?.1:.35)*v],{clear:1e3});s.decks.push(d)});
+     for(const [dx,h] of [[0,96],[62,170],[128,224],[198,250],[270,248]])coin(l-40+dx,b-h);
+     if(cut)for(let j=-1;j<=1;j++)coin(cut+75+j*48,high-150+abs(j)*20);
+     for(const [c,e] of up)for(let x=c+230;x<e-60;x+=152)coin(x,high-44);
+     if(nest==='high')eggAt(w-.55*v,high-138);
+   }
+   return next;
+ }
  let p;
  act();
  floor(-670,edge,0);
  if(s.stage===0){
    // Morning market: one gold hat, then the noodle shop.
    p=step(108,0,1088);balcony(p,19);
-   span(132,0,1120);
+   split('up',1080,420,{theme:'market'});
    room(()=>{
      p=step(144,0,1590);beam(p,288,228,210);loft(634);
      span(129,-190,500,[],[330]);
      step(147,-32,346);
    });
-   // Chinatown: down the street from awning to awning.
+   // Khao San Road: down the street from awning to awning.
    act();
-   cross('cloth',560,0,1180);
-   span(139,0,703,[[90,'wok'],[310,'wok']],[],null,'wall');
-   cross('cloth',830,-24,1240,true);
-   span(133,-12,1010);savePoint();
+   cross('cloth',560,40,560);
+   split('cellar',1540,420,{theme:'kitchen',egg:'low'});
+   span(139,-24,703,[[90,'wok'],[310,'wok']],[],null,'wall');
+   cross('cloth',830,-70,640);
+   split('down',1180,860,{theme:'kitchen'});savePoint();
    // Golden Mount: up the temple steps and off on the kite lines.
    act();
    step(138,-104,470);
-   cross('zip',760,-60,1130);
-   step(136,-150,900);
-   cross('zip',980,-20,560,true);
-   span(142,21,795,[[193,'lid'],[409,'wok']],[],null,'drum');
-   // Night bazaar: helmets, hot woks and the last kitchen.
+   cross('zip',760,-60,560);
+   split('cellar',1200,520,{theme:'cave'});
+   step(136,-150,700);
+   cross('zip',980,-20,560);
+   span(142,41,795,[[193,'lid'],[409,'wok']],[],null,'drum');
+   // Night market: helmets, hot woks and the last kitchen.
    act();
-   span(150,0,1240);
+   split('up',1120,480,{theme:'market'});
    room(()=>{
      step(122,12,1240);
      p=step(124,-36,1190);beam(p,196,211,195);
      loft(695,317,149);
    });
    span(165,-177,540,[],[350]);
-   step(156,-38,900);
-   cross('cloth',560,-21,900);
-   span(144,53,1184,[[605,'roll'],[851,'wok']]);
+   split('down',1320,480,{theme:'kitchen',egg:'high'});
+   cross('cloth',560,-120,760);
+   span(144,-40,1184,[[605,'roll'],[851,'wok']]);
  }else if(s.stage===1){
    // Floating market: boats, and barrels where a boat is missing.
    p=step(111,0,1195);balcony(p,19,2);
-   cross('stones',560,8,1100);
+   cross('stones',560,8,560);
+   split('up',1040,430,{theme:'pier'}).skin='stilts';
+   split('down',1180,760,{theme:'pier'});sea=0;
    span(136,19,1169,[[616,'roll']]);
    room(()=>{
      p=step(130,3,1370);beam(p,310,246,182);loft(660);
@@ -305,106 +358,127 @@ function course(s){
    });
    // Stilt village: something is waiting under the walkways.
    act();
-   cross('croc',190,0,980);
-   cross('croc',205,-14,1130);
+   cross('croc',190,0,740);
+   cross('croc',205,-34,560);
+   split('up',1000,360,{theme:'pier'});
+   split('cellar',1500,380,{theme:'pier',egg:'low'});
    step(167,11,302,'drum');
-   cross('stones',820,6,960,true);
+   split('down',1040,520,{theme:'pier'});sea=0;
    cross('croc',200,0,900);savePoint();
-   // Storm docks: cranes, cargo and rain.
+   // Khlong Toei docks: cranes, cargo and rain.
    act();
-   cross('lift',610,-30,1240);
+   cross('lift',610,-30,560);
+   split('up',1060,420,{theme:'hold'});
    span(142,2,900,[],[],null,'wall');
-   cross('lift',860,13,1160,true);
+   cross('lift',860,13,520);
+   split('down',1160,520,{theme:'hold',egg:'high'});sea=0;
    room(()=>{
      step(163,18,1420);
    });
-   // River mouth: open water and a following wind.
+   // Chao Phraya: open water and a following wind.
    act();
-   cross('gust',700,-20,1150);
+   cross('gust',700,-20,1000);
    p=step(128,24,1294);loft(575,337,161);
    step(145,-153,278);
-   cross('gust',820,-30,980);
-   step(177,-7,253,'drum');
+   split('up',1000,340,{theme:'pier'}).skin='stilts';
+   split('down',1200,520,{theme:'pier'});sea=0;
    span(143,2,1226,[[633,'roll'],[882,'wok']]);
  }else if(s.stage===2){
-   // Bamboo grove: rope bridges with company on them.
+   // Khao Yai jungle: rope bridges with company on them.
    p=step(104,0,810);balcony(p,24);
-   cross('rope',620,-60,1080);
+   cross('rope',620,-60,520);
+   split('cellar',1260,420,{theme:'cave'});
    step(135,-200,517,'wall');
-   cross('rope',760,-392,980,true);
-   // Hidden falls: ride the spray.
+   cross('rope',760,-392,700);
+   // Erawan Falls: ride the spray.
    act();
-   cross('gust',680,-500,1060);
+   cross('gust',680,-500,560);
+   split('down',1200,420,{theme:'cave',egg:'low'});
    p=step(111,-560,1177);loft(534,328);
    cross('gust',840,-1010,620);savePoint();
-   // Cliff monastery: old boards over a long way down.
+   split('up',1040,420,{theme:'jungle'});
+   // Tiger Cave Temple: old boards over a long way down.
    act();
    room(()=>{
      step(127,-1090,1250);
    });
-   cross('planks',660,-1200,1130);
+   cross('planks',660,-1200,560);
+   split('cellar',1560,420,{theme:'cave'});
    span(137,-1286,850,[[169,'lid'],[387,'lid']],[],null,'tower');
-   cross('planks',860,-1180,1180,true);
-   // Above the clouds: nothing underneath but light.
+   cross('planks',860,-1180,640);
+   split('down',1220,420,{theme:'cave',egg:'high'});
+   // Doi Inthanon: nothing underneath but light.
    act();
    cross('lanterns',700,-1200,900);
    room(()=>{
      p=step(126,-1290,1445);beam(p,320,167,172);
      loft(610,319,139);
    });
-   cross('zip',900,-1420,1080);
+   cross('zip',900,-1420,520);
+   split('up',1040,380,{theme:'jungle'});
    step(118,-1380,347,'tower');
-   cross('lanterns',900,-1240,620);
+   split('down',1160,380,{theme:'jungle'});
    cross('rope',640,-1330,1120);
  }else if(s.stage===3){
-   // Grand station: signals, steam and the first speed strips.
+   // Hua Lamphong: signals, steam and the first speed strips.
    span(114,0,1172,[[654,'high']]);
    p=step(164,-34,1633);balcony(p,541,1);
+   split('cellar',1280,420,{theme:'metro'});
    room(()=>{
      p=step(137,-17,1625);beam(p,341,246,177);loft(624,335,157);
      step(178,-148,354);step(131,-16,459);
    });
-   span(130,-20,1180);
-   // Neon mile: keep your head down.
+   split('up',1100,460,{theme:'metro'});
+   // Sukhumvit: keep your head down.
    act();
-   cross('lanterns',560,-20,1120);
+   cross('lanterns',560,-20,620);
+   split('down',1240,420,{theme:'metro',egg:'low'});
    span(140,0,746,[],[383],null,'drum');
-   cross('zip',820,-28,1240,true);savePoint();
-   // The tunnel: freight, bats and no sky.
+   cross('zip',820,-28,1000);savePoint();
+   // The MRT tunnel: freight, bats and no sky.
    act();
-   span(130,31,1220);
+   span(130,51,1220);
+   split('down',1180,420,{theme:'metro'});
    span(130,31,1051,[[128,'lid'],[391,'wok'],[642,'wok']],[],null,'wall');
-   cross('planks',560,10,1080);
+   cross('planks',560,10,560);
    room(()=>{
      p=step(151,34,1938);beam(p,335,231,172);balcony(p,1059,1);
      p=step(129,-3,1078);beam(p,470,244,191);
    });
-   // Harbour bridge: the wind off the water.
+   // Rama VIII Bridge: the wind off the water.
    act();
-   cross('gust',760,-40,1180);
-   span(121,8,1589,[[617,'roll']]);loft(751,324,179);
+   cross('gust',760,-40,620);
+   split('up',1160,460,{theme:'metro'});
+   span(121,38,1589,[[617,'roll']]);loft(751,324,179);
    step(176,-155,411);
-   cross('zip',980,-30,1080);
+   cross('zip',980,-30,560);
+   split('down',1240,460,{theme:'metro'});
    span(163,0,1407,[[652,'high'],[924,'wok']]);
  }else{
-   // Palace gates.
+   // Grand Palace.
    p=step(110,0,968);balcony(p,24,2);
+   split('cellar',1240,440,{theme:'vault'});
    span(155,-37,1116,[[664,'roll']]);
    room(()=>{
      p=step(124,12,1430);beam(p,302,231);loft(656,337,137);
      step(150,-185,390);span(143,-28,933,[[155,'lid'],[390,'wok']]);
    });
-   // Water garden: pads and lanterns over the ponds.
+   // Lotus garden: pads and lanterns over the ponds.
    act();
-   cross('stones',580,-40,980);
+   split('up',1080,420,{theme:'vault'});
+   cross('stones',580,-40,560);
+   split('cellar',1560,360,{theme:'vault',egg:'low'});
    step(127,-101,399,'wall');
-   cross('lanterns',720,-18,940);
-   cross('stones',860,-54,700,true);savePoint();
-   // Dragon parade: over the crowd on his back.
+   cross('lanterns',720,-18,560);
+   split('down',1200,420,{theme:'vault'});
+   cross('stones',860,-54,700);savePoint();
+   // Naga parade: over the crowd on its back.
    act();
-   cross('dragon',860,-40,1180);
+   cross('dragon',860,-40,620);
+   split('up',1100,420,{theme:'vault'});
    span(136,-9,846,[],[371],null,'drum');
-   cross('cloth',560,-20,1040);
+   cross('cloth',560,-20,520);
+   split('down',1220,380,{theme:'vault'});
    cross('dragon',1040,-10,720);
    // Golden hall: everything at once.
    act();
@@ -412,12 +486,12 @@ function course(s){
      span(162,21,1104,[[605,'roll']]);
      p=step(143,10,1668);beam(p,386,298,174);loft(745,325,173);
    });
+   split('cellar',1600,420,{theme:'vault'});
    step(164,-146,456);step(123,7,512,'tower');
-   cross('planks',560,19,1160);
    span(135,0,1261,[[660,'high']]);
    s.eggs.push({x:0,y:-254,i:4,tip:'duel',duel:true});
  }
- const end=span(139,base,1150);
+ const end=span(139,base-sea,1150);
  for(let k=0;k<s.acts.length;k++)s.acts[k].r=s.acts[k+1]?.l??1e9;
  s.finish=end.l+252;
  // Coin trails mark a safe arc. A hat in reach at the end of the jump
@@ -462,7 +536,7 @@ function level(stage,bank={points:0,coins:0,kos:0,max:0},gear={}){
    hearts:3,inv:0,coyote:0,freeze:0,dive:false,held:false,lift:0,
    free:false,tuck:false,cut:0,follow:0,strike:null,hopY:null,twirl:0,combo:0,chain:0,wounds:0,closes:0,slam:0,pend:0,fresh:false,nudge:0,boost:0,roofs:[],decks:[],chefs:[],coinsList:[],pots:[],jumps:[],peppers:[],blocks:[],vents:[],faces:[],
    dir:1,turn:0,duck:0,tackle:0,vault:null,mantle:null,kick:null,acts:[],
-   ribbons:[],zips:[],gusts:[],zaps:[],belts:[],zip:null,unzip:0,dash:0,perch:-1,
+   floors:[],splits:[],ribbons:[],zips:[],gusts:[],zaps:[],belts:[],zip:null,unzip:0,dash:0,perch:-1,
    heat:0,rush:0,perfects:0,spices:0,rushes:0,upper:false,shield:gear.egg||0,
    range:51+[0,48,92,138][gear.magnet||0],duration:2.9+(gear.fire||0),
    hurtAge:99,blocked:false,walls:[],drums:[],wall:null,pushes:0,quick:0,lastDrum:-1,queue:0,landed:0,exitRamp:null,slide:0,early:0,eggs:[],found:0,missiles:[],flag:null,checkpoint:null,deflect:0,shots:[],rebound:0,boss:null,lastFloor:null,fallFrom:0,rewind:0,
@@ -479,7 +553,7 @@ function restoreGate(s,where,emit){
 }
 function bankRun(s){return {points:s.points,coins:s.coins,kos:s.kos,max:s.max}}
 function nearest(s){
- return s.chefs.find(e=>!e.dead&&e.x>s.x+14&&e.x-s.x<480&&s.y<=e.y+65&&!e.fly);
+ return s.chefs.find(e=>!e.dead&&e.x>s.x+14&&e.x-s.x<480&&s.y<=e.y+65&&e.y-s.y<230&&!e.fly);
 }
 function incomingHit(s,e){
  return e&&s.missiles.some(m=>e.x>m.x&&m.end>e.x&&abs(m.y-e.y)<90);
@@ -995,7 +1069,7 @@ function advance(s,dt,emit){
  // Only a bird below every roof still in reach has really fallen.
  if(!s.boss&&!s.mantle&&!s.zip&&!s.ground&&s.y>s.lastFloor.y+165){
    let low=s.lastFloor.y;
-   for(const p of s.roofs)if(p.r>s.x-30&&p.l<s.x+330)low=Math.max(low,p.y);
+   for(const list of [s.roofs,s.floors])for(const p of list)if(p.r>s.x-30&&p.l<s.x+330)low=Math.max(low,p.y);
    if(s.y>low+165){hurt(s,'fall',emit);return}
  }
  for(const v of s.shots){

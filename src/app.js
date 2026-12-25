@@ -320,7 +320,7 @@ function showEnd(){
  $('scoreNest').innerHTML=tray(s.stage,s.found)+'<span>'+eggCount(profile.nests[s.stage])+'/5 eggs</span>';
  $('medals').hidden=!won;
  if(!won){
-  const tip={loft:'Hop on the yellow mark, then '+tap().toLowerCase()+' again on the hat.',fall:'Slipped? '+tap()+' against the side of a building to kick back up.',wok:'Stay grounded and the bird vaults chefs. Or land on a hat.',rider:'Run under a flying wok, or land on the hat.',steam:'Hop the grate while it burns.',high:'Stay low until the cleaver flies past.',roll:'Wait for the durian, then hop over it.',lid:'Hold through a landing on a blue lid.',spike:'Never land on a durian helmet. Jump right over, or slide into him.',dog:'Dogs wake up and charge. Jump early, or land on their backs.',monkey:'Watch the bounce. Run under a monkey while it is up.',crow:'Birds hold their height. Stay low, or land on one for a boost.',croc:'Wait for the jaws to drop, or bounce off the snout.',lion:'The lion takes two hits. His back is a great springboard.',zap:'Stay on the ground while the wire is live.',boss:'Jump as he charges. Land on his crown.',hot:'Jump over the hot wok.'};
+  const tip={loft:'Hop on the yellow mark, then '+tap().toLowerCase()+' again on the hat.',fall:'Slipped? '+tap()+' against the side of a building to kick back up.',wok:'Stay grounded and the bird vaults chefs. Or land on a hat.',rider:'Run under a flying wok, or land on the hat.',steam:'Hop the grate while it burns.',high:'Stay low until the cleaver flies past.',roll:'Wait for the durian, then hop over it.',lid:'Hold through a landing on a blue lid.',spike:'Never land on a durian helmet. Jump right over, or slide into him.',dog:'Dogs wake up and charge. Jump early, or land on their backs.',monkey:'Watch the bounce. Run under a monkey while it is up.',crow:'Birds hold their height. Stay low, or land on one for a boost.',croc:'Wait for the jaws to drop, or bounce off the snout.',lion:'The ghost dancers take two hits. Their back is a great springboard.',zap:'Stay on the ground while the wire is live.',boss:'Jump as he charges. Land on his crown.',hot:'Jump over the hot wok.'};
   $('stats').innerHTML+='<br><small>'+(tip[s.cause]||stageTip[s.stage])+'</small>';
  }
  if(won){
@@ -331,7 +331,7 @@ function showEnd(){
 }
 // Practice keeps the street but none of its moving parts.
 function bare(s){
- s.ribbons=[];s.zips=[];s.gusts=[];s.zaps=[];s.belts=[];s.decks=s.decks.filter(d=>!d.gad&&!d.floor);
+ s.ribbons=[];s.zips=[];s.gusts=[];s.zaps=[];s.belts=[];s.floors=[];s.splits=[];s.ceilings=s.ceilings.filter(c=>!c.role);s.blocks=s.blocks.filter(b=>!b.stair);s.decks=s.decks.filter(d=>!d.gad&&!d.floor);
 }
 function prepare(index=0,bank,wallCount=0){
  banner={k:-1,t:-9};coach=null;coachRest=0;
@@ -372,7 +372,9 @@ function prepare(index=0,bank,wallCount=0){
 // before the bird gets there. The real frame is drawn over it straight after.
 let ahead=[];
 function warmUp(){
- ahead=s.boss||s.training?[]:[...s.acts.slice(1).map(a=>a.l+W*.5),...s.rooms.map(r=>r.l+W*.3),...s.walls.map(m=>m.left)];
+ ahead=s.boss||s.training?[]:[...s.acts.slice(1).map(a=>a.l+W*.5),...s.rooms.map(r=>r.l+W*.3),...s.walls.map(m=>m.left),
+   // Each kind of split level once, then the first street the bird will see.
+   ...s.splits.filter((q,i,all)=>all.findIndex(p=>p.theme===q.theme)===i).map(q=>q.l+W*.4),...[900,600,300].map(x=>s.x+x)];
 }
 function warm(){
  const at=ahead.pop(),keep=[s.x,s.y,viewX,cameraY,farX,cameraDepth,startCam,climbCam,punch],eye={...lens};
@@ -500,7 +502,7 @@ let slideDust=0;
 // ---- Coach ----
 // The first times a move matters the world all but stops, names the button and
 // waits for it. Nothing about the move itself changes.
-const coachKey='bangkok.coach.1',TIMES={jump:3,cross:2,mark:1,hat:2,vault:2,leap:1,climb:2,kick:4,spike:2,pot:1,vent:1,cloth:1,zip:1,gust:1,high:1};
+const coachKey='bangkok.coach.1',TIMES={jump:3,cross:2,mark:1,hat:2,vault:2,leap:1,climb:2,kick:4,spike:2,pot:1,vent:1,cloth:1,zip:1,gust:1,high:1,split:4};
 let taught={},coach=null,coachRest=0;
 try{taught=JSON.parse(localStorage.getItem(coachKey))||{}}catch{}
 function moment(){
@@ -525,8 +527,10 @@ function moment(){
  const soon=q=>abs(q.p.y-s.y)<6&&q.x-s.x<.46*v&&q.x-s.x>.36*v;
  if(s.pots.some(soon))return ['pot',T+' to jump the hot wok'];
  if(s.vents.some(soon))return ['vent',T+' to jump the steam'];
+ const fork=s.splits.find(q=>q.l-s.x>0&&q.l-s.x<96&&abs(s.y-q.y)<6);
+ if(fork)return ['split','HOLD for the top. '+(fork.low===null?'Run on to stay low':T+' to stay level. Wait to drop down')];
  const j=s.jumps.find(j=>s.x<j.edge-8&&j.edge-s.x<120);
- if(!j||j.launch||['rope','dragon','planks'].includes(j.via)||abs(s.y-j.y)>6)return;
+ if(!j||j.launch||['rope','dragon','planks','levels'].includes(j.via)||abs(s.y-j.y)>6)return;
  const left=j.edge-s.x;
  if(j.via==='zip')return left<70&&['zip',T+' to catch the line'];
  if(j.via)return left<34&&['cross',j.via==='cloth'?T+' to jump onto the awning':T+' to jump across'];
@@ -575,6 +579,7 @@ function renderGuide(){
  $('moves').innerHTML=[
   [T,'Small jump','Enough for most gaps. '+T+' again in the air to flap.'],
   ['Hold','Jump higher','The longer you hold, the higher. Keep holding to glide.'],
+  ['Hold, '+T.toLowerCase()+' or wait','Pick your floor','Where the street splits, hold to jump to the walkway, '+T.toLowerCase()+' to stay on the street, or do nothing and drop downstairs. Every way leads on.'],
   [T+' on a hat','Spring off',T+' above a chef to land on the hat and bounce. Hold to bounce higher. Gold hats go highest.'],
   [T+' on a wall','Climb','Run up it, then '+T.toLowerCase()+' again to kick off.'],
   [touch?'Swipe down':'Press ↓','Slam or tackle','In the air it slams. On the ground it is a slide that knocks chefs over.'],

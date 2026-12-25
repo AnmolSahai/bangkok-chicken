@@ -18,4 +18,22 @@ for(const [w,h] of [[1433,662],[637,1380],[1000,620]]){
    assert(left>100&&right<W*.72,`${w}x${h} stage ${i+1} roof ${n} ${kind}: bird between ${Math.round(left)} and ${Math.round(right)}`);
  }
 }
+// On split levels every floor stays on screen, with the way ahead below it.
+for(const [w,h] of [[1433,662],[637,1380],[844,390]]){
+ W=w;H=h;Y=h*.68;anchor=clamp(W*.238,120,390);
+ for(let i=0;i<5;i++)for(let k=0;k<level(i).splits.length;k++)for(const [name,at,hold] of [['drop',0,0],['tap',-14,.115],['hold',-70,.75]]){
+   s=level(i);const q=s.splits[k];Object.assign(s,{state:'run',chefs:[],vents:[],zaps:[],pots:[],x:q.l-300,y:q.y,lastFloor:s.roofs[q.i],ground:true});
+   s.blocks=s.blocks.filter(b=>b.stair);solids(s);centerCam();
+   let down=0,owed=0;
+   for(let f=0;f<900&&s.x<q.r+100;f++){
+     for(owed+=1/60;owed>=STEP;owed-=STEP){
+       if(hold&&!down&&s.x>=q.l+at){press(s,quiet);down=s.age}
+       if(s.held&&s.age-down>=hold)release(s);
+       advance(s,STEP,quiet);
+     }
+     chase(1/60);
+     const at7=s.y-cameraY+Y;assert(at7>H*.08&&at7<H*.96,`${w}x${h} stage ${i+1} split ${k+1} ${name}: bird at ${Math.round(at7)} of ${H}, ${Math.round(s.x-q.l)} in`);
+   }
+ }
+}
 console.log('Camera OK');

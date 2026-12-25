@@ -38,7 +38,9 @@ function groundBelow(){
  const below=p=>p.l-5<=s.x&&p.r+5>=s.x&&s.y<=p.y+20;
  const q=ribbonAt(s,s.x);
  if(q)return {...q,y:ribbonY(q,s.x,s.age)};
- return s.blocks.filter(p=>!p.broken).find(below)||s.ceilings.find(below)||s.decks.find(d=>!d.broken&&below(d))||s.roofs.find(below);
+ let best;
+ for(const list of [s.blocks,s.ceilings,s.decks,s.roofs])for(const p of list)if(!p.broken&&below(p)&&(!best||p.y<best.y))best=p;
+ return best;
 }
 function floorShadows7(D){
  for(const e of s.chefs)if(!e.dead&&e.p.home!==undefined&&D.near(e.x))D.shadow(e.x,-e.p.y,0,e.type==='boss'?120:88,56);
@@ -98,6 +100,7 @@ function overlay7(D){
    const [x,y]=D.project(s.x,-s.y+37);
    oval(x,y,49,49,'#5cffe41a','#93ffec',3.8);
  }
+ splitLabels(D);
  for(const j of s.jumps)if(j.high&&D.near(j.edge)){
    const [x,y]=D.project(j.edge-52,-s.roofs[j.land.i-1].y-28,90);
    box(x-41,y-14,82,28,7,SUN,INK,3);text('HOLD',x,y+1,'Bangers',22,INK);
@@ -166,6 +169,16 @@ function overlay7(D){
    g.globalAlpha=1;
  }
 }
+// The three ways on, named in the world until the bird has chosen.
+function splitLabels(D){
+ const q=s.splits.find(q=>s.x>q.l-620&&s.x<q.l+40);if(!q||s.state!=='run')return;
+ g.globalAlpha=smooth7((s.x-q.l+620)/140)*(1-smooth7((s.x-q.l)/40));
+ const tag=(x,y,word,c)=>{const [a,b]=D.project(x,y,60);g.font='22px Bangers';const w=g.measureText(word).width+24;box(a-w/2,b-15,w,30,8,c,INK,3);text(word,a,b+1,'Bangers',22,INK)};
+ if(q.high!==null)tag(q.l+262,-q.high+32,'HOLD',SUN);
+ tag(q.low===null?q.l+120:q.l+230,-q.y+(q.low===null?26:30),q.low===null?'RUN':'TAP',SUN);
+ if(q.low!==null)tag(q.l+80,-q.low+110,'DROP',SUN);
+ g.globalAlpha=1;
+}
 // A continuous palace roof moves beneath the duel. The top of the deck
 // stays at y = 0 during each throw, charge and recovery.
 function palaceRun(D){
@@ -197,7 +210,7 @@ function draw(){
  const D=world7;
  const colors=D.begin();land7(D,colors);exteriors9(D);interiors9(D);
  D.course();
- if(s.boss)palaceRun(D);else platforms7(D);for(const m of s.walls)tower7(D,m);
+ if(s.boss)palaceRun(D);else{platforms7(D);floors7(D)}for(const m of s.walls)tower7(D,m);
  D.layer?.(2);floorShadows7(D);
  D.layer?.(3);fixtures7(D);prop7(D);flags7(D);
  D.layer?.(4);cast7(D);

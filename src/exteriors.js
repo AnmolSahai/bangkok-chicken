@@ -10,45 +10,14 @@ function exteriors9(D){
    D.cyl(x,y-50,z,6,109,6,ink);
    for(let i=0;i<4;i++)D.box(x+9+18*i,y-20+5*sin(3*t-i),z,19,38-i*6,5,c,0,0,-.19*cos(3*t-i));
  }
- // Long silk streamers. Every segment samples the wind a little later
- // than its neighbour, leaving the nose anchored at the bridle.
- function fish(x,y,z,k,c,id){
-   D.push(x,y,z,0,.02,.123+.057*sin(t*1.7+id),k);
-   const wave=i=>sin(3*t+id-i*.88)*i*3.8;
-   const tone=c===red?0xff9360:0x60eddb;
-   D.rod(0,52,0,52,38,0,4,ink);
-   D.rod(0,52,0,52,-39,0,4,ink);
-   D.ball(166,49,-5,96,54,27,c,0,0,-.24);
-   for(let i=6;i>=0;i--){
-     const r=131-12*i;
-     D.ball(100+i*37,wave(i),0,126,r,r*.73,i%2?tone:c);
-   }
-   for(let i=1;i<5;i++){
-     const r=115-10*i;
-     D.ball(103+i*37,wave(i)+12,r*.34,24,30,14,i%2?ivory:gold);
-     D.ball(115+i*37,wave(i)-13,r*.34,19,21,13,i%2?gold:ivory);
-   }
-   for(const side of [-1,1]){
-     D.ball(360,wave(7)+27*side,0,122,49,24,c,0,0,.52*side);
-     D.ball(389,wave(7)+48*side,9,60,28,19,gold,0,0,.52*side);
-     D.ball(163,wave(1)-28,side*46,96,38,20,gold,0,0,-.42);
-   }
-   D.ball(91,0,0,125,126,110,c);
-   D.cyl(48,0,0,99,18,102,gold,0,0,PI/2);
-   D.ball(43,0,0,20,82,78,0x80344a);
-   D.ball(85,12,52,50,50,14,ivory);
-   D.ball(81,12,59,31,31,10,ink);
-   D.ball(75,17,64,11,11,5,ivory);
-   D.pop();
- }
  function windsocks(x,k){
    const portrait=clamp((H-865)/415,0,1);
    D.push(x-19-717*portrait,base-114+61*portrait,-752,0,0,0,k);
    D.cyl(0,278,0,13,556,13,0x945476);
    D.cyl(0,543,0,20,23,20,gold);
    D.ball(0,568,0,32,32,32,gold);
-   fish(5,469,0,.9,red,0);
-   fish(4,356,0,.56,teal,1.3);
+   D.rod(0,540,0,196,470,-6,3,ivory);D.rod(0,500,0,-190,392,-6,3,ivory);
+   chula7(D,226,452,0,.86,red,0,t);chula7(D,-206,372,0,.6,teal,1.3,t);
    D.pop();
  }
  function metro(x){

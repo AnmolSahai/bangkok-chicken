@@ -4,8 +4,8 @@ function tower7(D,m){
  if(m.left>viewX+W+190||m.bottom<viewX-210)return;
  const base=-m.y,h=m.high,w=m.lip-m.right,mid=m.right+w/2;
  const floors=m.tall?4:2;
- const trim=[0xd64630,0x26729d,0x227c6d,0x494889,0xb62138][s.stage];
- const brick=[0x7c253a,0x334a68,0x205058,0x212645,0x7e192f][s.stage];
+ const trim=[0x1f8f8a,0x26729d,0x227c6d,0x494889,0x1f8a6c][s.stage];
+ const brick=[0x5a2f58,0x334a68,0x205058,0x212645,0x1a4a4a][s.stage];
  D.box(mid,base+h/2-3,0,w,h-6,148,brick);
  for(let j=0;j<3;j++){
    const x=m.right+66+j*54;
@@ -54,7 +54,7 @@ function blocks7(D){
  const wood=[0xe89a3c,0xc98246,0xd9a441,0x6f7fb8,0xb8433f][s.stage],dark=[0x9c4a22,0x7a4327,0x8a6426,0x39406f,0x6b1f33][s.stage],pale=[0xffc46a,0xf0b377,0xf5cf72,0xa3b4e6,0xf08a62][s.stage];
  const sign=[0xe8394a,0x1f8fb5,0x2f9d72,0x7a4fd0,0xc22745][s.stage];
  for(const b of s.blocks){
-   if(b.broken||b.r<viewX-120||b.l>viewX+W+120)continue;
+   if(b.stair||b.broken||b.r<viewX-120||b.l>viewX+W+120)continue;
    const w=b.r-b.l,x=(b.l+b.r)/2;
    if(b.kind==='column'||b.kind==='sign'){
      const top=-b.y,low=-b.b,h=top-low,y=(top+low)/2;

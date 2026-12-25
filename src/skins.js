@@ -50,7 +50,7 @@ function skins7(D,u){
  };
  const cloister=()=>{
    stone(0xd98a62,0xe89c70,0xffc24a,0xa8483e,0xf0b04a,(x,j)=>{box(x,-196,80,74,130,4,0xffb85a);box(x,-196,83,8,130,4,0x7a2f34);for(const n of [-1,1])box(x,-196+n*34,83,74,8,4,0x7a2f34)});
-   run(150,(x,d,j)=>{for(let n=0;n<3;n++)box(x,-22-n*13,90,54-n*4,13,3,[0xd8323e,0xffd24a,0x2fa08f][(j+n)%3],.1*sin(time*3+j))});
+   run(150,(x,d,j)=>{for(let n=0;n<3;n++)box(x,-22-n*13,90,54-n*4,13,3,[0xffb52e,0xfff1d0,0xffd24a][(j+n)%3],.1*sin(time*3+j))});
  };
  const marble=()=>{
    stone(0xe4f4f0,0xf6fffb,0x57c9b8,0xcfe6e6,0x3fa89c,(x,j)=>{ball(x,-196,80,70,70,12,0x2f8f98);for(let n=0;n<6;n++)ball(x+19*cos(n*1.05),-196+19*sin(n*1.05),88,26,15,6,n%2?0xff9fcb:0xffd6e8,0,0,n*1.05);ball(x,-196,92,16,16,6,gold)});

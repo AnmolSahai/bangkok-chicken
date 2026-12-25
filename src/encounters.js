@@ -125,7 +125,7 @@ const patterns={
  sprayflock:{hard:3,tall:true,make(k,x,v){k.gust(x,.66*v,250);for(let i=0;i<3;i++)k.coin(x+70+i*10,110+i*62);k.crate(x+.95*v);k.spice(x+1.5*v,340);return k.row(x+.95*v+v*leapTo(144,60),[['crow',110,30],['crow',150,30]])}},
  // ---- Lanterns ---- soft to touch. Each one is a single bounce.
  lanterns:{hard:3,tall:true,make(k,x,v){k.crate(x);k.leap(x,158,60);const end=k.row(x+v*leapTo(158,60),[['lantern',110],['lantern',160],['lantern',210]]);k.spice(end+.2*v,350);return end}},
- // ---- Lion dancers ---- two hits, and his back is a trampoline.
+ // ---- Ghost festival dancers ---- two hits, and his back is a trampoline.
  lion:{hard:1,make(k,x){k.into(x,92);return k.row(x,['lion'])}},
  lions:{hard:3,make(k,x){k.into(x,92);return k.row(x,['lion','wok','lion'])}},
  lionbar:{hard:2,make(k,x,v){const out=k.slide(x,.42*v);k.leap(out,92);return k.row(out+v*leapTo(92),['lion'])}},
@@ -135,25 +135,25 @@ const patterns={
 // Each district runs on its own short list. The order matters: the new idea
 // arrives alone, comes back with company, then turns up where it hurts.
 const districts=[
- [{name:'Morning Market',tint:0,verse:['crate','trio','stall','hurdles','stairs','lift','stall','gallery']},
-  {name:'Chinatown',tint:1,verse:['dog','duck','stall','pack','ambush','dogbar','limbo','pack','doghop']},
-  {name:'Golden Mount',tint:2,verse:['flock','stack','kites','terrace','flock','notch','shrine','kites']},
-  {name:'Night Bazaar',tint:0,verse:['spike','spikes','gallery','thorns','spiketrio','stallspike','thorns','spikes']}],
- [{name:'Floating Market',tint:1,verse:['march','stall','gallery','crate','march','hurdles','stall']},
+ [{name:'Morning Market',under:['duo','march','duck'],tint:0,verse:['crate','trio','stall','hurdles','stairs','lift','stall','gallery']},
+  {name:'Khao San Road',tint:1,verse:['dog','duck','stall','pack','ambush','dogbar','limbo','pack','doghop']},
+  {name:'Golden Mount',under:['bats','trio','monkey','ambush'],tint:2,verse:['flock','stack','kites','terrace','flock','notch','shrine','kites']},
+  {name:'Night Market',under:['thorns','spikebar','ambush'],tint:0,verse:['spike','spikes','gallery','thorns','spiketrio','stallspike','thorns','spikes']}],
+ [{name:'Floating Market',under:['trio','march','monkey'],tint:1,verse:['march','stall','gallery','crate','march','hurdles','stall']},
   {name:'Stilt Village',tint:0,verse:['dog','limbo','doghop','laundry','pack','dogbar','laundry']},
-  {name:'Storm Docks',tint:2,verse:['stack','riders','cargo','notch','lift','cargo','riders','spikestack']},
-  {name:'River Mouth',tint:1,verse:['flock','spikes','kites','march','flock','thorns','gallery','kites']}],
- [{name:'Bamboo Grove',tint:0,verse:['monkey','stairs','monkeys','trio','canopy','monkeybar','monkeys']},
-  {name:'Hidden Falls',tint:1,verse:['spray','flock','sprayhop','notch','sprayflock','stack','spray','canopy']},
-  {name:'Cliff Monastery',tint:2,verse:['shrine','spike','bells','spikestack','terrace','spikes','bells','thorns']},
-  {name:'Above the Clouds',tint:0,verse:['lanterns','kites','monkeys','flock','lanterns','spikebar','canopy']}],
- [{name:'Grand Station',tint:1,verse:['duck','vent','dash','ambush','limbo','vents','dash','trap']},
-  {name:'Neon Mile',tint:2,verse:['zap','drones','zaps','crossfire','drones','zapcrate','crossfire','zaps']},
-  {name:'The Tunnel',tint:0,verse:['bats','crate','limbo','spikebar','bats','trap','notch','bats']},
-  {name:'Harbour Bridge',tint:1,verse:['dash','zap','flock','dashspike','riders','crossfire','dash','thorns']}],
- [{name:'Palace Gates',tint:0,verse:['spike','vent','trio','spiketrio','trap','thorns','vents']},
-  {name:'Water Garden',tint:1,verse:['dog','lanterns','monkey','doghop','stall','lanterns','pack']},
-  {name:'Dragon Parade',tint:2,verse:['lion','stall','lanterns','lionbar','gallery','lions','stall']},
+  {name:'Khlong Toei Docks',under:['ambush','spike','trap','march'],tint:2,verse:['stack','riders','cargo','notch','lift','cargo','riders','spikestack']},
+  {name:'Chao Phraya',under:['march','thorns','spikes','duo'],tint:1,verse:['flock','spikes','kites','march','flock','thorns','gallery','kites']}],
+ [{name:'Khao Yai Jungle',under:['monkeys','monkey','trio'],tint:0,verse:['monkey','stairs','monkeys','trio','canopy','monkeybar','monkeys']},
+  {name:'Erawan Falls',under:['bats','monkeybar','march','trio'],tint:1,verse:['spray','flock','sprayhop','notch','sprayflock','stack','spray','canopy']},
+  {name:'Tiger Cave Temple',under:['bats','thorns','spikes','spikebar'],tint:2,verse:['shrine','spike','bells','spikestack','terrace','spikes','bells','thorns']},
+  {name:'Doi Inthanon',under:['monkeys','bats','spikebar'],tint:0,verse:['lanterns','kites','monkeys','flock','lanterns','spikebar','canopy']}],
+ [{name:'Hua Lamphong',tint:1,verse:['duck','vent','dash','ambush','limbo','vents','dash','trap']},
+  {name:'Sukhumvit',tint:2,verse:['zap','drones','zaps','crossfire','drones','zapcrate','crossfire','zaps']},
+  {name:'MRT Tunnel',tint:0,verse:['bats','crate','limbo','spikebar','bats','trap','notch','bats']},
+  {name:'Rama VIII Bridge',tint:1,verse:['dash','zap','flock','dashspike','riders','crossfire','dash','thorns']}],
+ [{name:'Grand Palace',tint:0,verse:['spike','vent','trio','spiketrio','trap','thorns','vents']},
+  {name:'Lotus Garden',tint:1,verse:['dog','lanterns','monkey','doghop','stall','lanterns','pack']},
+  {name:'Naga Parade',under:['lion','ambush','lionbar','trio'],tint:2,verse:['lion','stall','lanterns','lionbar','gallery','lions','stall']},
   {name:'Golden Hall',tint:0,verse:['lion','crossfire','spikebar','riders','lions','thorns','zapcrate','bells']}]
 ];
 // Lay a district's patterns on every roof. Each district is a small story:
@@ -164,9 +164,16 @@ function dress(s){
  for(const [act,here] of districts[s.stage].entries()){
    const roofs=s.roofs.filter(p=>p.i&&p.i<s.roofs.length-1&&p.act===act);
    const tale={list:here.verse,used:{},count:0,last:0};
-   roofs.forEach((p,k)=>{
+   const stacked=s.floors.filter(p=>p.act===act);
+   [...roofs,...stacked].sort((a,b)=>a.l-b.l||a.y-b.y).forEach((p,k,all)=>{
      // Later roofs and later stages ask for more. A checkpoint is a rest.
-     tale.heat=s.flag?.p===p?1:1+1.7*k/Math.max(1,roofs.length-1)+.16*s.stage;
+     tale.heat=s.flag?.p===p?1:1+1.7*k/Math.max(1,all.length-1)+.16*s.stage;
+     if(p.role){
+       // Little headroom under another floor, so those get ideas that stay low.
+       const all=tale.list;if(p.role!=='high')tale.list=[...new Set([...here.under||[],...here.verse])];
+       for(const [a,z] of Array.isArray(p.free[0])?p.free:[p.free])if(z>a)phrase(s,p,tale,a,z,false);
+       tale.list=all;return;
+     }
      // Room to land, room to take off, and nothing on top of a set piece.
      const via=s.jumps[p.i]?.via;
      const busy=[[-1e9,p.l+(p.loft?.95:.42)*v],[p.r-(via?.2:.08)*v,1e9]];
@@ -185,6 +192,7 @@ function dress(s){
  }
  // Nothing collectible sits inside something solid.
  const inside=c=>s.blocks.some(b=>c.x>b.l-16&&c.x<b.r+16&&c.y>b.y-16&&c.y<b.b+4)
+   ||s.floors.some(b=>b.role==='street'&&c.x>b.l-16&&c.x<b.r+16&&c.y>b.y-14&&c.y<b.b+14)
    ||s.ceilings.some(b=>b.low&&c.x>b.l-16&&c.x<b.r+16&&c.y>b.y-14&&c.y<b.y+58&&c.y<b.p.y-30);
  s.coinsList=s.coinsList.filter(c=>!inside(c));s.peppers=s.peppers.filter(c=>!inside(c));
 }
@@ -201,6 +209,7 @@ function phrase(s,p,tale,from,to,edge){
    const stop=q.make(dry,x,v),tail=(q.rest?edge?.6:.3:edge?.92:.5)*v;
    if(stop+tail>to)return;
    if(!q.low&&lids.some(c=>c.l<stop+.4*v&&c.r>x-.4*v))return;
+   if(q.tall&&p.clear)return;
    if(q.tall&&s.decks.some(d=>d.l<stop+.3*v&&d.r>x-.3*v&&d.y>p.y-460&&d.y<p.y))return;
    return {name,q,x,stop,tail};
  };
@@ -213,6 +222,8 @@ function phrase(s,p,tale,from,to,edge){
    const before=last?last.q.hard:tale.last,want=before===3?1:clamp(tale.heat+(n%2?.4:0),1,3);
    let any=false;
    for(const [i,name] of names.entries()){
+     // Never two hard ones in a row.
+     if(before===3&&patterns[name].hard===3)continue;
      const pick=fits(name,end,last);if(!pick)continue;any=true;
      const seen=parts.findLastIndex(q=>q.name===name);
      const ago=seen>=0?n-seen:n+tale.count-(tale.used[name]??-99);

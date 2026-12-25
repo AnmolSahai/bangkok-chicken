@@ -16,23 +16,23 @@ function diorama7(D){
    const end=Math.floor((cx+r-offset+extra)/pitch);
    for(let i=Math.ceil((cx-r-offset)/pitch);i<=end;i++){const x=offset+i*pitch;if(actAt(x)===only)emit(x,i,z)}
  }
- // Gold-edged, gently upturned tiers. Each half has a ridge, inset
- // tiles and a small finial at the eave.
+ // Steep Thai gables, one inside the other. Straight edges, a gilt border, a
+ // finial like a bird's neck at each end of the ridge.
  function roof(w,y,c,d){
-   const rise=w*.137,a=Math.atan(rise/(w*.5)),half=Math.hypot(.5*w,rise);
-   D.box(0,y+.13*rise,0,w*.78,rise*.55,d*.84,0x9c5962);
-   D.box(0,y+.48*rise,0,w*.45,rise*.45,d*.84,c);
-   D.box(0,y+.75*rise,0,w*.21,rise*.32,d*.84,honey);
+   const rise=w*.27,a=Math.atan(rise/(w*.5)),half=Math.hypot(.5*w,rise);
+   D.box(0,y+.2*rise,0,w*.72,rise*.4,d*.84,0x9c5962);
+   D.box(0,y+.5*rise,0,w*.42,rise*.34,d*.84,c);
    for(const side of [-1,1]){
      D.push(side*w*.25,y+rise*.5,0,0,0,-a*side);
-     D.box(0,0,0,half+2,w*.06,d,c);
-     D.box(0,-w*.033,0,half+3,w*.022,d+5,honey);
-     D.box(0,w*.024,d*.5,half+4,w*.022,6,ivory);
+     D.box(0,0,0,half+2,w*.05,d,c);
+     D.box(side*half*.36,w*.012,2,half*.26,w*.052,d+2,palace?0x1f9a7a:0xf09a3c);
+     D.box(0,-w*.03,0,half+3,w*.02,d+5,honey);
+     D.box(0,w*.02,d*.5,half+4,w*.03,6,ivory);
      D.pop();
-     D.rod(side*.49*w,y-w*.03,d*.5,side*.544*w,y+w*.066,d*.5,w*.027,honey);
-     D.rod(side*.544*w,y+w*.066,d*.5,side*.546*w,y+w*.128,d*.5,w*.013,honey);
+     D.rod(side*.49*w,y,d*.5,side*.535*w,y+w*.075,d*.5,w*.02,honey);
    }
-   D.box(0,y+rise+6,0,w*.065,14,d+8,honey);
+   D.box(0,y+rise,0,w*.04,10,d+8,honey);
+   D.rod(0,y+rise,d*.5,0,y+rise+w*.13,d*.5+5,w*.028,honey);D.rod(0,y+rise+w*.12,d*.5+5,-w*.045,y+rise+w*.2,d*.5+5,w*.018,honey);
  }
  function sala(x,y,z,k,idx){
    const c=idx%2?jade:coral, trim=palace?wine:0x975664;
@@ -48,10 +48,8 @@ function diorama7(D){
    roof(394,209,c,234);
    roof(296,258,c,173);
    roof(181,299,c,118);
-   D.cyl(0,335,0,49,25,49,honey);
-   D.ball(0,357,0,41,40,41,ivory);
-   D.cone(0,400,0,33,92,33,honey);
-   D.ball(0,449,0,9,10,9,ivory);
+   D.cone(0,404,0,30,96,30,honey);
+   D.ball(0,366,0,34,22,34,ivory);
    D.pop();
  }
  function chedi(x,y,z,k){
@@ -171,27 +169,21 @@ function diorama7(D){
    for(let n=0;n<3;n++)D.ball(140+n*67+mod(t*87,60),4,50+12*n,74-12*n,6,23,0xb1e4da);
    D.pop();
  }
- // Windblown garlands announce the parade district. The lamps are
- // deliberately red with tassels, distinct from our golden pickup arcs.
+ // Painted poles with marigolds strung between them mark the parade street.
  function lanternGate(x,i,z){
-   const h=351+41*sin(i);
+   const h=351+41*sin(i),pole=[0x1f9a86,0xe0a02c,0xd4577a][mod(i,3)];
    D.push(x,base,z);
    for(const side of [-1,1]){
-     D.cyl(361*side,h*.5,0,18,h,18,0x9c495c);
-     D.cyl(361*side,h-7,0,25,20,25,0xfeb055);
-     D.cone(361*side,h+25,0,27,53,27,0xe16d43);
+     D.cyl(361*side,h*.5,0,18,h,18,pole);
+     for(let n=1;n<5;n++)D.cyl(361*side,h*n*.2,0,21,8,21,0xffedbb);
+     D.cone(361*side,h+34,0,26,78,26,0xfeb055);D.ball(361*side,h,0,32,18,32,0xfeb055);
+     D.push(361*side,h-34,0,0,0,.09*sin(t*1.4+i+side));D.box(side*-30,-44,0,44,92,3,[0xffc83a,0xe8485a,0x2f6fb8][mod(i+(side+1)/2,3)]);D.box(side*-30,-44,2,30,8,3,0xffedbb);D.box(side*-30,-62,2,30,8,3,0xffedbb);D.pop();
    }
    const lineY=j=>h-24-92*(1-(j/4)**2);
    for(let j=-4;j<4;j++){
-     D.rod(90*j,lineY(j),0,90*(j+1),lineY(j+1),0,4,0x714b67);
+     for(let n=0;n<5;n++){const u=n/5;D.ball(90*(j+u),lineY(j+u),0,15,15,14,n%2?0xffa51f:0xffcf4a)}
      if(j===-4)continue;
-     D.push(90*j,lineY(j),0,0,0,.144*sin(t*1.66+i+j*.41));
-     D.cyl(0,-10,0,5,20,5,0xfe8c58);
-     D.ball(0,-42,0,44,58,44,0xda4f51);
-     D.ball(4,-39,20,22,31,10,0xffac50);
-     D.cyl(0,-69,0,19,8,19,0xf79847);
-     D.cyl(0,-83,0,5,22,5,0xf15556);
-     D.pop();
+     garland7(D,90*j,lineY(j)-4,0,1.35,.144*sin(t*1.66+i+j*.41));
    }
    D.pop();
  }

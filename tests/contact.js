@@ -55,7 +55,7 @@ function run(s,done,limit=4,emit=quiet){const end=s.age+limit;while(!done()&&s.a
 }
 { // Falling into a pit is recoverable: the side of the next roof is a wall.
  const s=level(0);s.state='run';s.chefs=[];s.shots=[];
- const a=s.roofs[1],b=s.roofs[2];s.lastFloor=a;s.x=b.l-60;s.y=a.y+40;s.vy=200;s.ground=false;
+ const a=s.roofs[2],b=s.roofs[3];s.lastFloor=a;s.x=b.l-60;s.y=a.y+40;s.vy=200;s.ground=false;
  let up=0;
  while(!s.ground&&s.age<8){
    if(s.held&&s.age>up)release(s);

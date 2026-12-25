@@ -63,7 +63,7 @@ function creature(s,e,dt){
 const ZAP=76;
 function hazards(s,emit){
  if(s.inv||s.rush>0)return false;
- for(const z of s.zaps)if(s.x>z.l-8&&s.x<z.r+8&&s.y-58<z.p.y-ZAP-8&&s.y>z.p.y-240&&ventHeat(s,z)>.5){hurt(s,'zap',emit);return true}
+ for(const z of s.zaps)if(s.x>z.l-8&&s.x<z.r+8&&s.y-58<z.p.y-ZAP-8&&s.y>z.p.y-(z.p.cap||240)&&ventHeat(s,z)>.5){hurt(s,'zap',emit);return true}
  return false;
 }
 function restoreGap(s){

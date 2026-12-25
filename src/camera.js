@@ -11,15 +11,33 @@ function shaftNear(){
  if(!m)return 0;
  return smooth7((s.x-m.left+420)/400)*(1-smooth7((s.x-m.lip)/(m.bottom-m.lip)));
 }
+// On split levels the view follows the floor the bird is on, and dips on the
+// way in so that every floor can be seen before one has to be chosen.
+function levelView(y){
+ if(s.ground||s.mantle||lens.lane===undefined)lens.lane=s.y;
+ else if(s.y>lens.lane+60)lens.lane=s.y-60;
+ for(const q of s.splits){
+   if(s.x<q.l-560||s.x>q.r+300)continue;
+   // Once the bird is below the street there is only one place it can land.
+   if(q.low!==null&&!s.ground&&s.vy>0&&s.y>q.y+12&&s.x<q.r)lens.lane=Math.max(lens.lane,q.low);
+   const near=smooth7((s.x-q.l+560)/360),past=1-smooth7((s.x-q.r+90)/330),k=near*past;
+   const inside=smooth7((s.x-q.l+40)/160);
+   const peek=q.low===null?0:Math.max(0,q.low-y+Y-H+30)*mix(1,.4,inside);
+   const lane=clamp(lens.lane-y,-RISE-60,DROP)*.7*inside;
+   return y+k*(lane>0?Math.max(lane,peek):lane+peek);
+ }
+ return y;
+}
 function camTarget(){
  if(s.boss)return {x:-anchor,y:0,k:0};
  let y=0;
  for(const j of s.jumps){
-   const a=j.edge-(j.launch?40:115),b=j.land.l+(j.launch?180:67);
+   const a=(j.via==='levels'?j.land.l-420:j.edge)-(j.launch?40:115),b=j.land.l+(j.launch?180:67);
    if(s.x<a)break;
    const f=clamp((s.x-a)/(b-a),0,1);
    y=mix(j.y,j.land.y,f*f*(3-2*f));
  }
+ y=levelView(y);
  const k=shaftNear();
  // Inside a shaft both walls are already in frame, so bouncing between them
  // never drags the city from side to side. Anywhere else the view goes back
@@ -46,11 +64,11 @@ function camTarget(){
  return {x,k,y:y-Math.max(look*(1-k),extra*mix(.72,1,k))};
 }
 function centerCam(){
- lens.fx=undefined;lens.back=lens.b=0;
+ lens.fx=lens.lane=undefined;lens.back=lens.b=0;
  const a=camTarget();
  viewX=a.x;cameraY=a.y;
  farX=s.boss?s.finish:s.x;
- lens.fx=undefined;
+ lens.fx=lens.lane=undefined;
  startCam=s.state==='ready'?1:0;cameraDepth=routeZ(s.x);
  climbCam=shaftNear();
  lens.x=lens.y=lens.z=lens.p=punch=0;

@@ -236,7 +236,7 @@ function cast7(D){
  }
  function cook(e,x,y,z,roll,scale,stunned){
    const type=e.type;
-   const er=rigOf(e.from||e),g=(k,to,rate=17)=>ease(er,k,to,rate);
+   const er=rigOf(e.from?.type?e.from:e),g=(k,to,rate=17)=>ease(er,k,to,rate);
    const lid=type==='lid', boss=type==='boss';
    const coat=e.gold?0xe64235:({wok:0xf93b21,lid:0x1664ea,roll:0x009556,high:0x9531c8,spike:0x6d8f1c,boss:0xb01639})[type];
    const trim=lid?0x6cffff:lemon;
