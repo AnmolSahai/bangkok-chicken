@@ -3,10 +3,10 @@
 function diorama7(D){
  const cx=viewX+W*.5, base=-cameraY-210, stage=s.stage;
  const t=reduced?0:time, mod=(n,k)=>(n%k+k)%k, pr=s.boss?1:clamp(farX/s.finish,0,1);
- const night=stage===3, palace=stage===4, river=stage===1;
+ let night=stage===3;const palace=stage===4;
  const hash=i=>mod(sin(i*91.617+1.915)*43758.545,1);
  const jade=0x49979a, coral=0xd76657, honey=0xffbf55, ivory=0xffedbb, wine=0x773956, navy=0x31325a;
- const light=stage===0&&pr>.375||night||palace;
+ let light=true,only=-1;
  // The title view looks obliquely down the street. Keep enough of the
  // far blocks on its long side, especially during the pull back to gameplay.
  const oblique=typeof startCam==='number'?startCam:0;
@@ -14,7 +14,7 @@ function diorama7(D){
    const r=W*.5*(1-z/1090)+margin+80;
    const extra=(.13+.19*oblique)*(-z+.23*W*(1-z/1310));
    const end=Math.floor((cx+r-offset+extra)/pitch);
-   for(let i=Math.ceil((cx-r-offset)/pitch);i<=end;i++)emit(offset+i*pitch,i,z);
+   for(let i=Math.ceil((cx-r-offset)/pitch);i<=end;i++){const x=offset+i*pitch;if(actAt(x)===only)emit(x,i,z)}
  }
  // Gold-edged, gently upturned tiers. Each half has a ridge, inset
  // tiles and a small finial at the eave.
@@ -195,46 +195,6 @@ function diorama7(D){
    }
    D.pop();
  }
- function market(){
-   row(-1190,1650,1160,391,(x,i,z)=>{
-     if(i%2===0)chedi(x,base,z,.93);
-     else sala(x,base,z,1.11,i);
-   });
-   row(-1030,1650,-314,326,(x,i,z)=>sala(x,base,z,.86,i+1));
-   houses();
-   row(-543,667,-176,188,(x,i,z)=>palm(x,base,z,.94+hash(i)*.44,i));
-   if(river){
-     row(-408,1396,-t*92+634,321,(x,i,z)=>longtail(x,base,z,i));
-     row(-353,106,55,124,(x,i,z)=>{
-       D.box(x,base+3,z-205*hash(i),41+hash(i+6)*86,3,12,0x89d4cc);
-     });
-   }else{
-     row(-697,1531,294,439,(x,i,z)=>{
-       if(x>s.finish*.39)lanternGate(x,i,z);
-     });
-     row(-404,537,135,181,(x,i,z)=>{
-       D.push(x,base,z,0,.21*sin(i));
-       if(x>s.finish*.12&&x<s.finish*.41){
-         // Bright silk parasols above the morning fruit stalls.
-         D.cyl(0,86,0,9,172,9,0x74646b);
-         D.cone(0,168,0,237,94,237,i%2?0xe46149:jade);
-         D.cyl(0,123,0,237,9,237,ivory);
-         D.ball(0,215,0,19,23,19,honey);
-         D.box(0,30,0,187,60,114,0x995673);
-         D.pop();
-         return;
-       }
-       for(let n of [-1,1])D.cyl(n*97,64,0,8,128,8,0x6f4b5d);
-       for(let n=0;n<7;n++)D.box(35*(n-3),117,0,35,18,121,n%2?ivory:(i%2?coral:jade),.23);
-       D.box(0,30,0,208,61,118,0x7f5b70);
-       if(light){
-         D.ball(-82,89,48,25,31,23,honey);
-         D.ball(82,89,48,25,31,23,honey);
-       }
-       D.pop();
-     });
-   }
- }
  function jungle(){
    // Round limestone karsts. Long falling slivers ride down the falls,
    // and three small clusters of foam pulse where the water meets the river.
@@ -313,11 +273,11 @@ function diorama7(D){
      for(let k=-4;k<=4;k++)D.box(41*k,8,42,33,41,6,mod(k+i,3)?0x72c9e8:0xffac90);
      D.pop();
    });
+  }
+ function canopy(){
    // The canopy sections are fixed in the world. Their first and last
    // beams scroll in and out naturally, revealing the next open bridge.
    row(-432,336,0,371,(x,i,z)=>{
-     const p=x/s.finish;
-     if(!(p>.102&&p<.31||p>.548&&p<.737))return;
      D.push(x,base,z);
      D.box(0,401,0,34,803,63,0x282144);
      D.box(0,378,34,6,608,5,0x8e70ef);
@@ -348,11 +308,11 @@ function diorama7(D){
    });
    row(-433,819,-278,246,(x,i,z)=>palm(x,base,z,1.08,i));
  }
- if(stage===2)jungle();
- else {
-   if(!palace)skyline();
-   if(night)train();
-   else if(palace)palaceFront();
-   else market();
+ const paint=scenery7(D,{row,sala,chedi,palm,skyline,houses,longtail,lanternGate,jungle,train,palaceFront,canopy,base,t,hash,mod});
+ // Only the districts that can be seen from here.
+ for(let k=0;k<paint.length;k++){
+   const a=s.acts[k];
+   if(!a||(s.boss?k<paint.length-1:a.r<cx-W*2.6-1500||a.l>cx+W*3+1800))continue;
+   night=!!scenes[stage][k].night;light=!!scenes[stage][k].lit;only=k;paint[k]();
  }
 }

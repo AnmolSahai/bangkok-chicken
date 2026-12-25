@@ -2,8 +2,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
-const core = read('../src/core.js');
-for (const suite of ['controls.js', 'courses.js']) {
+const core = ['core', 'moves', 'gadgets', 'encounters'].map(n => read(`../src/${n}.js`)).join('\n');
+for (const suite of ['controls.js', 'courses.js', 'moves.js', 'contact.js', 'gadgets.js']) {
   Function('require', core + '\n' + read(suite))(require);
 }
 const api = Function(core + '\n' + read('duel.js') +

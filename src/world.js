@@ -1,22 +1,22 @@
 function land7(D,colors){
  const room=s.rooms?.find(z=>s.x>=z.l-500&&s.x<=z.r+500);
  const cx=viewX+W*.5,y=-Math.max(cameraY,room?.y??cameraY)-210,baseY=-cameraY;
- const p=s.boss?1:farX/s.finish,t=reduced?0:time;
+ const t=reduced?0:time,here=scenes[s.stage][actAt(farX)];
  const color=(c)=>Math.round(c.r*255)*65536+Math.round(c.g*255)*256+Math.round(c.b*255);
  D.box(cx,y-750,-1420,W*5+5500,1500,2460,color(colors[2]));
- if(s.stage===2||s.stage===3){
-   const off=s.stage===2?0x295c53:0x332953;
+ if((s.stage===2||s.stage===3)&&!here.wet&&here.skin!=='island'){
+   const off=color(colors[2].clone().multiplyScalar(.62));
    for(let i=-6;i<=6;i++){
      const n=i+Math.floor(cx/142);
      D.box(n*142,y-620-52*sin(n*55),-158,148,1100,53,off);
      if(s.stage===3)D.box(n*142,y-70-52*sin(n*55),-128,114,6,6,0x705d96);
    }
  }
- if(s.stage===1){
-   D.box(cx,-140,190,W*3,48,760,0x179db7);
+ if(here.wet){
+   if(s.stage===1)D.box(cx,-140,190,W*3,48,760,color(colors[2].clone().multiplyScalar(.9)));
    for(let j=0;j<40;j++){
      const x=(j*113.7+57*t)%(W+440)+viewX-220,z=112+j*143%450;
-     D.ball(x,-116,z,57+28*sin(j*6),4,12,j%3?0x4ce2ea:0xb8fff0);
+     D.ball(x,s.stage===1?-116:y+4,s.stage===1?z:z-700,57+28*sin(j*6),4,12,j%3?0x4ce2ea:0xb8fff0);
    }
  }
  // Clouds are solid clusters behind the skyline.
@@ -31,65 +31,18 @@ function land7(D,colors){
    D.pop();
  }
  diorama7(D);
- if(s.stage===0&&p<.57){
-   // A small flock banks behind the temples.
-   const x=viewX-270+(t*47+600+cx*.44)%(W+670);
-   const y=baseY+H*.59+44*sin(t*.94);
-   for(let j=-2;j<=2;j++){
-     D.push(x-65*abs(j),y+35*j+9*sin(4*t+j),-825-18*j);
-     const rise=sin(7*t+j)*.51+.13;
-     for(const side of [-1,1])D.ball(14*side,14*sin(rise),0,34,7,10,0x614460,0,0,rise*side);
-     D.pop();
-   }
- }
- if(s.stage===1&&p>.68){
-   const lift=smooth7((p-.68)/.15),arcX=cx+W*.26;
-   const shades=[0xff7d7d,0xffcb5c,0xffed73,0x8cf5be,0x64d6fc,0x9789e1];
-   for(let k=0;k<6;k++)for(let j=0;j<21;j++){
-     const a=(j+.5)/21*PI,r=662-17*k;
-     D.box(arcX+cos(a)*r,baseY-42-598*(1-lift)+sin(a)*r,-1470,19,r*.154,15,shades[k],0,0,a);
-   }
- }
- if(s.stage===4&&(s.boss||p>.53)){
-   for(let i=0;i<3;i++){
-     const u=(t*.49+.36*i)%1;
-     const x=viewX+W*(.03+.45*i), y=baseY+H*(.57+.13*sin(i*3+1));
-     D.push(x,y,-860);
-     for(let k=0;k<14;k++){
-       const a=PI*k/7,r=(1-(1-u)**3)*129;
-       D.ball(r*cos(a),r*sin(a)-108*u*u,0,32*(1-u),10*(1-u),10*(1-u),k%2?0xffeb83:0xff95cf,0,0,a);
-     }
-     D.pop();
-   }
- }
- if(s.stage===0&&p>.38||s.stage===4){
-   const rise=s.stage===4?.92:smooth7((p-.38)/.23);
-   for(let i=0;i<22;i++){
-     const x=viewX-200+(i*127.4+viewX*.73+sin(t*2+i)*22)%(W+450);
-     D.push(x,baseY-140+(i*193+31*t)%(H+485),-458-i*89%850,0,0,.11*sin(i+t*2),rise);
-     D.cyl(0,0,0,34,48,34,0xff6b26);
-     D.cyl(0,-13,0,35,18,35,0xffcf45);
-     D.cyl(0,-23,0,36,5,36,0xc83e29);D.pop();
-   }
- }
- if(s.stage===1&&p>.23&&p<.8){
-   const amount=smooth7((p-.23)/.15)*smooth7((.8-p)/.18);
-   for(let i=0;i<145*amount;i++){
-    const x=viewX-150+(i*131.58+74012-t*181-cx*.24)%(W+300);
-    const y=baseY+(1-(t*1.9+i*.738)%1)*(H+260)-182;
-    D.rod(x,y,-303,x-11,y-36,-303,2.5,0xb6edff);
-   }
- }
- if(s.stage===2)for(let i=0;i<34;i++){
-   const x=viewX-110+(i*171.7+viewX*.82+t*28)%(W+240);
-   const y=baseY+(1-(t*.122+i*.614)%1)*(H+135)-115;
-   D.ball(x,y,-145-5*i,14,4,6,i%2?0xffb490:0xe6df71,0,t,i+t*2.3);
- }
+ weather7(D);
+}
+// The surface the bird would land on, if there is one.
+function groundBelow(){
+ const below=p=>p.l-5<=s.x&&p.r+5>=s.x&&s.y<=p.y+20;
+ const q=ribbonAt(s,s.x);
+ if(q)return {...q,y:ribbonY(q,s.x,s.age)};
+ return s.blocks.filter(p=>!p.broken).find(below)||s.ceilings.find(below)||s.decks.find(d=>!d.broken&&below(d))||s.roofs.find(below);
 }
 function floorShadows7(D){
- for(const e of s.chefs)if(!e.dead&&D.near(e.x))D.shadow(e.x,-e.p.y,0,e.type==='boss'?120:88,56);
- const below=p=>p.l-5<=s.x&&p.r+5>=s.x&&s.y<=p.y+3;
- const p=s.decks.find(below)||s.roofs.find(below);
+ for(const e of s.chefs)if(!e.dead&&e.p.home!==undefined&&D.near(e.x))D.shadow(e.x,-e.p.y,0,e.type==='boss'?120:88,56);
+ const p=groundBelow();
  if(p){
    const m=s.exitRamp,angle=m?atan2(slopeY(m,s.x-3)-slopeY(m,s.x+3),6):0;
    const y=m?slopeY(m,s.x):p.y;
@@ -97,7 +50,7 @@ function floorShadows7(D){
  }
 }
 function impacts7(D){
- const x=s.x+renderDX,y=-s.y-renderDY;
+ const x=s.x,y=-s.y;
  if(s.glide>.1&&!s.dive&&!reduced){
    for(let j=0;j<4;j++){
      const f=(time*2.6+j*.25)%1;
@@ -111,8 +64,8 @@ function impacts7(D){
      D.ball(b.x+27+f*62,7+4*sin(j+time)+f*8,7*j,(1-f)*23,(1-f)*14,11,0xffebbb);
    }
  }
- if(s.dive||s.wallLeap||s.slide>.44){
-   const a=s.wallLeap?atan2(-s.vy,-s.wallLeap.side*520):s.dive?atan2(-s.vy,s.speed):-.58;
+ if(s.dive||s.kick?.fast||s.slide>.44){
+   const a=s.kick?.fast?atan2(-s.vy,s.dir*s.speed):s.dive?atan2(-s.vy,s.speed):-.58;
    D.push(x,y+33,-17,0,0,a);
    for(let j=-1;j<=1;j++)D.ball(-61,j*14,0,66-18*j*j,4,4,j?0xfff2b0:0xff8721);
    D.pop();
@@ -124,7 +77,9 @@ function impacts7(D){
    D.push(x,y,22+65*age*sin(p.a),0,p.spin*age,p.a+p.spin*age,k);
    if(p.kind==='star'){
      for(let j=0;j<3;j++)D.ball(0,0,0,8,25,6,0xffdc31,0,0,j*PI/3);
-   }else if(p.kind==='dust')D.ball(0,0,0,12,10,9,0xffdfae);
+   }else if(p.kind==='dust'||p.kind==='puff'){
+     const w=(p.kind==='dust'?17:11)*(.55+.75*age);D.ball(0,0,0,w,w*.86,w*.8,0xffe9c6);
+   }
    else if(p.kind==='feather')D.ball(0,0,0,26,10,6,0xfffbe9);
    else D.ball(0,0,0,14,5,5,p.color);
    D.pop();
@@ -201,18 +156,7 @@ function overlay7(D){
    const [x,y]=D.project(e.x,-e.y+hatHeight(e)+36+4*sin(time*13));
    dot(x,y,17,RED,INK,3);text('!',x,y+2,'Bangers',29,CREAM);
  }
- const w=s.wall;
- if(w){
-   const target=wallPad(w.m,w.index+1),a=wallArc(w.m,w.index,.51,s.y);
-   const [x,y]=D.project(a.x,-a.y+69);
-   const dir=-w.side;
-   at(x,y,-dir*.45,dir,1);
-   const pathD='M-21 -5 H2 V-15 L21 0 2 15 V5 H-21Z';
-   path(pathD,SUN,INK,3.5);back();
-   const [cx,cy]=D.project(target.x,-target.y+36);
-   const r=31+7*(1+sin(time*6));
-   oval(cx,cy,r,r,null,'#fcfff6af',3);
- }
+ title7();
  for(const q of labels){
    const t=(time-q.t)/q.life;
    const [x,y]=D.project(q.x,-q.y+52*t);
@@ -254,7 +198,7 @@ function draw(){
  D.course();
  if(s.boss)palaceRun(D);else platforms7(D);for(const m of s.walls)tower7(D,m);
  D.layer?.(2);floorShadows7(D);
- D.layer?.(3);prop7(D);flags7(D);
+ D.layer?.(3);fixtures7(D);prop7(D);flags7(D);
  D.layer?.(4);cast7(D);
  D.layer?.(5);impacts7(D);
  D.end();overlay7(D);
