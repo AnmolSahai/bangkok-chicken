@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bangkok Chicken · Rooftop Rush</title>
+<meta name="theme-color" content="#11cfd0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cellipse cx='23' cy='27' rx='19' ry='17' fill='white' stroke='%23252424' stroke-width='3'/%3E%3Cpath d='M12 12 Q9 -1 20 6 Q25 -4 29 7 Q41 3 32 14 Z' fill='%23ff5037' stroke='%23252424' stroke-width='2'/%3E%3Ccircle cx='29' cy='22' r='3'/%3E%3Cpath d='M35 25 L47 29 L35 34 Z' fill='%23ffba16' stroke='%23252424' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+/*FONTS*/
+:root{--ink:#241a31;--cream:#fffaf0;--gold:#ffdb35;--coral:#ff4a31;--stroke:3px solid var(--ink)}
+*{margin:0;box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;width:100%;overflow:hidden;overscroll-behavior:none;background:#1dcbd6;color:var(--ink);font:900 16px/1.2 Nunito,Arial,sans-serif}
+main{width:100%;height:100dvh;position:relative;overflow:hidden;outline:none;cursor:pointer}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#hud,.tools,#hearts,#cash,.left,button,#action,#track,.huditem{display:flex;align-items:center}
+#hud{pointer-events:none;position:absolute;top:max(20px,env(safe-area-inset-top));left:max(23px,env(safe-area-inset-left));right:max(23px,env(safe-area-inset-right));justify-content:space-between;align-items:flex-start;z-index:4}
+.left{gap:16px;flex-direction:column;align-items:flex-start}
+#hearts{gap:3px;filter:drop-shadow(0 2px 0 #361f39)}
+#hearts svg{width:clamp(27px,3.8vw,43px);height:auto}
+#hearts svg.empty{opacity:.42;filter:grayscale(1)}
+#cash{font:400 26px/1 Bangers,sans-serif;background:#241c35ed;color:var(--cream);min-width:96px;border-radius:100px;padding:4px 14px 4px 0;letter-spacing:1px;gap:8px;height:35px;margin-left:4px}
+#cash svg{width:40px;height:40px;margin-left:-6px}
+.tools{gap:10px;pointer-events:auto}
+button{justify-content:center;background:var(--cream);border:var(--stroke);height:49px;width:49px;border-radius:50%;color:var(--ink);box-shadow:0 3px 0 var(--ink),inset 0 -4px 0 #ecdfc9;cursor:pointer;touch-action:manipulation;padding:0}
+button:hover{background:#fff099}
+button:active,#action:active{transform:translateY(3px);box-shadow:none}
+button:focus-visible{outline:4px solid #117c9c;outline-offset:4px}
+button svg{height:23px;width:23px;pointer-events:none}
+#sound[aria-pressed=false] .off,#sound[aria-pressed=true] .on,#pause[aria-pressed=false] .play,#pause[aria-pressed=true] .stop{display:none}
+[hidden]{display:none!important}
+#title{text-align:center;position:absolute;top:12%;left:50%;transform:translateX(-50%) rotate(-3deg);white-space:nowrap;pointer-events:none;color:#fffdf0}
+h1{font:400 min(8.4vw,12vh,136px)/1 Bangers,Impact,sans-serif;letter-spacing:.027em;-webkit-text-stroke:.10em var(--ink);paint-order:stroke fill;text-shadow:.035em .075em var(--ink),.004em .065em var(--ink);position:relative;filter:drop-shadow(0 .062em 0 #97372d42)}
+h1 span,h1 em{display:inline-block}
+h1 em{color:#ffda32;}
+h1 em:after{content:"!";color:#ff533b}
+h1:before,h1:after{content:"";position:absolute;top:12%;background:var(--coral);width:.42em;height:.5em;clip-path:polygon(0 52%,5% 32%,75% 70%,37% 9%,58% 0,100% 85%,26% 100%,25% 83%,70% 81%);transform:rotate(2deg);left:-.54em}
+h1:after{left:auto;right:-.49em;transform:scaleX(-1) rotate(10deg);top:10%}
+#strap{display:inline-block;font:400 min(2.9vw,4vh,41px)/1 Bangers,sans-serif;color:#fff6cc;letter-spacing:.085em;padding:.18em 1.15em .23em;background:#e64632;clip-path:polygon(0 3%,100% 0,96% 50%,100% 95%,0% 100%,4% 51%);text-shadow:1px 2px 0 #ac322a;transform:rotate(1.5deg);margin-top:.4em}
+#runUI{position:absolute;top:max(24px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(37vw,470px);text-align:center;pointer-events:none}
+#stage{display:inline-block;letter-spacing:.055em;font:400 clamp(20px,2.8vw,33px)/1.2 Bangers,sans-serif;color:#fff8df;-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill}
+#track{height:13px;border-radius:8px;border:3px solid #221a30;background:#372a45;margin:7px auto 0;position:relative}
+#progress{height:100%;border-radius:7px;background:#ffde40;width:0}
+#progress:after{content:'';display:block;float:right;height:15px;width:15px;border-radius:50%;border:2px solid var(--ink);background:white;transform:translate(55%,-6px)}
+#finish{position:absolute;width:30px;height:30px;right:-20px;bottom:-8px}
+#bottom{position:absolute;bottom:max(env(safe-area-inset-bottom),4%);left:50%;transform:translateX(-50%);text-align:center;width:100%;pointer-events:none;display:flex;align-items:center;flex-direction:column;gap:14px}
+#action,#again{pointer-events:auto;gap:11px;background:linear-gradient(#ffec68,#ffce2a);box-shadow:0 4px var(--ink),inset 0 -6px #ff9c1f,inset 0 3px #fffd9e;min-width:230px;width:auto;height:auto;padding:10px 31px 14px;border:4px solid var(--ink);border-radius:18px;font:400 clamp(26px,4.3vh,44px)/1 Bangers,sans-serif;letter-spacing:.05em;white-space:nowrap}
+#action svg{width:26px;height:26px}
+#action:hover,#again:hover{filter:brightness(1.06)}
+#hint,#live{background:#191429dd;display:inline-block;color:#fffbe6;border-radius:100px;padding:8px 20px;font-size:clamp(15px,1.95vh,22px);text-align:center}
+#hint b{color:#ffdd3a}
+#live{position:absolute;bottom:max(5%,env(safe-area-inset-bottom));pointer-events:none;left:50%;transform:translateX(-50%);white-space:nowrap}
+#live.gold{border:3px solid var(--ink);border-radius:14px;background:#ffe03f;color:var(--ink);font:400 clamp(24px,3.6vh,36px)/1.1 Bangers,sans-serif;letter-spacing:.05em;box-shadow:0 3px var(--ink)}
+#card{position:absolute;inset:0;display:grid;place-items:center;background:#22193262;z-index:3}
+.paper{background:#fff9e6;border:4px solid var(--ink);box-shadow:2px 6px var(--ink);border-radius:24px;width:min(91%,405px);padding:24px 16px;text-align:center;animation:pop .15s ease-out}
+#result{font:400 46px/.99 Bangers,sans-serif;letter-spacing:.047em;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;color:#ffbf29;text-shadow:1px 3px var(--ink);transform:rotate(-2deg)}
+#stats{font-size:17px;margin:21px 0 18px}
+#again{margin:auto;font-size:27px;min-width:150px}
+@keyframes pop{from{transform:scale(.83)}}
+@media(max-width:780px){
+ #hud{top:max(13px,env(safe-area-inset-top));left:12px;right:12px}
+ .tools{gap:7px}button{width:39px;height:39px;border-width:2.5px;box-shadow:0 2px var(--ink),inset 0 -3px #ecdfc9}
+ button svg{width:19px;height:19px}#cash{min-width:71px;height:26px;font-size:21px;gap:4px}#cash svg{width:31px;height:31px}
+ .left{gap:11px}
+ #runUI{top:max(69px,calc(env(safe-area-inset-top) + 49px));width:46vw}
+ #stage{font-size:19px}#track{height:10px;border-width:2px}
+ #bottom{gap:15px;bottom:max(6%,env(safe-area-inset-bottom))}
+ #action{padding:11px 23px 14px;font-size:30px;min-width:192px}
+ #hint,#live{font-size:clamp(13px,3.6vw,16px);padding:7px 14px}
+}
+@media(max-aspect-ratio:1/1){
+ #title{top:13.3%}h1{font-size:min(16.8vw,10vh);line-height:.88}
+ h1 em{display:block}#strap{font-size:min(6vw,3.7vh);margin-top:.64em}
+ #bottom{bottom:max(7.4%,env(safe-area-inset-bottom))}#live{bottom:11%}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #hud{top:9px;left:max(env(safe-area-inset-left),12px);right:max(env(safe-area-inset-right),12px)}
+ button{height:36px;width:36px;border-width:2px}button svg{width:18px;height:18px}
+ #title{top:11%}#bottom{gap:9px;bottom:2.7%}#action{font-size:21px;min-width:165px;padding:5px 13px 9px;border-width:2px;border-radius:12px}#action svg{width:17px;height:17px}
+ .left{gap:7px}#hearts svg{width:24px}
+ #hint,#live{font-size:12px;padding:4px 12px}#live.gold{font-size:20px}
+ #cash{font-size:19px;height:24px;min-width:64px}#cash svg{height:28px;width:28px}
+ #runUI{top:9px;width:33vw}#stage{font-size:17px}
+}
+@media(max-width:363px){#runUI{width:40vw}#stage{font-size:16px}#action{font-size:26px}#bottom{bottom:5.5%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+/*UPGRADES*/
+</style>
+</head>
+<body>
+<svg style="display:none" aria-hidden="true"><symbol viewBox="0 0 32 29" id="life"><path d="M16 27C13 24 1 16 1 9C1 0 11 -1 16 6C21 -1 31 0 31 9C31 16 19 25 16 27Z" fill="#ff403e" stroke="#231a32" stroke-width="2.3"/><path d="M5 9Q6 5 10 5" stroke="#ffc6a4" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M9 18Q24 20 29 8Q30 14 16 25Z" fill="#cb2135"/></symbol><symbol id="chilli" viewBox="0 0 38 38"><path d="M20 10Q33 2 33 17Q29 33 5 34Q0 34 5 30Q18 25 17 18Z" fill="#ff4030" stroke="#251930" stroke-width="3"/><path d="M19 10L25 6L26 2L31 3L30 7L35 14L29 13L24 16Z" fill="#64db48" stroke="#251930" stroke-width="2.5"/><path d="M21 17L19 23" fill="none" stroke="#ffee9f" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol viewBox="0 0 50 50" id="magnet"><g transform="rotate(35 25 25)" stroke="#261a37" stroke-width="3.5" stroke-linejoin="round"><path d="M7 8V28A18 18 0 0 0 43 28V8H30V27A5 5 0 0 1 20 27V8Z" fill="#ff4f3b"/><path d="M7 6H20V16H7ZM30 6H43V16H30Z" fill="#e4f9fd"/></g><path d="M20 2L21 5M38 9L41 5" stroke="#ef8b00" stroke-width="3"/></symbol>
+<symbol viewBox="0 0 50 50" id="fire"><path d="M27 3Q28 14 14 22L13 14Q-5 34 15 44Q36 54 43 34Q46 26 37 13L35 23Q35 11 27 3Z" fill="#ff4d2e" stroke="#241a31" stroke-width="3.4"/><path d="M28 21Q27 29 20 30Q11 42 24 44Q40 42 28 21Z" fill="#ffda25"/></symbol>
+<symbol viewBox="0 0 50 50" id="egg"><path d="M25 4C10 4 -4 46 25 46C54 46 40 4 25 4Z" fill="#fffdf3" stroke="#241a31" stroke-width="3.5"/><path d="M10 31Q26 48 40 27Q39 47 19 44Q11 41 10 31Z" fill="#e6d9df"/><path d="M25 35Q10 24 18 19Q23 17 25 22Q29 17 33 20Q39 26 25 35Z" fill="#ff573a" stroke="#241a31" stroke-width="2"/></symbol>
+<symbol viewBox="0 0 24 24" id="up"><path d="M4 19L12 12L20 19M4 11L12 4L20 11" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol viewBox="0 0 24 24" id="flag"><path d="M4 21L7 3L21 5L20 15L6 13" fill="#ff6642" stroke="#261a37" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 5L10 13L15 14L16 6Z" fill="white"/></symbol>
+<symbol id="money" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" stroke="#241a31" stroke-width="3" fill="#ffb422"/><circle cx="20" cy="19" r="14" stroke="#ffeb54" stroke-width="3" fill="#ff9c15"/><path d="M20 7L23 15L32 16L25 22L27 30L20 26L13 30L15 22L8 16L17 15Z" fill="#ffed41"/><path d="M6 16Q8 9 14 7" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/></symbol></svg>
+<main id="game" tabindex="0" aria-label="Bangkok Chicken. Tap or press Space to jump. Hold to glide. Tap in the air to flap once. Swipe down or press the down arrow to dive. Land on chefs to bounce.">
+<canvas id="world" aria-hidden="true"></canvas><canvas id="court"></canvas>
+<header id="hud">
+ <div class="left">
+ <div id="hearts" role="img" aria-label="3 hearts"><svg viewBox="0 0 32 29"><use href="#life"/></svg><svg viewBox="0 0 32 29"><use href="#life"/></svg><svg viewBox="0 0 32 29"><use href="#life"/></svg></div>
+ <div id="cash"><svg><use href="#money"/></svg><span class="balance">0</span></div>
+ <button class="openStore" id="shop"><svg><use href="#up"/></svg>Upgrades</button>
+ <div id="points" hidden>0 pts</div>
+ </div>
+ <div class="tools"><div id="nest" hidden></div>
+ <button id="routes" aria-label="Choose stage" title="Choose stage" class="openMap" hidden><svg><use href="#flag"/></svg>Stages</button>
+ <button id="sound" title="Mute sound (M)" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9H6L12 4V20L6 15H2Z" fill="currentColor"/><path class="on" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path class="off" d="M16 9L22 15M22 9L16 15"/></svg></button>
+ <button id="reset" title="Restart stage (R)" aria-label="Restart stage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.75"><path d="M3 9a9 9 0 1 1 .65 7M3 2.7V9h6.5"/></svg></button>
+ <button id="pause" aria-label="Pause" title="Pause (P)" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path class="stop" d="M5 3H10V21H5ZM14 3H19V21H14Z"/><path class="play" d="M5 2L22 12L5 22Z"/></svg></button>
+ </div>
+</header>
+<div id="title"><h1><span>Bangkok</span> <em>Chicken</em></h1><div id="strap">Rooftop Rush</div></div>
+<div id="runUI" hidden><span id="stage"></span><div id="track"><div id="progress"></div><svg id="finish" viewBox="0 0 32 32"><path d="M6 29L9 4" stroke="#231a32" stroke-linecap="round" stroke-width="4"/><path d="M9 4L30 6L29 20L8 18Z" fill="white" stroke="#241a31" stroke-width="2"/><path d="M10 4L15 5L14 12H9ZM14 12L19 12L18 19H13ZM20 5L25 5L24 13L19 12ZM24 13L30 13L29 20H23Z" fill="#241a31"/></svg></div>
+<div id="bossBar" hidden><span>HEAD CHEF</span><i></i><i></i><i></i></div><div id="heat"><svg><use href="#chilli"/></svg><div id="pips"><i></i><i></i><i></i></div><span id="rush"><span id="duration"></span><strong>CHILLI RUSH ×2</strong></span></div>
+</div>
+<div id="bottom">
+ <button id="action"><svg viewBox="0 0 24 24"><path d="M5 2L22 12L5 22Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round" stroke-width="3"/></svg><span id="cta">Jump in</span></button>
+ <div id="hint">Tap to jump. Hold for height.</div>
+</div>
+<div id="live" hidden></div><button id="home" hidden>‹ Full game</button>
+<div id="card" hidden>
+ <div class="paper"><h2 id="result"></h2><p id="stats"></p><div id="scoreNest"></div><div id="medals"></div><button id="again">Try again</button>
+ <div id="practiceExtras" hidden><button id="longWall">Four kicks</button><button id="backHome">Play full game</button></div><div id="extras"><button class="openMap"><svg><use href="#flag"/></svg>Stages</button><button class="openStore"><svg><use href="#up"/></svg>Upgrades</button></div></div>
+</div>
+<section class="panel" id="market" role="dialog" aria-label="Upgrades" aria-modal="true" hidden>
+ <div class="paper">
+  <button class="close" aria-label="Close upgrades">×</button>
+  <h2>Upgrades</h2>
+  <div id="purse"><svg><use href="#money"/></svg><span class="balance">0</span></div>
+  <div id="catalog"></div><div id="note" role="status"></div>
+ </div>
+</section>
+<section class="panel" id="map" role="dialog" aria-label="Stages" aria-modal="true" hidden>
+ <div class="paper">
+  <button class="close" aria-label="Close stages">×</button>
+  <h2>Pick a stage</h2>
+  <div id="total"></div><div id="levels"></div><div id="drills"><button id="bouncePractice">Gold hat</button><button id="practice">Wall kicks</button><button id="bossPractice">Boss duel</button></div>
+  <div class="legend">Collect all five eggs in a stage for 50 bonus coins.</div>
+ </div>
+</section>
+</main>
+<script>
+/*ENGINE*/
+</script>
+</body>
+</html>

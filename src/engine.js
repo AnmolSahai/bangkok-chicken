@@ -1,0 +1,188 @@
+// The runner's rail moves in depth between roofs. Objects and their shadows
+// follow that same curve, including the return trip after missing a gap.
+function routeZ(x){
+ if(s.boss)return 0;
+ let prev=0;
+ for(const p of s.roofs){
+   const z=p.i?53*sin(1.64*p.i+s.stage):0;
+   if(x<=p.r){
+     if(!p.i||x>=p.l)return z;
+     const a=clamp((x-s.roofs[p.i-1].r)/(p.l-s.roofs[p.i-1].r),0,1);
+     return mix(prev,z,a*a*(3-2*a));
+   }
+   prev=z;
+ }
+ return prev;
+}
+const smooth7=t=>clamp(t,0,1)**2*(3-2*clamp(t,0,1));
+function stageColors(){
+ const p=s.boss?1:farX/s.finish;
+ const a=[smooth7((p-.27)/.59),sin(PI*smooth7((p-.13)/.78)),smooth7(p),smooth7((p-.4)/.24),smooth7((p-.1)/.8)][s.stage];
+ const day=[
+ [0x0bbfdf,0xffd19b,0x39acc0,0xffe8b5],[0x389ef6,0xacf5f2,0x21b2c2,0xffebaa],
+ [0x53bcd8,0xffefab,0x3e9167,0xffe491],[0x302772,0xff9277,0x41385c,0xffb295],
+ [0x322263,0xff9080,0x6f3664,0xffaf87]][s.stage];
+ const late=[
+ [0x342579,0xff9472,0x4b4576,0xffbe69],[0x334872,0x92b6d6,0x297e99,0xd3eeff],
+ [0x338caa,0xa5f3d3,0x1e8176,0xbfffe3],[0x171338,0x945292,0x323161,0x91c8ff],
+ [0xf36276,0xffe6a6,0x9a4469,0xffeb98]][s.stage];
+ return day.map((v,j)=>new T.Color().setHex(v,'srgb-linear').lerp(new T.Color().setHex(late[j],'srgb-linear'),a));
+}
+// Software WebGL benefits more from fewer samples than fewer draws.
+function softwareGL(){
+ const ctx=document.createElement('canvas').getContext('webgl2');
+ if(!ctx)return true;
+ const ext=ctx.getExtension('WEBGL_debug_renderer_info');
+ const name=ext?ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL):'';
+ ctx.getExtension('WEBGL_lose_context')?.loseContext();
+ return /swiftshader|llvmpipe|software rasterizer/i.test(name);
+}
+function createWorld(){
+ const lite=softwareGL();
+ const element=$('world');
+ const gl=element.getContext('webgl2',{alpha:false,antialias:!lite,powerPreference:'high-performance'})||element.getContext('webgl',{alpha:false,antialias:!lite});
+ if(!gl)return null;
+ const renderer=new T.WebGLRenderer({canvas:element,context:gl,alpha:false,antialias:!lite});
+ const camera=new T.PerspectiveCamera(40,1,12,11000),scene=new T.Scene();
+ const uni={mist:{value:new T.Color()},sun:{value:new T.Color()},haze:{value:new T.Color()},sky:{value:new T.Color()},
+   aspect:{value:1},orb:{value:new T.Vector3()},fogZ:{value:0},light:{value:1}};
+ // Color attributes are authored in display space. All solid primitives use
+ // the same soft key, lavender bounce and warm edge light, batched per shape.
+ const solid=new T.ShaderMaterial({uniforms:uni,vertexShader:`
+ varying vec3 rgb;
+ uniform vec3 mist, sun;
+ uniform float fogZ,light;
+ void main(){
+   vec4 wp=instanceMatrix*vec4(position,1.);
+   vec3 d0=instanceMatrix[0].xyz, d1=instanceMatrix[1].xyz, d2=instanceMatrix[2].xyz;
+   vec3 n=normalize(mat3(instanceMatrix)*(normal/vec3(dot(d0,d0),dot(d1,d1),dot(d2,d2))));
+   vec3 toEye=normalize(cameraPosition-wp.xyz);
+   vec3 key=normalize(vec3(-.55,.77,.52));
+   float d=dot(n,key);
+   vec3 skyLight=mix(vec3(.48,.4,.60),vec3(.85,.85,.87),n.y*.5+.5);
+   vec3 bounce=skyLight+vec3(.15,.15,.12)*smoothstep(-.84,.34,d);
+   vec3 c=instanceColor*(bounce+.155*max(0.,d)*vec3(1.,.81,.47));
+   c+=.12*pow(max(0.,dot(n,normalize(key+toEye))),16.)*smoothstep(.21,1.,instanceColor.r+instanceColor.g);
+   float rim=pow(clamp(1.-dot(n,toEye),0.,1.),3.)*smoothstep(-.45,.64,n.y);
+   c+=rim*sun*.17;
+   c-=max(0.,.34-dot(toEye,n))*.13;
+   c-=max(c-.91,vec3(0.))*.42;
+   float z=max(0.,fogZ-wp.z);
+   c*=mix(vec3(.84,.84,1.),vec3(1.),light);
+   float fog=smoothstep(160.,2460.,z)*.32+.44*smoothstep(155.,630.,z);
+   vec3 veil=mix(mist,mix(mist,vec3(.69,.82,.99),.42*light),smoothstep(970.,1800.,z));
+   rgb=mix(c,veil,fog);
+   gl_Position=projectionMatrix*viewMatrix*wp;
+ }`,fragmentShader:`varying vec3 rgb;void main(){gl_FragColor=vec4(rgb,1.);}`});
+ const shadow=new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:`
+   varying vec2 st;void main(){st=uv*2.-1.;gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.0);}
+ `,fragmentShader:`varying vec2 st;void main(){float v=dot(st,st);gl_FragColor=vec4(.117,.039,.19,.44*(1.-smoothstep(.12,.98,v)));}`});
+ const skyDome=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:uni,depthWrite:false,
+   vertexShader:`varying vec2 at;void main(){at=uv;gl_Position=vec4(position.xy,1.,1.);}`,
+   fragmentShader:`varying vec2 at;uniform vec3 sky, haze, sun,orb;uniform float aspect;
+    void main(){
+     vec3 c=mix(haze,sky,smoothstep(.35,.985,at.y));
+     float d=length((at-orb.xy)*vec2(aspect,1.))/orb.z;
+     c+=sun*(.26*exp(-.66*d)+.135*exp(-.17*d));
+     c=mix(c,vec3(1.,.985,.81),1.-smoothstep(.98,1.,d));
+     gl_FragColor=vec4(c,1.);
+    }`}));
+ skyDome.frustumCulled=false;skyDome.renderOrder=5;scene.add(skyDome);
+ const batches=[];
+ function batch(geo,count,mat=solid){
+   const m=new T.InstancedMesh(geo,mat,count);
+   m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);
+   m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(count*3),3).setUsage(T.DynamicDrawUsage);
+   scene.add(m);batches.push(m);return m;
+ }
+ const box=batch(new T.BoxGeometry(1,1,1),4700),sphere=batch(new T.SphereGeometry(.5,lite?10:16,lite?7:11),1500),
+  lo=batch(new T.SphereGeometry(.5,lite?6:10,lite?4:7),2000),rod=batch(new T.CylinderGeometry(.5,.5,1,lite?9:16),2250),
+  cone=batch(new T.CylinderGeometry(0,.5,1,10),900),blob=batch(new T.PlaneGeometry(1,1),96,shadow);
+ // Silhouette ink follows animated limbs in perspective, even on a turn.
+ const edge=new T.ShaderMaterial({vertexShader:`
+   void main(){
+     vec4 eye=viewMatrix*instanceMatrix*vec4(position,1.);
+     vec3 n=normalize(mat3(viewMatrix)*mat3(instanceMatrix)*normal);
+     vec4 p=projectionMatrix*eye;
+     p.xy+=n.xy*vec2(projectionMatrix[0][0],projectionMatrix[1][1])*2.25;
+     vec4 back=projectionMatrix*(eye-vec4(0.,0.,18.,0.));
+     p.z=back.z/back.w*p.w;
+     gl_Position=p;
+   }`,fragmentShader:`void main(){gl_FragColor=vec4(.17,.105,.19,1.);}`});
+ const rimBall=batch(new T.SphereGeometry(.5,10,7),700,edge);
+ const rimRod=batch(new T.CylinderGeometry(.5,.5,1,10),300,edge);
+ let layer=0;
+ const pos=new T.Vector3(),scale=new T.Vector3(),quat=new T.Quaternion(),euler=new T.Euler(),up=new T.Vector3(0,1,0),dir=new T.Vector3();
+ const mm=new T.Matrix4(),tmp=new T.Matrix4(),stack=Array.from({length:24},()=>new T.Matrix4());
+ let index=0,blend=0,stain=0,lane=false,distant=false;
+ function begin(){
+   const colors=stageColors();uni.sky.value=colors[0];uni.haze.value=colors[1];uni.sun.value=colors[3];
+   uni.mist.value=colors[1].clone().lerp(colors[0],.2);
+   uni.aspect.value=W/H;uni.orb.value.set(.78-.13*farX/s.finish,.665-.14*farX/s.finish,Math.min(48/H,.073));
+   uni.light.value=s.stage===3?.38:1;
+   const factor=lite?Math.min(1,Math.sqrt(543000/(canvas.width*canvas.height))):1;
+   const rw=Math.round(canvas.width*factor),rh=Math.round(canvas.height*factor);
+   if(element.width!==rw||element.height!==rh)renderer.setSize(rw,rh,false);
+   const D=1310;
+   const centerX=viewX+W*.5+shake*sin(time*81),centerY=Y-H*.5-cameraY+shake*sin(time*104)*.52;
+   const tilt=.131+.024*startCam+.026*s.slide;
+   const yaw=-.083-.143*startCam+.08*climbCam+.052*sin(farX*.0021);
+   const z=cameraDepth;uni.fogZ.value=z;
+   camera.aspect=W/H;camera.fov=Math.atan(H*(1+(!s.boss&&H<920?startCam*.166:0))/(2*D))*360/PI;
+   camera.position.set(centerX+sin(yaw)*cos(tilt)*D,centerY+sin(tilt)*D,z+cos(yaw)*cos(tilt)*D);
+   camera.lookAt(centerX,centerY,z);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+   for(const m of batches)m.count=0;
+   lane=false;distant=true;layer=index=blend=0;
+   return colors;
+ }
+ function end(){
+   for(const m of batches){
+     m.visible=m.count>0;
+     if(!m.visible)continue;
+     for(const a of [m.instanceMatrix,m.instanceColor]){
+       a.clearUpdateRanges();a.addUpdateRange(0,m.count*a.itemSize);a.needsUpdate=true;
+     }
+   }
+   renderer.render(scene,camera);
+ }
+ function push(x,y,z,rx=0,ry=0,rz=0,k=1){
+   if(lane&&!index)z+=routeZ(x);
+   pos.set(x,y,z);scale.setScalar(k);quat.setFromEuler(euler.set(rx,ry,rz));
+   tmp.compose(pos,quat,scale);stack[index+1].multiplyMatrices(stack[index],tmp);index++;
+ }
+ function draw(m,x,y,z,w,h,d,c,a=0,b=0,r=0,rot=false){
+   if(!(w>0&&h>0&&d>0))return;
+   if(lane&&!index)z+=routeZ(x);
+   if(!rot&&!(a||b||r)){
+     tmp.set(w,0,0,x,0,h,0,y,0,0,d,z,0,0,0,1);
+   }else{
+     if(!rot)quat.setFromEuler(euler.set(a,b,r));
+     tmp.compose(pos.set(x,y,z),quat,scale.set(w,h,d));
+   }
+   const n=m.count++,mat=index?mm.multiplyMatrices(stack[index],tmp):tmp;m.setMatrixAt(n,mat);
+   if((layer===4||layer===3)&&w>=10&&d>=7&&(m===sphere||m===lo||m===rod)){
+     const rim=m===rod?rimRod:rimBall;
+     if(layer===4||w>=14)rim.setMatrixAt(rim.count++,mat);
+   }
+   if(typeof c==='string')c=parseInt(c.slice(1),16);
+   const j=n*3,ar=m.instanceColor.array;
+   ar[j]=mix(c>>16,stain>>16,blend)/255;
+   ar[j+1]=mix((c>>8)&255,(stain>>8)&255,blend)/255;
+   ar[j+2]=mix(c&255,stain&255,blend)/255;
+ }
+ function beam(x,y,z,x2,y2,z2,w,c){
+   dir.set(x2-x,y2-y,z2-z);const len=dir.length();
+   quat.setFromUnitVectors(up,dir.normalize());
+   draw(rod,(x+x2)/2,(y+y2)/2,(z+z2)/2,w,len,w,c,0,0,0,true);
+ }
+ return {begin,end,push,lite,layer(v){layer=v},rod:beam,pop(){index--},tint(c,a){stain=c;blend=a},
+   course(){lane=true;distant=false},
+   box:draw.bind(null,box),cyl:draw.bind(null,rod),cone:draw.bind(null,cone),
+   ball(x,y,z,w,h,d,c,rx,ry,rz){draw(distant||w<14?lo:sphere,x,y,z,w,h,d,c,rx,ry,rz)},
+   shadow(x,y,z,w,d,angle=0){push(x,y+1,z,0,0,angle);draw(blob,0,0,0,w,d,1,0,-PI*.5);index--},
+   near(x,margin=150){return x>=viewX-margin-50&&x<=viewX+W+margin+50},
+   project(x,y,z=0){const q=pos.set(x,y,z+routeZ(x)).project(camera);return [(1+q.x)*W/2,(1-q.y)*H/2]},
+   debug(){return [batches.map(m=>m.count),renderer.info.render.triangles,index,renderer.info.render.calls]},
+   renderer};
+}
+const world7=createWorld()||fallback7();
