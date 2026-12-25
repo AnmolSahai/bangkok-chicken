@@ -14,6 +14,21 @@ Open `dist/index.html` in a browser. The generated HTML includes the game, fonts
 
 To test over HTTP, run `python3 -m http.server 3000 --bind 127.0.0.1 --directory dist` and open [the game](http://127.0.0.1:3000/). The Stages menu offers practice for gold hats, wall kicks and the boss.
 
+## Private deployments
+
+The [deployment workflow](https://github.com/AnmolSahai/bangkok-chicken/actions/workflows/deploy.yml) tests the game and builds it on pull requests and pushes to `main`. After the checks pass on `main`, GitHub Actions publishes the generated game to the private `gh-pages` branch. Its commit message identifies the exact source commit. Failed tests leave the current version in place. The workflow can also be run manually on `main`.
+
+[Download the latest successful build](https://github.com/AnmolSahai/bangkok-chicken/archive/refs/heads/gh-pages.zip) while signed in to GitHub. Extract the ZIP and open `index.html`. The repository is private and GitHub Pages is disabled. Keep development previews behind authentication or on localhost.
+
+To mirror the deployment into a **dedicated** directory served by a private preview, use the commands below from a Git checkout with read access to `origin`. The first command watches for updates and replaces only the preview's `index.html`. Run the second command in a separate terminal for a localhost preview.
+
+```sh
+python3 tools/sync_preview.py ../bangkok-preview --watch
+python3 -m http.server 3000 --bind 127.0.0.1 --directory ../bangkok-preview
+```
+
+The preview checks for new deployments once a minute while the watcher runs. Refresh after deployment to start the new version. Restart the watcher if the preview machine restarts. The GitHub workflow runs independently.
+
 ## Controls
 
 - Tap, click or press Space to jump. Hold to glide and release to descend.
