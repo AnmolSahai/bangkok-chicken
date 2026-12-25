@@ -6,6 +6,9 @@ const core = ['core', 'moves', 'gadgets', 'encounters'].map(n => read(`../src/${
 for (const suite of ['controls.js', 'courses.js', 'moves.js', 'contact.js', 'gadgets.js', 'flow.js']) {
   Function('require', core + '\n' + read(suite))(require);
 }
+// The camera needs a stand-in for the renderer's depth lookup.
+const view = ['camera', 'motion'].map(n => read(`../src/${n}.js`)).join('\n');
+Function('require', core + '\nconst routeZ=()=>0;let reduced=false;\n' + view + '\n' + read('camera.js'))(require);
 const api = Function(core + '\n' + read('duel.js') +
   '\nreturn {level, advance, press, release, crown, STEP}')();
 const assert = require('node:assert/strict');

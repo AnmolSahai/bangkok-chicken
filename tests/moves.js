@@ -45,7 +45,7 @@ assert(slammed+17<lowest,`Slam jump reaches ${slammed}, lowest shelf ${lowest}`)
 console.log('Jump heights',Math.round(plain),Math.round(slammed),'below shelves at',lowest);
 { // Diving into the floor knocks out a cook just ahead, and a tap on the way down rebounds.
  const s=runner(),emit=log();only(s,cook(s,s.x+330));s.decks=[];s.ceilings=[];
- press(s,emit);release(s);until(s,emit,()=>s.age>.36);
+ press(s,emit);until(s,emit,()=>s.age>.115);release(s);until(s,emit,()=>s.age>.36);
  while(s.chefs[0].x-s.x>170)advance(s,STEP,emit);
  dive(s,emit);press(s,emit);release(s);
  until(s,emit,()=>emit.seen.includes('slam'));
@@ -104,5 +104,50 @@ console.log('Jump heights',Math.round(plain),Math.round(slammed),'below shelves 
  until(s,emit,()=>emit.seen.includes('bonk'));
  assert.equal(s.boss.hp,3);assert.equal(s.boss.mode,'brace');assert.equal(s.hearts,3);
  until(s,emit,()=>s.boss.mode==='charge',2);
+}
+{ // Tap low, hold high, with every length in between worth something.
+ const top=(hold,hat)=>{
+   const s=runner(),emit=log();s.roofs=[{...s.lastFloor,r:1e6,i:1}];s.lastFloor=s.roofs[0];only(s,...(hat?[cook(s,s.x)]:[]));
+   for(const k of ['walls','decks','ceilings','blocks','drums','gusts'])s[k]=[];solids(s);
+   if(hat){s.ground=false;s.y-=150;s.vy=100;s.x-=110;s.held=true;until(s,emit,()=>emit.seen.includes('hit'));}
+   else press(s,emit);
+   const from=s.y,t0=s.airTime;let best=0;
+   while(!s.ground&&s.vy<=0||s.freeze>0){if(s.held&&s.airTime-t0>=hold)release(s);advance(s,STEP,emit);best=Math.max(best,from-s.y)}
+   return best;
+ };
+ for(const hat of [false,true]){
+   const h=[.04,.08,.12,.2,.35].map(t=>top(t,hat));
+   // A bounce already leaves fast, so it tops out sooner than a jump.
+   for(let i=1;i<(hat?3:5);i++)assert(h[i]>h[i-1]+4,`${hat?'hat':'floor'} heights ${h.map(Math.round)}`);
+   assert(h[4]>h[0]*(hat?1.45:2));console.log(hat?'Hat bounces':'Jumps',h.map(Math.round).join(' '));
+ }
+}
+{ // A tap above a cook lands on the hat instead of sailing over it.
+ for(const lead of [.06,.1,.17]){
+   const s=runner(),emit=log(),e=cook(s,s.x+165);only(s,e);s.decks=[];s.ceilings=[];
+   s.ground=false;s.y-=190;s.vy=-20;s.airTime=.5;s.canFloat=true;
+   while(e.x-s.x>lead*s.speed+40)advance(s,STEP,emit);
+   press(s,emit);release(s);until(s,emit,()=>emit.seen.includes('hit')||s.ground);
+   assert(emit.seen.includes('strike')&&e.dead,`lead ${lead}: ${emit.seen}`);assert.equal(s.hearts,3);
+ }
+}
+{ // Spiked helmets are never aimed at.
+ const s=runner(),emit=log();only(s,cook(s,s.x+50,'spike'));s.ground=false;s.y-=150;s.vy=60;s.canFloat=true;
+ press(s,emit);assert(emit.seen.includes('flutter')&&!s.strike);
+}
+{ // On glass the finger lands before it swipes. A swipe from the ground is still a slide.
+ for(const lag of [.03,.08,.14]){
+   const s=runner(),emit=log(),e=cook(s,s.x+130);only(s,e);s.decks=[];s.ceilings=[];
+   press(s,emit);until(s,emit,()=>s.airTime>=lag);dive(s,emit);release(s);
+   until(s,emit,()=>s.ground);assert(emit.seen.includes('tackle')&&!emit.seen.includes('slam'),`lag ${lag}: ${emit.seen}`);
+   until(s,emit,()=>e.dead);assert.equal(s.hearts,3);
+ }
+}
+{ // Extra taps in the air slow the fall but never gain height, and a hold always glides.
+ const s=runner(),emit=log();s.roofs=[{...s.lastFloor,r:1e6,i:1}];s.lastFloor=s.roofs[0];only(s);for(const k of ['walls','decks','ceilings','blocks','drums'])s[k]=[];solids(s);
+ s.ground=false;s.y-=600;s.vy=100;s.canFloat=true;press(s,emit);release(s);
+ until(s,emit,()=>s.vy>200);let y=s.y;press(s,emit);assert(s.held);release(s);assert(emit.seen.includes('twirl'));
+ // Close to the floor a tap is saved for the next jump instead.
+ while(s.y<s.lastFloor.y-90){advance(s,STEP,emit);assert(s.y>=y);y=s.y;press(s,emit);release(s)}
 }
 console.log('Style moves OK');

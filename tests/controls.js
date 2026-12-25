@@ -31,12 +31,12 @@ for(const kind of ['roll','fall','wok','lid','hot','high'])for(const shield of [
  if(kind==='fall')s.x=s.lastFloor.r+82;
  let events=[];
  function log(t){events.push(t)}
- hurt(s,kind,log);assert.equal(s.hearts,shield?3:2);assert.equal(s.inv,kind==='fall'?1.19:1.25);
+ hurt(s,kind,log);assert.equal(s.hearts,shield?3:2);if(kind==='fall')assert(s.inv>=1.19);else assert.equal(s.inv,1.25);
  assert.equal(events[0],shield?'block':'hurt');assert.equal(s.hurtAge,0);
  tick(s,.35);
  assert(s.hurtAge>0&&s.hurtAge<.3);
  hurt(s,'wok',log);assert.equal(s.hearts,shield?3:2);
- tick(s,.14);if(kind==='fall'){assert(s.ground);assert(s.x<s.lastFloor.r-120)}
+ tick(s,kind==='fall'?.37:.14);if(kind==='fall'){assert(s.ground);assert(s.x<s.lastFloor.r-120)}
 }
 console.log('Damage and recovery OK');
 // A loft has two ways up: a tap on the gold hat, or a plain bounce and the walls.

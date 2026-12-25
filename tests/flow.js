@@ -9,7 +9,7 @@ function flat(stage){
 }
 const near=(a,b,by,what)=>assert(abs(a-b)<=by,`${what}: planned ${b.toFixed(2)}s, really ${a.toFixed(2)}s`);
 { // The planned times are what the physics does.
- const s=flat(0);press(s,quiet);release(s);while(!(s.vy>0&&s.y>=-72))advance(s,STEP,quiet);
+ const s=flat(0);press(s,quiet);for(let q=0;q<.115;q+=STEP)advance(s,STEP,quiet);release(s);while(!(s.vy>0&&s.y>=-72))advance(s,STEP,quiet);
  near(s.age,tapTo(72),.04,'tap to a hat');
  const b=flat(0);b.chefs=[{x:60,y:0,n:0,type:'wok',p:b.roofs[0],dead:false}];Object.assign(b,{ground:false,x:22,y:-120,vy:150});
  while(!b.chefs[0].dead)advance(b,STEP,quiet);const t=b.age;while(!(b.vy>0&&b.y>=-72))advance(b,STEP,quiet);
@@ -19,7 +19,7 @@ const near=(a,b,by,what)=>assert(abs(a-b)<=by,`${what}: planned ${b.toFixed(2)}s
 for(let stage=0;stage<5;stage++)for(const row of [['wok','wok'],['wok','wok','lid'],['lid','wok'],['wok','dog'],['dog','dog','dog'],['dog','wok'],['lantern','lantern'],['lion','wok']]){
  const s=flat(stage),v=s.speed;kit(s,s.roofs[0]).row(500,row);s.coinsList=[];
  // Dogs start running once the bird is close, so arrive as a real jump would.
- s.x=500-tapTo(hatTop(row[0]))*v;press(s,quiet);release(s);
+ s.x=500-tapTo(hatTop(row[0]))*v;press(s,quiet);for(let q=0;q<.115;q+=STEP)advance(s,STEP,quiet);release(s);
  // A blue lid shrugs off a plain landing but still sends the bird on.
  let down=0;while(!s.ground||s.age<.3)advance(s,STEP,k=>{if(k==='hit'||k==='guard')down++});
  assert.equal(down,row.length,`stage ${stage+1} ${row}: bounced on ${down}`);

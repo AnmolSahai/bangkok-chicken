@@ -21,13 +21,14 @@ function camTarget(){
    y=mix(j.y,j.land.y,f*f*(3-2*f));
  }
  const k=shaftNear();
- // The view follows the run and ignores short trips back the other way, so
- // bouncing between two walls never drags the whole city from side to side.
+ // Inside a shaft both walls are already in frame, so bouncing between them
+ // never drags the city from side to side. Anywhere else the view goes back
+ // with the bird, and opens up space on the side it is heading for.
  let fx=s.x;
- if(lens.fx!==undefined&&fx<lens.fx)fx=Math.max(fx,Math.min(lens.fx,fx+190));
+ if(lens.fx!==undefined&&fx<lens.fx)fx=Math.max(fx,Math.min(lens.fx,fx+mix(24,190,s.rewind>0?0:k)));
  lens.fx=fx;
  // Both faces of a shaft stay in frame, even on a narrow phone.
- const x=fx-anchor-k*Math.max(0,360-anchor);
+ const x=fx-anchor-Math.max(k*Math.max(0,360-anchor),(lens.back||0)*Math.max(0,Math.min(300,W*.4)-anchor));
  const bound=mix(Math.min(232,H*.32),Math.min(150,H*.2),k);
  const aim=s.exitRamp&&s.ground?slopeY(s.exitRamp,s.x+51):s.y;
  const extra=Math.max(0,y-aim-bound);
@@ -45,7 +46,7 @@ function camTarget(){
  return {x,k,y:y-Math.max(look*(1-k),extra*mix(.72,1,k))};
 }
 function centerCam(){
- lens.fx=undefined;
+ lens.fx=undefined;lens.back=lens.b=0;
  const a=camTarget();
  viewX=a.x;cameraY=a.y;
  farX=s.boss?s.finish:s.x;
@@ -55,8 +56,10 @@ function centerCam(){
  lens.x=lens.y=lens.z=lens.p=punch=0;
 }
 function chase(dt){
+ const back=s.state==='run'&&!s.boss&&(s.dir<0||s.rewind>0);
+ lens.back=follow(lens,'b',lens.back||0,back?1:0,back?11:4.5,dt);
  const a=camTarget();
- viewX=s.boss?a.x:follow(lens,'x',viewX,a.x,mix(24,9,a.k),dt);
+ viewX=s.boss?a.x:follow(lens,'x',viewX,a.x,s.rewind>0?24:mix(24,9,a.k),dt);
  cameraY=follow(lens,'y',cameraY,a.y,s.exitRamp&&s.ground?17:mix(10.5,8,a.k),dt);
  if(s.state==='run'&&cameraY>s.y+Y-155){cameraY=s.y+Y-155;lens.y=Math.min(lens.y,s.vy)}
  // The lens widens with speed and tightens on the winning blow.

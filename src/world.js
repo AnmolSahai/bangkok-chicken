@@ -157,6 +157,7 @@ function overlay7(D){
    dot(x,y,17,RED,INK,3);text('!',x,y+2,'Bangers',29,CREAM);
  }
  title7();
+ drawMeter(D);
  for(const q of labels){
    const t=(time-q.t)/q.life;
    const [x,y]=D.project(q.x,-q.y+52*t);

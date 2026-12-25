@@ -156,6 +156,10 @@ function effect(type,b){
     label(s.x-10,s.y-65,'SKY HIGH!',SUN,29,.54);setHUD();break;
   case 'flutter':
    scatter(s.x-10,s.y-21,6,'feather',.48);play('launch',.21,1.45);break;
+  case 'twirl':
+   scatter(s.x-6,s.y-25,3,'feather',.36);play('launch',.13,1.75);break;
+  case 'strike':
+   scatter(s.x,s.y-20,5,'star',.5);play('launch',.24,1.6);break;
   case 'toss':
    play('launch',.26,.94);scatter(b.x-32,b.y-54,4,'dust',.28);break;
   case 'charge':
@@ -163,7 +167,7 @@ function effect(type,b){
   case 'skid':
    scatter(b.x+9,b.y-7,11,'dust',.65);break;
   case 'jump':
-   play('bounce',.42,1.45);scatter(s.x,s.y-5,5,'dust',.37);break;
+   hops++;play('bounce',.42,1.45);scatter(s.x,s.y-5,5,'dust',.37);break;
   case 'gate':
   case 'arena':
     s.saveAt={...bankRun(s),found:s.found,perfects:s.perfects};
@@ -526,7 +530,7 @@ function moment(){
  const left=j.edge-s.x;
  if(j.via==='zip')return left<70&&['zip',T+' to catch the line'];
  if(j.via)return left<34&&['cross',j.via==='cloth'?T+' to jump onto the awning':T+' to jump across'];
- return j.high?left<62&&['high','HOLD to jump higher and glide']:left<80&&['jump',T+' to jump the gap'];
+ return j.high?left<62&&['high','HOLD to jump higher and glide']:left<80&&['jump',taught.jump===1?'HOLD to jump higher and farther':T+' to jump the gap'];
 }
 function coaching(dt){
  coachRest-=dt;
@@ -539,6 +543,21 @@ function coaching(dt){
  if(coachRest>0||s.state!=='run'||s.boss||s.spar||s.training)return;
  const m=moment();
  if(m&&(taught[m[0]]||0)<TIMES[m[0]])coach={id:m[0],msg:m[1],t:0};
+}
+// A little meter beside the bird shows how the hold turns into height. It
+// goes away once the player has had enough jumps to feel it.
+let hops=0,meter=0;
+function holdMeter(dt){
+ const on=s.state==='run'&&!s.boss&&hops<=14&&!s.ground&&!s.wall&&!s.vault&&s.hopY!==null&&s.airTime<.62;
+ meter=mix(meter,on?1:0,1-Math.exp(-dt*(on?30:9)));
+}
+function drawMeter(D){
+ if(meter<.03||s.hopY===null)return;
+ const [x,y]=D.project(s.x-46,-s.y+38),h=62,w=13,fill=clamp((s.hopY-s.y)/222,.04,1);
+ g.save();g.globalAlpha=meter;g.lineJoin='round';
+ g.fillStyle='#fffbe6';g.strokeStyle=INK;g.lineWidth=4;g.beginPath();g.roundRect(x-w/2,y-h/2,w,h,6);g.stroke();g.fill();
+ g.fillStyle=s.held?'#ff6a2c':'#ffc72b';g.beginPath();g.roundRect(x-w/2+2,y+h/2-2-(h-4)*fill,w-4,(h-4)*fill,4);g.fill();
+ g.restore();
 }
 // Whatever just went wrong is worth showing again.
 function relearn(cause){
@@ -554,11 +573,11 @@ function learn(){
 function renderGuide(){
  const T=tap();
  $('moves').innerHTML=[
-  [T,'Jump','Do it at every gap.'],
-  ['Hold','Jump higher','Keep holding to glide.'],
-  [T+' on a hat','Spring off','The chicken hops chefs on its own. '+T+' mid-hop to launch off the hat. Gold hats go highest.'],
+  [T,'Small jump','Enough for most gaps. '+T+' again in the air to flap.'],
+  ['Hold','Jump higher','The longer you hold, the higher. Keep holding to glide.'],
+  [T+' on a hat','Spring off',T+' above a chef to land on the hat and bounce. Hold to bounce higher. Gold hats go highest.'],
   [T+' on a wall','Climb','Run up it, then '+T.toLowerCase()+' again to kick off.'],
-  [touch?'Swipe down':'Press ↓','Slam or tackle','In the air it slams. On the ground it knocks chefs over.'],
+  [touch?'Swipe down':'Press ↓','Slam or tackle','In the air it slams. On the ground it is a slide that knocks chefs over.'],
   ['Automatic','Hop and slide','The chicken hops crates and slides under signs. '+T+' at the end of a slide to leap out.'],
   ['Avoid','Spikes, steam and live wires','Jump the green spiky helmets. Never land on them.']
  ].map(([k,n,d])=>'<div class="move"><b>'+k+'</b><div><strong>'+n+'</strong>'+d+'</div></div>').join('');
@@ -618,7 +637,7 @@ function frame(now){
    tune(dt);
    const ko=s.state==='clear'&&s.boss&&ageEnd<.75;
    tempo=mix(tempo,ko?.3:playSpeed(s),1-Math.exp(-dt*13));
-   coaching(dt);
+   coaching(dt);holdMeter(dt);
    const step=dt*(coach?.015:hold>0?.04:tempo);hold=Math.max(0,hold-dt);
    play1(step);
    if(s.state==='lost'||s.state==='clear'){
@@ -636,9 +655,12 @@ function frame(now){
 }
 let pointer=null,keyHeld=null,swipeY=null;
 $('game').addEventListener('pointerdown',e=>{
- if(!e.isPrimary||e.button!==0||overlay()||e.target.closest('.tools button,.panel,#shop,#routes,#extras,#practiceExtras,#home,#how'))return;
+ if(e.button!==0||overlay()||e.target.closest('.tools button,.panel,#shop,#routes,#extras,#practiceExtras,#home,#how'))return;
  if(e.target.closest('#card')&&!e.target.closest('#again'))return;
- touch=e.pointerType!=='mouse';e.preventDefault();pointer=e.pointerId;swipeY=e.clientY;
+ touch=e.pointerType!=='mouse';e.preventDefault();
+ // A second thumb counts as a fresh tap even if the first has not lifted.
+ if(pointer!==null)release(s);
+ pointer=e.pointerId;swipeY=e.clientY;
  $('game').focus({preventScroll:true});$('game').setPointerCapture(pointer);doAction();
 });
 $('game').addEventListener('pointermove',e=>{
@@ -655,7 +677,7 @@ for(const id of ['action','again']){
  $(id).onclick=e=>{if(e.detail===0){doAction();release(s);$('game').focus({preventScroll:true})}};
 }
 $('reset').onclick=doReset;
-$('reteach').onclick=()=>{taught={};try{localStorage.removeItem(coachKey)}catch{}closePanel()};
+$('reteach').onclick=()=>{taught={};hops=0;try{localStorage.removeItem(coachKey)}catch{}closePanel()};
 $('pause').onclick=()=>{if(s.state==='ready'||s.state==='run')setPause(!paused);$('game').focus({preventScroll:true})};
 window.addEventListener('keydown',e=>{
  if(e.altKey||e.metaKey||e.ctrlKey)return;

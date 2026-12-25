@@ -460,7 +460,7 @@ function level(stage,bank={points:0,coins:0,kos:0,max:0},gear={}){
    rooms:[],ceilings:[],prime:0,late:0,springX:0,springY:0,launches:0,
    glide:0,flap:0,canFloat:false,spent:false,airTime:0,
    hearts:3,inv:0,coyote:0,freeze:0,dive:false,held:false,lift:0,
-   combo:0,chain:0,wounds:0,closes:0,slam:0,pend:0,fresh:false,nudge:0,boost:0,roofs:[],decks:[],chefs:[],coinsList:[],pots:[],jumps:[],peppers:[],blocks:[],vents:[],faces:[],
+   free:false,tuck:false,cut:0,follow:0,strike:null,hopY:null,twirl:0,combo:0,chain:0,wounds:0,closes:0,slam:0,pend:0,fresh:false,nudge:0,boost:0,roofs:[],decks:[],chefs:[],coinsList:[],pots:[],jumps:[],peppers:[],blocks:[],vents:[],faces:[],
    dir:1,turn:0,duck:0,tackle:0,vault:null,mantle:null,kick:null,acts:[],
    ribbons:[],zips:[],gusts:[],zaps:[],belts:[],zip:null,unzip:0,dash:0,perch:-1,
    heat:0,rush:0,perfects:0,spices:0,rushes:0,upper:false,shield:gear.egg||0,
@@ -522,7 +522,7 @@ function phase(s,e){
 // Rise, coast near the apex, then fan out the wings. A release always
 // resumes gravity from the current velocity. Hold length decides range.
 function liftOff(s,vy,boost=0){
- s.vy=vy;s.lift=boost;s.airTime=0;s.canFloat=true;
+ s.vy=vy;s.lift=boost;s.airTime=0;s.canFloat=true;s.free=s.tuck=false;s.cut=s.follow=0;s.strike=s.hopY=null;
  s.ground=s.upper=s.spent=s.dive=false;
  s.glide=s.flap=s.landed=s.coyote=s.queue=0;
 }
@@ -533,6 +533,12 @@ function jump(s,emit){
  const under=s.duck>0&&s.tackle<=0;
  liftOff(s,slam?(upper?-540:-656):upper?-478:under?-640:-610,upper?.16:.347);
  s.slam=s.pend=s.duck=s.tackle=0;
+ // A plain jump answers to how long the button is down.
+ if(!slam&&!upper&&!under){
+   // From a yellow mark even the lightest tap carries to the gold hat.
+   s.free=!s.chefs.some(e=>e.gold&&!e.dead&&e.x-s.x>60&&e.x-s.x<330&&abs(e.y-s.y)<30);
+   s.hopY=s.y;if(!s.held)trim(s);
+ }
  if(under){s.points+=100;link(s,emit);emit('slidejump')}
  if(slam){s.points+=100;s.rebound=.42}
  emit(slam?'slamjump':'jump');
@@ -548,15 +554,27 @@ function shockwave(s,emit){
      q.broken=true;s.points+=250;link(s,emit);emit('break',q);
    }
 }
-function release(s){s.held=false;s.lift=0}
+// One rule everywhere: a light tap is low, a longer hold is high. Letting go
+// early in a jump trims the rest of the climb.
+const EASE=.125;
+function trim(s){
+ if(s.free&&!s.ground&&s.vy<0&&s.airTime<EASE)s.cut=1500*(1-Math.max(.05,s.airTime)/EASE);
+ s.free=false;
+}
+function release(s){s.held=false;s.lift=0;trim(s)}
 function dive(s,emit){
  if(s.state!=='run'||s.dive||s.freeze||s.rewind||s.mantle||s.hurtAge<.18)return;
  // On the ground the same gesture is a slide that takes out cooks and crates.
  if(s.ground&&!s.wall){if(!s.boss&&s.tackle<=0){s.duck=s.tackle=.42;emit('tackle')}return}
  if(s.wall){if(s.wall.low)return;s.wall=null}
+ // On a touch screen the finger lands before it swipes, so the hop it caused
+ // is taken back and turned into the slide that was asked for.
+ if(!s.boss&&!s.vault&&s.hopY!==null&&s.airTime<.2&&s.hopY-s.y<100&&[s.roofs,s.decks].some(l=>l.some(p=>abs(p.y-s.hopY)<4&&s.x>p.l&&s.x<p.r-60))){
+   s.tuck=true;s.vy=Math.max(s.vy,620);
+ }
  if(s.vault)s.vault=null;
  if(s.zip){s.zip=null;s.unzip=.4}
- s.dive=true;s.canFloat=false;s.spent=true;s.flap=s.lift=s.queue=0;
+ s.strike=null;s.dive=true;s.canFloat=false;s.spent=true;s.flap=s.lift=s.queue=0;
  emit('dive');
 }
 function flutter(s,emit){
@@ -587,7 +605,7 @@ function fly(s,dt){
    else s.vy+=dt*1020;
  }else{
    const lifting=s.held&&s.lift>0&&s.airTime>.08&&s.vy<0;
-   const gravity=lifting?345:wings?(s.vy<0?538:363):1370-580*s.glide;
+   const gravity=s.cut&&s.vy<0?1370+s.cut:lifting?345:wings?(s.vy<0?538:363):1370-580*s.glide;
    const limit=wings?228:534;
    s.vy=s.vy>limit?s.vy+(limit-s.vy)*(1-Math.exp(-dt*9)):Math.min(limit,s.vy+gravity*dt);
  }
@@ -599,6 +617,26 @@ function bounceTarget(s){
  if(s.ground||s.dive||s.wall||s.vault||s.mantle||s.dir<0||s.vy<-48)return;
  return s.chefs.find(e=>e.gold&&!e.dead&&e.x-s.x>=-48&&e.x-s.x<s.speed*.24+48&&
     s.y<=e.y-69&&s.y>=e.y-197);
+}
+// A tap above anyone with a hat drops the bird onto it.
+function hatBelow(s){
+ if(s.ground||s.dive||s.wall||s.boss||s.dir<0||s.vy<-190)return;
+ return s.chefs.find(e=>{
+   if(e.dead||e.gold||e.type==='spike'||e.type==='boss')return;
+   const d=e.x-s.x,up=e.y-hatHeight(e)-s.y;
+   return d>-10&&d<s.speed*.36&&up>4&&up<175;
+ });
+}
+function strikeDown(s){
+ const e=s.strike,d=e.x-s.x;
+ if(e.dead||s.ground||s.dive||s.vault||s.wall||d<-hatWidth(e)){s.strike=null;return}
+ const top=e.y-hatHeight(e)+3;
+ s.vy=clamp((top-s.y)/Math.max(.035,d/s.speed),-120,980);s.glide=s.flap=0;
+}
+// Pressing just after touching a hat still counts as holding through it.
+function followUp(s){
+ const gain=clamp(s.springY-s.y,0,90);
+ s.vy=Math.min(s.vy,-Math.sqrt(671*671-2*1370*gain));s.follow=0;s.free=true;s.cut=0;
 }
 function launch9(s,emit){
  // Preserve the arc when the press comes just after the squash.
@@ -645,17 +683,27 @@ function press(s,emit){
    const d=(f.x-s.x)*s.dir-HALF;
    return f.side===s.dir&&!f.o.broken&&d>0&&d<s.speed*.12&&s.y-f.o.y>LEDGE&&s.y-(f.o.grab||CLING)<(f.o.b??f.o.y+400);
  })){s.early=.17;return}
+ if(s.follow>0){followUp(s);return}
+ const hat=!bounceTarget(s)&&hatBelow(s);
+ if(hat){s.strike=hat;s.canFloat=true;s.kick={age:0,fast:true,side:-1};emit('strike',hat);return}
  if(bounceTarget(s)){s.prime=.344;s.lift=0;s.canFloat=false;return}
  // A tap a fraction before landing should jump on the next step.
  if(s.vy>0&&!s.drums.some(z=>z.i!==s.lastDrum&&abs(z.x-s.x)<96)){
-   const d=s.vy*.096+5;
+   const d=s.vy*.125+5;
    const close=p=>s.x>=p.l-10&&s.x<p.r-5&&p.y-s.y>0&&p.y-s.y<d;
    if(s.decks.some(close)||s.roofs.some(close)){
-     s.queue=.115;return;
+     s.queue=.15;return;
    }
  }
- if(s.spent){s.held=false;return}
- flutter(s,emit);
+ // After the big flap, more taps give small ones that only slow the fall.
+ // Holding always opens the wings.
+ if(s.spent){
+   if(s.hurtAge<.18){s.held=false;return}
+   s.canFloat=true;
+   if(s.airTime-s.twirl>.42){s.twirl=s.airTime;s.vy=Math.min(s.vy,40);s.flap=.18;emit('twirl')}
+   return;
+ }
+ flutter(s,emit);if(s.spent)s.twirl=s.airTime;
 }
 function heat(s,emit){
  if(s.rush>0){s.rush=Math.min(s.duration,s.rush+.39);return}
@@ -676,6 +724,7 @@ function hit(s,e,emit,kind=''){
  if(!kind){
    s.y=e.y-hatHeight(e);
    liftOff(s,s.boss?-487:high?-671:-513);
+   if(!s.boss&&!e.gold){if(high)s.free=true;else{s.follow=.13;s.springY=s.y}}
    s.freeze=s.boss?.057:.022;s.fresh=!s.boss&&!e.gold&&!high;s.boost=.11;s.rebound=.39;
    if(e.gold){
      s.springX=s.x;s.springY=s.y;
@@ -697,7 +746,7 @@ function hit(s,e,emit,kind=''){
 function hurt(s,where,emit){
  if(s.lesson){s.state='lost';s.hurtAge=0;s.cause=where;emit('miss');return}
  if(s.inv>0&&where!=='fall')return;
- free(s);s.duck=s.tackle=0;s.kick=null;
+ free(s);s.duck=s.tackle=0;s.kick=s.strike=null;s.free=s.tuck=false;s.cut=s.follow=0;
  s.late=s.prime=0;s.dive=s.canFloat=false;s.flap=s.glide=s.lift=s.boost=s.coyote=s.rebound=s.queue=0;s.upper=false;s.combo=s.chain=s.pend=s.slam=0;
  // A collision that also knocks the bird off a ledge costs one heart.
  const tumble=s.inv>0&&where==='fall'&&s.cause!=='fall';
@@ -714,13 +763,15 @@ function hurt(s,where,emit){
    const p=s.lastFloor;
    // Recover before the missed jump, so sacrificing a heart cannot bypass a big gap.
    restoreGap(s);
-   s.rewind=.32;s.backX=s.x;s.backY=s.y;s.dir=1;s.safeX=Math.max(p.l+28,p.r-190);
+   s.backX=s.x;s.backY=s.y;s.dir=1;s.safeX=Math.max(p.l+28,p.r-190);
    for(const b of s.blocks)if(b.p===p&&b.kind!=='column'&&s.safeX>b.l-60&&s.safeX<b.r+20)s.safeX=b.l-60;
    if(p.lift){
      const e=s.chefs[p.lift-1];e.dead=false;e.finisher=undefined;
      s.safeX=e.mark-298;s.cause='loft';s.held=false;
    }
-   s.inv=1.19;s.vy=0;s.shots=[];
+   // Long enough for the eye, and the camera, to travel back with the bird.
+   s.rewind=s.back=clamp(abs(s.backX-s.safeX)/620,.5,1.1);
+   s.inv=s.back+.7;s.vy=0;s.shots=[];
  }else s.vy=-419;
  s.ground=false;
 }
@@ -804,7 +855,7 @@ function advance(s,dt,emit){
    if(!held)release(s);
  }
  s.age+=dt;s.hurtAge+=dt;s.late=Math.max(0,s.late-dt);s.prime=Math.max(0,s.prime-dt);s.landed=Math.max(0,s.landed-dt);s.early=Math.max(0,s.early-dt);s.queue=Math.max(0,s.queue-dt);s.deflect=Math.max(0,s.deflect-dt);s.inv=Math.max(0,s.inv-dt);s.boost=Math.max(0,s.boost-dt);
- s.rush=Math.max(0,s.rush-dt);s.coyote=Math.max(0,s.coyote-dt);s.rebound=Math.max(0,s.rebound-dt);s.slam=Math.max(0,s.slam-dt);s.duck=Math.max(0,s.duck-dt);s.tackle=Math.max(0,s.tackle-dt);s.turn=Math.max(0,s.turn-dt);
+ s.rush=Math.max(0,s.rush-dt);s.coyote=Math.max(0,s.coyote-dt);s.rebound=Math.max(0,s.rebound-dt);s.slam=Math.max(0,s.slam-dt);s.follow=Math.max(0,s.follow-dt);s.duck=Math.max(0,s.duck-dt);s.tackle=Math.max(0,s.tackle-dt);s.turn=Math.max(0,s.turn-dt);
  if(!(s.ground&&lowBar(s)))s.pend=Math.max(0,s.pend-dt);
  if(s.kick&&(s.kick.age+=dt)>.6)s.kick=null;
  if(s.chain>0&&!s.wall&&!s.exitRamp&&!s.boss){
@@ -816,7 +867,7 @@ function advance(s,dt,emit){
  s.unzip=Math.max(0,s.unzip-dt);s.dash=Math.max(0,s.dash-dt);
  if(s.rewind>0){
    s.rewind=Math.max(0,s.rewind-dt);
-   const t=1-s.rewind/.32;
+   const u=1-s.rewind/s.back,t=u*u*(3-2*u);
    s.x=mix(s.backX,s.safeX,t);s.y=mix(s.backY,s.lastFloor.y,t)-135*sin(PI*t);
    s.ground=!s.rewind;return;
  }
@@ -840,6 +891,7 @@ function advance(s,dt,emit){
      // Landing out of a backward kick plants the feet before running on.
      const pace=s.speed*(1+s.slide*.34)*(1-clamp(s.turn/.18,0,1)*.85)*(1+.5*Math.min(1,s.dash/.35))*(s.duck>0&&s.ground?1.3:1);
      s.x+=dt*pace*s.dir;s.leg+=dt*(s.speed?pace:300)*STRIDE;
+     if(s.strike)strikeDown(s);
      fly(s,dt);
    }
    const solid=p=>!p.broken&&s.x>=p.l-HALF&&s.x<=p.r+(s.dir<0?HALF:10)&&prev<=p.y+(p.gad==='plank'&&s.ground?19:2)&&s.y>=p.y&&s.vy>=0;
@@ -869,9 +921,11 @@ function advance(s,dt,emit){
      if(s.dir<0){s.dir=1;s.turn=.18;emit('turn')}
      // A second chance at the spring that leads up to a loft.
      if(s.lastFloor.lift){const e=s.chefs[s.lastFloor.lift-1];if(e.dead&&s.x<e.x-30){e.dead=false;e.finisher=undefined}}
-     if(diving&&!landing.slope)shockwave(s,emit);
+     if(diving&&s.tuck){s.duck=s.tackle=.42;emit('tackle')}
+     else if(diving&&!landing.slope)shockwave(s,emit);
+     s.tuck=s.free=false;s.cut=0;s.strike=null;
      if(!s.wall&&!lowBar(s)&&(s.queue>0||s.pend>0))jump(s,emit);
-   }else if(s.ground){s.ground=false;if(s.wall)s.wall.low=false;s.coyote=.115}
+   }else if(s.ground){s.ground=false;if(s.wall)s.wall.low=false;s.coyote=.14}
    if(!s.wall&&!s.mantle)meetWall(s,emit);
    if(!s.wall&&!s.mantle&&s.zips.length)catchZip(s,emit);
    if(s.ground)for(const b of s.belts)if(s.x>b.l&&s.x<b.r&&abs(b.y-s.y)<4){if(s.dash<=0)emit('dash',b);s.dash=.75}

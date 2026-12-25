@@ -31,9 +31,10 @@ The preview checks for new deployments once a minute while the watcher runs. Ref
 
 ## Controls
 
-- Tap, click or press Space to jump. Hold to glide and release to descend.
+- Tap, click or press Space for a small jump. Hold longer to go higher, and keep holding to glide. A meter beside the bird shows this for the first few jumps.
+- The same goes for hats. Tap anywhere above a chef to drop onto the hat and bounce. Hold to bounce higher.
 - Short-hop from a yellow mark. Tap again as you land on a gold hat to spring onto a higher platform.
-- Tap once in midair for a wingbeat. Swipe or drag down to dive, or press the down arrow.
+- Tap in midair for a wingbeat. Further taps only slow the fall. Swipe or drag down to dive, or press the down arrow.
 - The bird vaults cooks and crates by itself and slides under low signs. Tap during a vault to knock the cook out and spring off. Tap under a sign to leap out the far side.
 - Any vertical face is a wall. Tap at its foot to run up it, tap while sliding to kick away. A quick kick becomes a somersault and pays extra. Near the top the bird grabs the ledge and pulls itself up.
 - Swipe down on the ground to tackle. It knocks out cooks and breaks crates.
@@ -59,7 +60,7 @@ The first few times a move matters, the game slows almost to a stop, names the b
 | Awnings, zip lines, wind, ropes, lifts, animals | `src/gadgets.js` for the rules, `src/fixtures.js` and `src/critters.js` for the looks |
 | Light, weather and backdrop of each district | `src/scenery.js` |
 | Walls, ledges, vaults and patrols | `src/moves.js` |
-| Jump, glide and bounce timing | `src/core.js` in `fly()`, `bounceTarget()` and `launch9()` |
+| Jump, glide and bounce timing | `src/core.js` in `fly()`, `trim()`, `hatBelow()`, `bounceTarget()` and `launch9()` |
 | Prompts that teach each move | `src/app.js` in `moment()` and `renderGuide()` |
 | Controls, HUD, and effects | `src/app.js`, `src/game.html`, `src/extras.css` and `src/audio.js` |
 | Chicken and chefs | `src/cast.js` |
@@ -75,7 +76,7 @@ Sounds, shaders and every district's scenery are prepared behind the title scree
 
 ## Tests
 
-Run `node tests/run.js` with Node.js 20 or newer. It checks controls, recovery, walls, ledges, vaults, slides, elevated routes, style moves, every district part and creature, that neighbouring districts differ and that no jump can skip a required spring, that rows of hats match the bird's bounce, then replays five recorded sequences of presses and releases and the final duel. If the layouts or physics change, run `node tests/solve.js` to search for new routes with all five eggs and three hearts. Routes that still work are kept. It rewrites `tests/routes.jsonl` and fails to find a route if a stage has become impossible.
+Run `node tests/run.js` with Node.js 20 or newer. It checks controls, that the camera keeps the bird in view when it goes back, recovery, walls, ledges, vaults, slides, elevated routes, style moves, every district part and creature, that neighbouring districts differ and that no jump can skip a required spring, that rows of hats match the bird's bounce, then replays five recorded sequences of presses and releases and the final duel. If the layouts or physics change, run `node tests/solve.js` to search for new routes with all five eggs and three hearts. Routes that still work are kept. It rewrites `tests/routes.jsonl` and fails to find a route if a stage has become impossible.
 
 ## Included dependencies
 
