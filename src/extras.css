@@ -259,3 +259,19 @@
 #drills{gap:7px;flex-wrap:wrap}
 #drills:before{content:"Practice";font:400 18px/1 Bangers,sans-serif;letter-spacing:.05em;flex-basis:100%;margin-top:3px}
 @media(max-width:400px){#drills button{padding:8px;font-size:16px}}
+
+/* Chain counter. The bar drains until the next stomp, kick or close call. */
+#chain{position:relative;width:fit-content;margin:9px auto 0;padding:1px 10px 7px;font:400 21px/1.1 Bangers,sans-serif;letter-spacing:.05em;color:var(--cream);-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;transition:opacity .16s,transform .16s}
+#chain.off{opacity:0;transform:translateY(-6px) scale(.9)}
+#chain b{font-weight:400;font-size:1.5em;color:var(--gold);margin-right:.22em;display:inline-block}
+#chain i{position:absolute;left:6px;right:6px;bottom:0;height:5px;border-radius:4px;background:var(--gold);box-shadow:0 0 0 2px var(--ink);transform-origin:0 50%}
+#chain.hot b{color:#ff8a2b}
+#chain.hot i{background:#ff6a2b}
+.spar #chain,.training #chain{display:none}
+@media(max-width:780px),(max-height:550px){#chain{font-size:16px;margin-top:6px}}
+/* A new stage opens out from the bird. */
+#iris{position:absolute;left:var(--ix,30%);top:var(--iy,64%);width:0;height:0;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 200vmax var(--ink);pointer-events:none;z-index:3;display:none}
+#progress{transition:width .12s linear}
+#track .act{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#221a30;opacity:.7}
+.paper{animation:arrive .28s cubic-bezier(.2,1.35,.45,1)}
+@keyframes arrive{from{transform:translateY(26px) scale(.9);opacity:0}}

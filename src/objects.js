@@ -3,67 +3,30 @@ const yolk7=0xffba0d,gold7=0xffde38,coal7=0x302344;
 function tower7(D,m){
  if(m.left>viewX+W+190||m.bottom<viewX-210)return;
  const base=-m.y,h=m.high,w=m.lip-m.right,mid=m.right+w/2;
+ const floors=m.tall?4:2;
  const trim=[0xd64630,0x26729d,0x227c6d,0x494889,0xb62138][s.stage];
  const brick=[0x7c253a,0x334a68,0x205058,0x212645,0x7e192f][s.stage];
- D.box(mid,base+h/2,0,w,h,148,brick);
+ D.box(mid,base+h/2-3,0,w,h-6,148,brick);
  for(let j=0;j<3;j++){
    const x=m.right+66+j*54;
    D.box(x,base+h/2,76,47,h-47,9,trim);
-   for(let i=1;i<=m.count;i++){
-     const y=base+(i-.5)*h/m.count;
+   for(let i=1;i<=floors;i++){
+     const y=base+(i-.5)*h/floors;
      D.box(x,y,82,32,78,5,brick);
      D.box(x,y,85,19,61,6,0xff9341);
      D.box(x,y+9,89,18,3,3,brick);
    }
  }
- for(let i=0;i<=m.count;i++){
-   D.box(mid+2,base+h*i/m.count,78,w-7,14,16,brick);
-   D.box(mid+2,base+h*i/m.count,86,w-5,4,7,0xef9244);
+ for(let i=0;i<=floors;i++){
+   D.box(mid+2,base+h*i/floors,78,w-7,14,16,brick);
+   D.box(mid+2,base+h*i/floors,86,w-5,4,7,0xef9244);
  }
  D.box(mid,base+h-9,0,w,13,169,yolk7);
- D.box(mid,base+h-2,0,w,4,164,0xffed9c);
- // The left rail is a column mounted BEHIND the running path. The pads
- // extend into the lane only after the chicken has passed underneath.
- const x=m.left-31;
- const active=s.wall?.m===m||s.wallLeap?.m===m;
- const step=s.wall?.m===m?s.wall.index:s.wallLeap?.m===m?s.wallLeap.index+1:0;
- const deployed=active?1:smooth7((s.x-m.left-43)/140);
- D.box(x,base+(h+24)/2,-112,57,h+24,44,brick);
- D.box(x,base+h*.5,-86,32,h-20,14,trim);
- for(let j=0;j<=m.count;j++)D.box(x,base+j*h/m.count,-111,75,15,63,yolk7);
- D.box(x,base+h+19,-107,80,20,73,trim);
- D.box(x,base+h+32,-107,88,8,78,gold7);
- for(let i=0;i<m.count;i++){
-   const pad=wallPad(m,i), q=pad.side;
-   // The bottom carriage follows a jumping entry until it docks.
-   const high=i===0&&s.wall?.m===m&&!s.wall.index?Math.max(0,m.y-s.y):0;
-   const center=q>0?m.right+17:m.left-17,y=-pad.y+49+high;
-   const z=q>0?0:mix(-132,0,deployed);
-   const lit=step===i&&!s.exitRamp&&s.x<=m.right;
-   const face=lit?0x12f7d0:i<step?0x5f7782:0x06b3b7;
-   const squash=s.wall?.m===m&&step===i?sin(PI*clamp(s.wall.wait/.22,0,1))*.095:0;
-   const pulse=lit?1.7+1.7*sin(time*8):0;
-   D.push(center-q*17*squash,y,z,0,0,0,1-squash);
-   D.box(q*9,0,0,46,111,179,coal7);
-   D.box(q*4,0,0,36,101,183,0x0b676e);
-   D.box(-q*13,0,0,8,92,182,face);
-   D.box(0,0,94,28,106,9,face);
-   if(lit&&active){
-     const touched=s.wall?.index===i;
-     const charge=touched?clamp(1-s.wall.wait/.34,0,1):1;
-     if(charge>0)D.box(q*12,(charge-1)*47,101,6,94*charge,5,0xfff384);
-   }
-   for(const j of [-1,1]){
-     D.box(q*6,j*53,1,43,10,193,lit?gold7:0xffa632);
-     D.box(q*6,j*58,1,45,4,192,coal7);
-   }
-   for(let k=-1;k<=1;k++){
-     const cy=k*26+pulse-3;
-     D.rod(-10,cy,100,0,cy+10,100,6,coal7);
-     D.rod(0,cy+10,100,10,cy,100,6,coal7);
-   }
-   D.pop();
- }
+ D.box(mid,base+h-1.4,0,w-2,4.4,163,0xffed9c);
+ // Tiled footholds up the kicking face. Decoration only: the whole wall grips.
+ D.box(m.right+1,base+h/2-4,0,5,h-34,122,0x12a39c);
+ D.box(m.right+2,base+h/2-4,75,6,h-34,4,0x7defe0);
+ for(let y=base+40;y<base+h-34;y+=58)for(const q of [-1,1])D.box(m.right-2,y,q*17,3,8,44,0xffe27a,q*.6);
  // Extruded curved slide follows the exact physics function.
  const n=Math.ceil((m.bottom-m.lip)/28);
  for(let i=0;i<n;i++){
@@ -86,7 +49,53 @@ function tower7(D,m){
    D.pop();
  }
 }
+// Solid things on the course: crates to vault, stacks to climb, hanging signs.
+function blocks7(D){
+ const wood=[0xe89a3c,0xc98246,0xd9a441,0x6f7fb8,0xb8433f][s.stage],dark=[0x9c4a22,0x7a4327,0x8a6426,0x39406f,0x6b1f33][s.stage],pale=[0xffc46a,0xf0b377,0xf5cf72,0xa3b4e6,0xf08a62][s.stage];
+ const sign=[0xe8394a,0x1f8fb5,0x2f9d72,0x7a4fd0,0xc22745][s.stage];
+ for(const b of s.blocks){
+   if(b.broken||b.r<viewX-120||b.l>viewX+W+120)continue;
+   const w=b.r-b.l,x=(b.l+b.r)/2;
+   if(b.kind==='column'||b.kind==='sign'){
+     const top=-b.y,low=-b.b,h=top-low,y=(top+low)/2;
+     D.box(x,y,0,w,h,146,coal7);
+     D.box(x,y,2,w-9,h-12,148,sign);
+     for(const q of [-1,1]){D.box(x+q*(w/2-1),y,0,5,h-16,120,0x12a39c);D.box(x+q*(w/2-3),y,75,5,h-10,4,gold7)}
+     D.box(x,top-4,0,w+6,9,156,yolk7);D.box(x,top-.6,0,w,3,150,0xffed9c);
+     D.box(x,low+5,0,w+6,10,156,yolk7);
+     const n=Math.max(1,Math.floor(h/54));
+     for(let i=0;i<n;i++){
+       const cy=low+h*(i+.5)/n;
+       D.box(x,cy,77,w-20,34,4,0xfff0cd);
+       for(const q of [-1,1])D.box(x+q*6,cy+2,80,17,6,3,sign,0,0,-q*.72);
+     }
+     for(const q of [-1,1])D.rod(x+q*(w/2-9),top,-30,x+q*(w/2-9),top+900,-30,6,coal7);
+     continue;
+   }
+   // Crates stack in rows of one crate each, so height reads at a glance.
+   const h=b.b-b.y,rows=Math.max(1,Math.round(h/46)),cols=Math.max(1,Math.round(w/52)),ch=h/rows,cw=w/cols;
+   for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
+     const cx=b.l+cw*(j+.5),cy=-b.b+ch*(i+.5),odd=(i+j+b.n)%2;
+     D.box(cx,cy,0,cw-1,ch-1,112,dark);
+     D.box(cx,cy,2,cw-11,ch-13,112,odd?wood:pale);
+     for(const q of [-1,1]){D.box(cx,cy+q*(ch/2-5),3,cw-1,8,114,wood);D.box(cx+q*(cw/2-5),cy,4,8,ch-1,114,pale)}
+     D.box(cx,cy,59,hypot(cw-14,ch-16),6,3,dark,0,0,(odd?1:-1)*atan2(ch-16,cw-14));
+   }
+   D.box(x,-b.y-2.4,0,w,4.4,116,0xffdf96);
+ }
+ for(const v of s.vents){
+   if(!D.near(v.x))continue;
+   const y=-v.p.y,q=ventHeat(s,v),on=q>.5;
+   D.box(v.x,y+1.5,0,64,5,92,coal7);
+   for(let i=-2;i<=2;i++)D.box(v.x+i*12,y+4,0,5,3,82,q>0?0xff5a1c:0x8b91b3);
+   if(q>0)for(let i=0;i<(on?9:3);i++){
+     const f=(time*(on?2.3:1.2)+i*.37)%1,k=(1-f)*(on?1:.45);
+     D.ball(v.x+7*sin(i*2.4+time*9),y+8+f*(on?66:20),12*sin(i*5),30*k+5,34*k+5,28*k+5,i%3===0?0xfff0a0:i%3===1?0xffa21f:0xff5420);
+   }
+ }
+}
 function prop7(D){
+ blocks7(D);
  const t=reduced?0:time;
  const near=D.near;
  for(const z of s.drums)if(near(z.x)){

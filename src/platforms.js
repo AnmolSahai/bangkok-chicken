@@ -398,14 +398,14 @@ function platforms7(D) {
  function lowBeam(){
    for(const q of [-1,1]){
      const x=M+q*(M-23);
-     // Two curved suspension cables extend past the tall portrait viewport.
+     // Two cables, nearly straight, extend past the tall portrait viewport.
      for(let j=0;j<4;j++){
-       const from=x+q*6*j*j,to=x+q*6*(j+1)*(j+1);
+       const from=x+q*j*j,to=x+q*(j+1)*(j+1);
        D.rod(from,j*90,-8,to,(j+1)*90,-8,11,ink);
        cyl(from,j*90+10,-8,17,20,17,steel);
        cyl(from,j*90+16,-8,18,6,18,0xb7966a);
      }
-     D.rod(x+q*96,360,-8,x+q*468,1620,-8,11,ink);
+     D.rod(x+q*16,360,-8,x+q*40,1620,-8,11,ink);
      box(x,5,0,28,16,43,steel);
    }
    beam(-22,0,44,95,ink);
@@ -425,7 +425,8 @@ function platforms7(D) {
      box(M+q*9,-17,61,24,7,4,0xffea70,0,0,q*.55);
    }
  }
- const build=[shop,boat,scaffold,express,palace][s.stage];
+ const u={box,ball,cyl,run,beam,tiles,lamp,get w(){return w},get k(){return k},get i(){return i}};
+ const roofs={shop,boat,scaffold,express,palace,...skins7(D,u)};
  const inside=[kitchen,dock,teaHouse,carriage,banquet][s.stage];
  for(const list of [s.roofs,s.decks,s.ceilings||[]]){
    for(const p of list){
@@ -434,9 +435,10 @@ function platforms7(D) {
      D.push(L,-p.y,0);
      if(p.ceiling)lowBeam();
      else if(p.nest)nest();
+     else if(p.gad){D.pop();continue}
      else if(p.deck)floating();
      else if(p.indoor)inside();
-     else build();
+     else roofs[scenes[s.stage][p.act||0].skin]();
      D.pop();
    }
  }

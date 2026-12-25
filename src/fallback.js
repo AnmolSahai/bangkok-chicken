@@ -27,7 +27,7 @@ function fallback7(){
    const D=1310;
    const centerX=viewX+W*.5+shake*sin(time*81),centerY=Y-H*.5-cameraY+shake*sin(time*104)*.52;
    const tilt=.131+.024*startCam+.026*s.slide;
-   const yaw=-.083-.143*startCam+.08*climbCam+.052*sin(farX*.0021);
+   const yaw=-.083-.143*startCam+.045*climbCam+.052*sin(farX*.0021);
    const z=cameraDepth;
    cam.aspect=W/H;cam.fov=Math.atan(H/(2*D))*360/PI;
    cam.position.set(centerX+sin(yaw)*cos(tilt)*D,centerY+sin(tilt)*D,z+cos(yaw)*cos(tilt)*D);
@@ -35,9 +35,9 @@ function fallback7(){
    vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
    return colors;
  }
- function push(x,y,z,rx=0,ry=0,rz=0,k=1){
+ function push(x,y,z,rx=0,ry=0,rz=0,k=1,ky=1){
    if(lane&&!index)z+=routeZ(x);
-   tmp.compose(p.set(x,y,z),q.setFromEuler(euler.set(rx,ry,rz)),v.setScalar(k));
+   tmp.compose(p.set(x,y,z),q.setFromEuler(euler.set(rx,ry,rz)),v.set(k/Math.sqrt(ky),k*ky,k/Math.sqrt(ky)));
    stack[index+1].multiplyMatrices(stack[index],tmp);index++;
  }
  function draw(kind,x,y,z,w,h,d,c,a=0,b=0,r=0,rot=false){

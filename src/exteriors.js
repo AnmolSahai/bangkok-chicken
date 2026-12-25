@@ -309,7 +309,7 @@ function exteriors9(D){
      D.pop();
    }
  }
- const landmarks=[[windsocks,metro],[ferry,arch],[gondola,banyan],[wheel,spires],[fountain,garden]][s.stage];
+ const landmarks={windsocks,metro,ferry,arch,gondola,banyan,wheel,spires,fountain,garden,balloons};
  const rooms=s.rooms||[];
  let district=0;
  for(let i=0;i<=rooms.length;i++){
@@ -318,10 +318,9 @@ function exteriors9(D){
    const count=1+Math.floor((r-l-1030)/3030);
    const first=i===0?663:l+Math.min(1400,(r-l)*.45);
    for(let n=0;n<count;n++){
-     const a=district++%2,u=first+n*(r-first-1100)/Math.max(1,count-1);
-     if(!inView(u,a&&s.stage===0?2100:1200))continue;
-     if(district%5===3||i===rooms.length&&n===count-1&&district>2&&district%5!==4)balloons(u);
-     else landmarks[a](u,i?1.1:1);
+     const a=district++,u=first+n*(r-first-1100)/Math.max(1,count-1);
+     const marks=scenes[s.stage][actAt(u)].marks,m=marks[a%marks.length];
+     if(m&&inView(u,m==='metro'?2100:1200))landmarks[m](u,i?1.1:1);
    }
  }
 }

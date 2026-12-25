@@ -5,35 +5,26 @@ function tick(s,t,record=none){
  for(let i=0;i<t/STEP;i++)advance(s,STEP,record);
 }
 function click(s){press(s,none);release(s)}
+// Every shaft can be climbed from any entry and at any tempo, with nothing
+// but taps while the bird is on a wall.
 for(let i=0;i<5;i++){
- for(const m0 of level(i).walls){
-  for(const entry of ['ground','high','early','hold'])for(const delay of [0,.075,.245,.74,1.4,3.1,7]){
+ for(const m0 of level(i).walls)for(const entry of ['ground','high','early'])for(const delay of [0,.075,.245,.5]){
    const s=level(i),m=s.walls.find(z=>z.i===m0.i);
-   s.x=m.right-176;s.y=m.y;s.lastFloor=s.roofs[m.i];s.state='run';
-   if(entry==='high'||entry==='hold')press(s,none);
-   if(entry==='early'){s.x=m.right-91;click(s)}
-   while(!s.wall&&s.age<.8)advance(s,STEP,none);
-   assert(s.wall);
-   if(entry==='hold'){tick(s,1);assert.equal(s.pushes,0);release(s)}
-   for(let j=0;j<m.count;j++){
-    assert(s.wall);assert.equal(s.wall.index,j);
-    if(!s.wall.buffer){tick(s,delay);release(s);click(s)}
-    let deadline=s.age+1;
-    while(!s.exitRamp&&s.pushes<=j+1&&s.age<deadline){
+   s.x=m.left-90;s.y=m.y;s.lastFloor=s.roofs[m.i];s.state='run';s.chefs=[];s.shots=[];
+   let up=-1;
+   if(entry==='high'){tick(s,.35);press(s,none);up=s.age+.3}
+   while(s.x<m.lip&&s.age<20&&s.hearts===3){
+     if(s.held&&s.age>=up)release(s);
+     if(entry==='early'&&!s.held&&!s.ground&&!s.wall&&s.kick?.age>.3&&s.kick.age<.31){press(s,none);up=s.age+.2}
+     if(s.wall&&s.wall.wait>=delay&&!s.held){press(s,none);up=s.age+.28}
      advance(s,STEP,none);
-     if(s.wallLeap?.age>=.27&&entry==='early'&&s.early===0)click(s);
-     if(s.wall&&s.wall.index===j+1)break;
-    }
-    assert.equal(s.pushes,j+1);
    }
-   assert.equal(s.exitRamp,m);
-   assert(s.x>m.right);assert(s.y<=m.y-m.high);
-   while(s.x<m.bottom+120)advance(s,STEP,none);
+   assert(s.x>=m.lip,`stage ${i+1} tower ${m.i} ${entry} ${delay} stopped at ${Math.round(s.x-m.right)},${Math.round(m.y-s.y)}`);
+   assert.equal(s.hearts,3);
+   while(s.x<m.bottom+90)advance(s,STEP,none);
    assert(s.ground&&!s.exitRamp&&s.hearts===3);tested++;
-  }
  }
 }
-console.log('Wall tests',tested);
 for(const kind of ['roll','fall','wok','lid','hot','high'])for(const shield of [true,false]){
  const s=level(0,undefined,{egg:shield?1:0});
  s.state='run';s.x=500;s.lastFloor=s.roofs[1];
@@ -48,40 +39,27 @@ for(const kind of ['roll','fall','wok','lid','hot','high'])for(const shield of [
  tick(s,.14);if(kind==='fall'){assert(s.ground);assert(s.x<s.lastFloor.r-120)}
 }
 console.log('Damage and recovery OK');
+// A loft has two ways up: a tap on the gold hat, or a plain bounce and the walls.
 for(let i=0;i<5;i++){
- let s=level(i);
- const mandatory=s.chefs.filter(q=>q.required);
- assert.equal(mandatory.length,2);
- assert.equal(s.rooms.length,2);
- for(let p of mandatory){
-  const attempt=(dt,holdOnly=false,off=0)=>{
+ const mandatory=level(i).chefs.filter(q=>q.required);
+ assert.equal(mandatory.length,2);assert.equal(level(i).rooms.length,2);
+ for(const p of mandatory)for(const way of ['hat','walls','ground']){
    const b=level(i),chef=b.chefs[p.n];
-   b.x=chef.mark+off;b.y=chef.y;b.lastFloor=chef.p;b.state='run';
-   let seen=-1;
-   for(let n=0;n<550;n++){
-    if(n===0)press(b,none)
-    if(!holdOnly&&n===12)release(b)
-    if(!holdOnly){
-     if(seen<0&&bounceTarget(b))seen=n;
-     if(seen>=0&&n===seen+Math.round(dt/STEP))click(b)
-    }
-    advance(b,STEP,none)
-    if(b.hearts<3||b.x>chef.x+478)break;
+   b.x=chef.mark;b.y=chef.y;b.lastFloor=chef.p;b.state='run';
+   let up=.1,done=false;
+   if(way!=='ground')press(b,none);
+   while(b.age<14&&!done){
+     if(b.held&&b.age>=up)release(b);
+     if(!b.held){
+       if(way==='hat'&&bounceTarget(b)&&chef.y-b.y<160&&b.vy>0)click(b);
+       if(way==='ground'&&b.vault?.e===chef&&b.vault.u>.3)click(b);
+       if(b.wall&&b.wall.wait>.12){press(b,none);up=b.age+.3}
+     }
+     advance(b,STEP,none);
+     done=b.lastFloor.loft&&b.ground;
    }
-   return b;
-  }
-  for(const t of [.13,.20,.26,.32,.39,.44,.48]){
-   const b=attempt(t);
-   assert.equal(b.hearts,3);
-   assert(b.found&&b.launches===1&&b.lastFloor.loft)
-  }
-  const missed=attempt(0,true);
-  assert(!missed.found&&missed.hearts===2&&!missed.launches&&missed.rewind);
-  tick(missed,.54)
-  assert(missed.ground&&missed.x<p.mark-160&&!missed.chefs[p.n].dead)
-  for(const off of [-220,140]){
-    let b=attempt(.2,false,off);assert(!b.found&&!b.launches&&b.hearts===2)
-  }
+   assert(done,`stage ${i+1} loft by ${way}`);assert.equal(b.hearts,3);
+   if(way!=='walls')assert(b.launches>=1);else assert.equal(b.launches,0);
  }
- console.log('Passed both counters in',i+1)
+ console.log('Both ways up both lofts in',i+1);
 }

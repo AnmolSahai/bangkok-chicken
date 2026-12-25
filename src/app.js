@@ -1,12 +1,13 @@
 let touch=matchMedia('(pointer:coarse)').matches,paused=false,ageEnd=0;
-let renderDX=0,renderDY=0;
+// Presentation clock: eased tempo, impact holds and render resolution.
+let tempo=1,hold=0,stride=0,sharp=1,slowFrames=0,frames=0,frameMean=.016;
 let last=performance.now(),f=0,titleBottom=0;
 const tap=()=>touch?'Tap':'Click';
 function diveHint(){return touch?'Swipe down':'Drag down or press ↓'}
 function measure(){
  const r=canvas.getBoundingClientRect();
  if(!r.height||!r.width)return;
- const ratio=r.width/r.height,dpr=Math.min(devicePixelRatio||1,2,Math.max(.85,Math.sqrt(1250000/(r.width*r.height))));
+ const ratio=r.width/r.height,dpr=Math.max(.75,sharp*Math.min(devicePixelRatio||1,2.5,Math.sqrt((!world7.renderer||world7.lite?1250000:touch?2900000:6200000)/(r.width*r.height))));
  W=s.boss?Math.max(602,565*ratio):Math.max(637,662*ratio);H=W/ratio;
  anchor=s.boss?W/2-177:clamp(W*.238,120,390);
  Y=Math.min(.71*H,H-130);
@@ -53,6 +54,9 @@ function prompt(){
    $('heat').hidden=$('track').hidden=true;
  }
  $('progress').style.width='0%';
+ // One notch per district.
+ for(const e of $('track').querySelectorAll('.act'))e.remove();
+ if(!s.boss&&!s.training)for(const a of s.acts.slice(1)){const e=document.createElement('i');e.className='act';e.style.left=100*a.l/s.finish+'%';$('track').append(e)}
 }
 function label(x,y,label,color='#ffde2d',size=39,life=.48){
  labels.push({t:time,x,y,label,color,size,life});
@@ -65,20 +69,77 @@ function scatter(x,y,n,kind,speed=1){
     kind,color:['#ffdf24','#ff533b','#ffffff'][j%3]});
  }
 }
+function puff(x,y){
+ particles.push({t:time,l:random(.22,.34),x,y,vx:random(-46,-22),vy:random(-30,-12),a:random(0,6),spin:random(-3,3),kind:'puff',color:0});
+}
+// A ring of dust that rolls outward along the roof.
+function ring(x,y,n,power){
+ if(reduced)n=4;
+ for(let i=0;i<n;i++){
+   const side=i%2?1:-1,k=random(.45,1);
+   particles.push({t:time,l:random(.3,.5),x,y:y-4,vx:side*power*k,vy:-random(4,34),a:random(0,6),spin:random(-4,4),kind:'dust',color:0});
+ }
+}
+const buzz=ms=>{if(touch&&!reduced)try{navigator.vibrate?.(ms)}catch{}};
+const stop=t=>{if(!reduced)hold=Math.max(hold,t)};
 function effect(type,b){
  switch(type){
+  case 'slam':
+   ring(s.x,s.y,14,150);play('hit',.5,.7);stop(.035);buzz(14);
+   if(!reduced)shake=Math.max(shake,5);break;
+  case 'slamjump':
+   scatter(s.x,s.y-5,9,'star',.8);ring(s.x,s.y,8,110);play('bounce',.62,1.1);break;
+  case 'close':
+   label(s.x+18,s.y-118,'CLOSE!',CREAM,27,.5);scatter(s.x,s.y-60,5,'spark',.6);play('pop',.34,1.7);setHUD();break;
+  case 'burn':
+   scatter(s.x+30,s.y-34,10,'spark',1);play('hit',.5,1.4);setHUD();break;
+  case 'bonk':
+   scatter(b.x-20,b.y-70,14,'star',1);label(b.x+20,b.y-190,'BONK!',SUN,40,.7);
+   play('hit',1,.82);stop(.06);if(!reduced)shake=6;setHUD();break;
+  case 'heal':
+   label(s.x+7,s.y-140,'+1 HEART',RED,34,.9);setHUD();
+   if(!reduced)$('hearts').animate([{transform:'scale(1)'},{transform:'scale(1.22)',offset:.3},{transform:'scale(1)'}],{duration:460,easing:'ease-out'});
+   break;
+  case 'flow':
+   label(s.x+20,s.y-172,b+' CHAIN! +5',SUN,36,.8);play('spice',.6,1+Math.min(.5,b*.03));setHUD();break;
+  case 'chainend':break;
+  case 'cloth':
+   scatter(s.x,s.y-4,b.strong?12:6,'star',b.strong?1.1:.6);ring(s.x,s.y,6,90);play('bounce',.7,b.strong?1.35:1.05);if(b.strong)label(s.x+20,s.y-90,'BOING!',SUN,28,.45);setHUD();break;
+  case 'zip':
+   scatter(s.x,s.y-66,8,'spark',.7);play('launch',.4,1.7);buzz(8);break;
+  case 'unzip':play('pop',.3,1.3);break;
+  case 'zipjump':
+   scatter(s.x,s.y-60,8,'star',.8);play('bounce',.6,1.3);break;
+  case 'creak':play('pop',.22,.6);scatter(b.l+30,b.y,3,'dust',.4);break;
+  case 'dash':
+   scatter(s.x,s.y-10,10,'spark',1);play('launch',.6,1.25);if(!reduced)shake=Math.max(shake,3);break;
   case 'grab':
-   scatter(s.x+b*26,s.y-34,6,'spark',.42);play('pop',.38,1.39);break;
+   scatter(s.x+b*24,s.y-30,5,'dust',.4);play('pop',.34,1.39);break;
+  case 'runup':
+   ring(s.x+b*18,s.y,6,60);play('bounce',.4,1.3);break;
+  case 'ledge':
+   scatter(s.x+s.dir*18,s.y-40,4,'dust',.35);play('pop',.3,1.15);break;
+  case 'step':case 'vault':
+   play('pop',.2,1.6);break;
+  case 'vaultjump':
+   learned.vault++;scatter(s.x,s.y-6,8,'star',.75);play('bounce',.6,1.24);setHUD();break;
+  case 'slidejump':
+   ring(s.x,s.y,7,90);label(s.x+30,s.y-100,'SLIDE JUMP!',CREAM,25,.5);setHUD();break;
+  case 'tackle':
+   ring(s.x,s.y,6,70);play('launch',.25,1.4);break;
+  case 'turn':
+   ring(s.x-10,s.y,5,55);break;
+  case 'bump':
+   scatter(s.x,s.y-62,5,'dust',.4);play('pop',.4,.8);if(!reduced)shake=Math.max(shake,2);break;
+  case 'smash':
+   scatter((b.l+b.r)/2,b.y+20,14,'spark',1.1);play('hit',.7,.9);stop(.03);label(b.r,b.y-60,'SMASH!',SUN,27,.45);setHUD();break;
   case 'push':
    scatter(s.x+b.side*23,s.y-21,8,'dust',.65);
-   if(b.wait<=.34){label(s.x-b.side*48,s.y-121,'+2',SUN,30,.45);setHUD()}
+   learned.kick++;if(b.fast){label(s.x-b.side*48,s.y-111,'+1',SUN,26,.4);setHUD()}
    play('bounce',.58,1.17);break;
-  case 'vault':
-   if(s.quick===b.count){label(s.x+32,s.y-110,'PERFECT CLIMB!',SUN,31,.73);play('spice',.62,1.31)}
-   scatter(s.x,s.y-8,10,'star',.7);setHUD();break;
   case 'drum':
    b.z.strike=time;scatter(s.x,s.y,11,'spark',.86);
-   play('bounce',.76,b.strong?1.39:.9);setHUD();break;
+   play('bounce',.76,b.strong?1.39:.9);stop(.03);if(!reduced&&b.strong)shake=3;setHUD();break;
   case 'miss':
     scatter(s.x,s.y-34,8,'feather');play('pop',.5,.88);break;
   case 'spring':
@@ -117,7 +178,7 @@ function effect(type,b){
   }
   case 'return':
     scatter(s.x+41,s.y-23,10,'spark',.8);play('hit',.8,1.28);break;
-  case 'land':scatter(s.x,s.y,4,'dust',.22);break;
+  case 'land':ring(s.x,s.y,rigOf(s).vy>420?8:5,rigOf(s).vy>420?95:62);break;
   case 'guard':
     scatter(s.x,s.y,5,'spark',.42);play('pop',.44,1.5);label(b.x+47,b.y-130,'CLANG!',CREAM,24,.35);break;
   case 'dive':
@@ -140,15 +201,17 @@ function effect(type,b){
     label(s.x+47,s.y-142,'SAVED!',CREAM,34);setHUD();break;
   case 'hit':
     setHUD();
-    if(b.dead)tossed.push({t:time,x:b.x,y:b.y,kind:b.type,finish:b.finisher});
+    if(b.dead)tossed.push({t:time,x:b.x,y:b.y,kind:b.type,finish:b.finisher,from:b,gold:b.gold});
     scatter(b.x,b.y-37,7,'star',.76);scatter(b.x,b.y-33,9,'spark',.95);scatter(b.x,b.y-42,4,'feather');
-    if(!reduced)shake=b.type==='boss'?7:2.8;
-    const name={rise:'SPRING!',spin:'RICOCHET!',launch:'LID FLIP!',return:'RETURN!',dive:'SLAM!',stomp:b.perfect?'PERFECT!':'BOUNCE!'}[b.finisher];
+    if(!reduced)shake=b.type==='boss'?8:3.4;
+    stop(b.type==='boss'?b.hp?.09:.2:b.perfect?.055:.035);buzz(b.type==='boss'?30:10);
+    const name={rise:'SPRING!',spin:'RICOCHET!',launch:'LID FLIP!',return:'RETURN!',dive:'DIVE!',slam:'SLAM!',rush:'SMASH!',tackle:'SLIDE!',stomp:b.perfect?'PERFECT!':'BOUNCE!'}[b.finisher];
     if(b.type==='boss')label(b.x+124,b.y-152,b.hp?(3-b.hp)+' / 3':'K.O.!',SUN,41,.69);
     else if(name&&!b.gold)label(b.x-55,b.y-102,(s.combo>1?s.combo+'× ':'')+name,b.perfect?SUN:CREAM,27,.43);
     play('hit',.92,random(.93,1.07));break;
   case 'hurt':
-    if(!reduced)shake=7;
+    if(!reduced)shake=9;
+    stop(.07);buzz(40);
     if(!reduced)$('hearts').animate([{transform:'scale(1)'},{transform:'scale(1.19)',filter:'brightness(2.8)',offset:.24},{transform:'scale(1)'}],{duration:430});
     scatter(s.x,s.y-38,11,'feather');play('pop',.75,.65);setHUD();
     label(s.x+7,s.y-163,'−1 HEART',RED,34,.83);break;
@@ -157,6 +220,27 @@ function effect(type,b){
    for(let i=0;i<5;i++)scatter(s.x+65*i-75,s.y-90,13,'spark',1.68);
    break;
  }
+}
+// The chain only appears once there is something to protect.
+let lastChain=-1;
+function chainHUD(){
+ const el=$('chain'),n=s.boss?0:s.combo,on=n>1&&s.state==='run';
+ el.classList.toggle('off',!on);
+ if(on)el.lastElementChild.style.transform='scaleX('+clamp(s.chain/CHAIN,0,1).toFixed(3)+')';
+ if(n===lastChain)return;
+ if(on){
+   el.firstElementChild.textContent=n;el.classList.toggle('hot',flowTier(s)>=2);
+   if(n>lastChain&&!reduced)el.firstElementChild.animate([{transform:'scale(1.55) rotate(-7deg)'},{transform:'none'}],{duration:220,easing:'cubic-bezier(.2,1.6,.4,1)'});
+ }
+ lastChain=n;
+}
+// Open the scene from the bird's position. Input is live from the first frame.
+function iris(){
+ if(reduced)return;
+ const el=$('iris'),[x,y]=world7.project(s.x,-s.y+38);
+ el.style.setProperty('--ix',clamp(100*x/W,5,95)+'%');el.style.setProperty('--iy',clamp(100*y/H,10,90)+'%');
+ el.style.display='block';
+ el.animate([{width:'0',height:'0'},{width:'15vmin',height:'15vmin',offset:.3,easing:'cubic-bezier(.6,0,.75,.4)'},{width:'260vmax',height:'260vmax'}],{duration:620,easing:'ease-out'}).onfinish=()=>el.style.display='none';
 }
 let lastHeat='';
 function heatHUD(){
@@ -174,10 +258,10 @@ function heatHUD(){
  $('duration').style.width=(100*s.rush/s.duration)+'%';
 }
 function trainingPanel(won){
- $('result').textContent=won?'Climb clear!':'Wall practice';
- $('stats').innerHTML=won?s.quick+' of '+s.pushes+' kicks timed perfectly<br><small>Quick kicks earn two bonus coins in the full game.</small>':'Wait for your feet to touch the pad.<br>'+tap()+' anywhere once per kick.';
+ $('result').textContent=won?'Over the top!':'Wall practice';
+ $('stats').innerHTML=won?s.pushes+' kicks · '+s.quick+' of them quick<br><small>A kick right after contact becomes a somersault and pays a coin.</small>':'Any wall works. '+tap()+' while sliding to kick away from it.<br>Reach a ledge and the bird pulls itself up.';
  $('again').textContent=won?'Try again':'Resume';
- $('longWall').textContent=s.training===2?'Try four kicks':'Try two kicks';
+ $('longWall').textContent=s.training===2?'Try the tall one':'Try the short one';
  $('card').hidden=false;
 }
 function setPause(value){
@@ -189,7 +273,7 @@ function setPause(value){
  if(s.training){trainingPanel(false);return}
  if(s.spar){sparPanel(true);return}
  $('result').textContent='Paused';$('scoreNest').innerHTML=tray(s.stage,s.found);
- $('stats').innerHTML='<b>'+streets[s.stage]+'</b><br>'+(s.stage===4&&!s.boss?'Reach the palace, then fight the head chef.':stageTip[s.stage])+'<br><small>Hold to glide. '+tap()+' midair to flap once.<br>'+ (s.boss?'Stay low for cleavers. Jump when he rushes.':''+diveHint()+' to dive. Hold on drums to spring higher.')+'</small>';
+ $('stats').innerHTML='<b>'+streets[s.stage]+'</b><br>'+(s.stage===4&&!s.boss?'Reach the palace, then fight the head chef.':stageTip[s.stage])+'<br><small>The bird hops small things by itself. '+tap()+' as it does to spring off them.<br>'+ (s.boss?'Stay low for cleavers. Jump when he rushes.':''+diveHint()+' to dive. On the ground the same move is a slide tackle.')+'</small>';
  $('medals').hidden=true;
  $('again').textContent='Resume';$('card').hidden=false;
 }
@@ -222,7 +306,7 @@ function showEnd(){
  $('scoreNest').innerHTML=tray(s.stage,s.found)+'<span>'+eggCount(profile.nests[s.stage])+'/5 eggs</span>';
  $('medals').hidden=!won;
  if(!won){
-  const tip={loft:'Hop on the yellow mark, then '+tap().toLowerCase()+' again on the hat.',beam:'Short hop, then run under the stripes.',fall:'Hold on the yellow ledges for a longer jump.',wok:'Land on a hat to bounce. Jump higher to go over.',high:'Stay low until the cleaver flies past.',roll:'Wait for the durian, then hop over it.',lid:'Hold through a landing on a blue lid.',boss:'Jump as he charges. Land on his crown.',hot:'Jump over the hot wok.'};
+  const tip={loft:'Hop on the yellow mark, then '+tap().toLowerCase()+' again on the hat.',fall:'Slipped? '+tap()+' against the side of a building to kick back up.',wok:'Stay grounded and the bird vaults chefs. Or land on a hat.',rider:'Run under a flying wok, or land on the hat.',steam:'Hop the grate while it burns.',high:'Stay low until the cleaver flies past.',roll:'Wait for the durian, then hop over it.',lid:'Hold through a landing on a blue lid.',spike:'Never land on a durian helmet. Jump right over, or slide into him.',dog:'Dogs wake up and charge. Jump early, or land on their backs.',monkey:'Watch the bounce. Run under a monkey while it is up.',crow:'Birds hold their height. Stay low, or land on one for a boost.',croc:'Wait for the jaws to drop, or bounce off the snout.',lion:'The lion takes two hits. His back is a great springboard.',zap:'Stay on the ground while the wire is live.',boss:'Jump as he charges. Land on his crown.',hot:'Jump over the hot wok.'};
   $('stats').innerHTML+='<br><small>'+(tip[s.cause]||stageTip[s.stage])+'</small>';
  }
  if(won){
@@ -231,8 +315,13 @@ function showEnd(){
  }
  $('again').textContent=won?(final?'Run again':'Next stage'):s.checkpoint==='boss'?'Retry duel':s.checkpoint?'From checkpoint':'Retry stage';
 }
+// Practice keeps the street but none of its moving parts.
+function bare(s){
+ s.ribbons=[];s.zips=[];s.gusts=[];s.zaps=[];s.belts=[];s.decks=s.decks.filter(d=>!d.gad&&!d.floor);
+}
 function prepare(index=0,bank,wallCount=0){
- renderDX=renderDY=0;s=level(index,bank,profile.gear);s.credited=0;time=0;f=0;ageEnd=0;shake=0;
+ banner={k:-1,t:-9};
+ track.length=0;lip=0;tempo=1;hold=0;s=level(index,bank,profile.gear);s.credited=0;time=0;f=0;ageEnd=0;shake=0;
  particles=[];tossed=[];labels=[];setPause(false);
  const lesson=wallCount==='bounce',spar=wallCount==='boss'||lesson;
  $('game').classList.toggle('lesson',lesson);
@@ -246,13 +335,17 @@ function prepare(index=0,bank,wallCount=0){
    s.spar=s.lesson=true;s.x=target.mark-388;s.y=target.y;s.lastFloor=target.p;
    s.finish=target.x+496;s.shield=0;
    s.eggs=s.eggs.filter(q=>q.chef===target.n);s.flag=null;
+   bare(s);s.vents=[];s.blocks=s.blocks.filter(b=>b.kind==='sign');s.ceilings=s.ceilings.filter(b=>!b.low);
+   for(const e of s.chefs)if(e!==target)e.dead=true;
+   solids(s);
  }else if(spar){
    s.spar=true;arena(s,()=>{});s.eggs=[];s.shield=0;s.freeze=0;s.state='ready';
  }else if(wallCount){
-   const m=s.walls.find(m=>m.count===wallCount);
-   s.training=wallCount;s.state='run';s.x=m.right-178;s.y=m.y;
+   const m=s.walls.find(m=>!!m.tall===(wallCount===4));
+   s.training=wallCount;s.state='run';s.x=m.left-150;s.y=m.y;
    s.lastFloor=s.roofs[m.i];s.finish=m.bottom+75;s.shield=0;
-   s.chefs=[];s.eggs=[];s.rooms=[];s.ceilings=[];s.flag=null;s.pots=[];s.drums=[];
+   bare(s);s.chefs=[];s.eggs=[];s.rooms=[];s.ceilings=[];s.flag=null;s.pots=[];s.drums=[];s.vents=[];
+   s.blocks=s.blocks.filter(b=>b.kind==='column'&&b.p===m.face.p);solids(s);
    s.coinsList=s.coinsList.filter(c=>c.x>=s.x-20&&c.x<s.finish);
    s.peppers=s.peppers.filter(c=>c.x>=s.x&&c.x<s.finish);
    s.jumps=s.jumps.filter(j=>j.edge<s.finish);
@@ -280,6 +373,7 @@ $('home').onclick=$('backHome').onclick=backHome;
 $('longWall').onclick=()=>practice(s.training===2?4:2);
 function doAction(){
  initSound();
+ let retry=false;
  if(paused){setPause(false);return}
  if(s.state==='lost'||s.state==='clear'){
   if($('card').hidden)return;
@@ -287,19 +381,21 @@ function doAction(){
   if(s.spar){spar(true);return}
   if(s.training){practice(s.training);return}
   if(s.state==='lost'){
+    retry=true;
     const gate=s.checkpoint,atGate=s.saveAt;
     prepare(s.stage,s.bank);
     if(gate&&atGate){
       Object.assign(s,atGate);
       s.credited=s.coins-s.bank.coins;
       s.saveAt=atGate;
-      restoreGate(s,gate,effect);measure();prompt();setHUD();
+      restoreGate(s,gate,effect);measure();prompt();setHUD();iris();
       return;
     }
   }
-  else if(s.stage<streets.length-1)prepare(s.stage+1,bankRun(s));
-  else prepare();
+  else if(s.stage<streets.length-1){prepare(s.stage+1,bankRun(s));iris();return}
+  else{prepare();iris();return}
  }
+ if(retry)iris();
  const ready=s.state==='ready';
  press(s,effect);
  if(ready)prompt();
@@ -309,26 +405,21 @@ function doReset(){
 }
 // Quiet stretches let the coin arcs do the teaching. Give short contextual
 // hints for the first spring, new dangers, and the three-part duel.
+// Hints for contact moves show only until the player has done each a few times.
+const learned={kick:0,vault:0,spike:0};
 function help(){
  const label=$('live'),e=nearest(s),b=s.boss;
  let msg='',style='';
- const nearWall=!s.exitRamp&&s.walls.some(z=>z.right-s.x>31&&z.right-s.x<380);
  const drum=s.drums.find(d=>d.x>s.x&&d.x-s.x<405);
  if(s.wall){
-   msg=(s.held&&!s.wall.buffer?'Release and '+tap().toLowerCase():tap()+' anywhere')+' to kick  ·  '+(s.wall.index+1)+' / '+s.wall.m.count;style='gold perfect';
- }else if(s.wallLeap){
-   const l=s.wallLeap;
-   if(l.index===l.m.count-1)msg='';
-   else {
-     msg=tap()+' anywhere to kick  ·  '+(l.index+1)+' / '+l.m.count;
-     style='gold perfect';
-   }
+   if(learned.kick<4&&s.wall.wait>.25){msg=tap()+(s.wall.low?' to run up the wall':' to kick off the wall');style='gold go'}
+ }else if(s.vault){
+   if(learned.vault<4&&s.vault.e){msg=tap()+' now to spring off';style='gold go'}
  }
  else if(s.state==='run'&&!s.rewind&&!s.dive&&!b?.recoil){
    const shot=s.shots.find(v=>v.x>s.x-24);
    const gap=s.jumps.find(j=>j.edge-s.x>=-10&&j.edge-s.x<202);
    const hat=s.chefs.find(q=>q.gold&&!q.dead&&q.x>=s.x-54&&q.x-s.x<521);
-   const beam=s.ceilings.find(q=>q.l-s.x<405&&q.r>s.x);
    if(b){
      if(b.mode==='brace'){msg='Get ready for the rush'}
      else if(b.charging){
@@ -346,49 +437,89 @@ function help(){
      msg='Hop on the yellow mark'
    }else if(hat&&!s.ground&&hat.x-s.x>16&&hat.x-s.x<282&&s.x>hat.mark-70){
      msg=s.held?'Release for a short hop':tap()+' again on the hat'
-   }else if(beam&&beam.l-s.x<260){msg='Stay low';style='gold warn'}
-   else if(nearWall){msg=s.early?'Kick ready!':'Wait for the grip'}
-   else if(drum){msg='Hold for a high bounce'}
+   }else if(drum){msg='Hold for a high bounce'}
    else if(s.upper&&s.decks.some(q=>q.nest&&q.l>s.x&&q.l-s.x<276&&q.y<s.y)){
      msg='Jump to the next shelf';style='gold'
    }else if(!s.upper&&!incomingHit(s,e)){
      if(shot?.type==='high'&&s.ground){msg='Stay low';style='gold warn'}
      else if(shot?.type==='roll'&&shot.x>s.x){msg=s.ground?'Jump the durian':'Land on fruit to send it back'}
+     else if(s.gusts.some(q=>s.x>q.l-150&&s.x<q.r)&&!s.held){msg='Hold to ride the wind';style='gold'}
+     else if(e?.type==='spike'&&e.x-s.x>0&&e.x-s.x<330&&(e.n===learned.last||learned.spike<3)){if(e.n!==learned.last){learned.last=e.n;learned.spike++}msg=s.ground?'Jump right over the spikes':'Clear the spikes';style='gold warn'}
+     else if(s.zaps.some(q=>q.l-s.x<190&&q.r>s.x&&ventHeat(s,q)>0)){msg='Stay low';style='gold warn'}
+     else if(gap?.via==='cloth'&&s.ground){msg='Hold as you land to bounce higher';style='gold'}
+     else if(gap?.via==='zip'){msg='Jump for the line';style='gold'}
      else if(gap?.crossing&&s.ground){msg='Hold to glide across';style='gold'}
      else if(s.ground&&gap?.alt){msg='Hold for the high route'}
      else if(e?.type==='lid'&&e.x-s.x>45&&!onHighPath(s)){msg='Hold on a blue lid to launch it'}
-     else if(s.rush>.18){msg='Chilli Rush!  ×2 coins';style='gold hot'}
+     else if(s.rush>.18){msg='Chilli Rush!  Smash through chefs';style='gold hot'}
    }
  }
- if(label.textContent!==msg)label.textContent=msg;
+ if(label.textContent!==msg){
+   label.textContent=msg;
+   if(msg&&!reduced)label.animate([{scale:.9,opacity:.3},{scale:1,opacity:1}],{duration:130,easing:'ease-out'});
+ }
  if(label.hidden===!!msg)label.hidden=!msg;
  if(label.className!==style)label.className=style;
+}
+// Hold a steady frame rate by trading resolution for it. If a step down buys
+// nothing the display itself is slow (battery saver, a throttled tab), so
+// the sharper picture comes back and stays.
+let trial=0,settled=false;
+function tune(dt){
+ if(settled||dt>=.06)return;
+ frameMean=mix(frameMean,dt,.06);
+ if(++frames<60)return;
+ if(trial){
+   if(frameMean>trial*.9){sharp/=.8;settled=true;measure()}
+   trial=0;frames=0;return;
+ }
+ slowFrames=frameMean>.0215?slowFrames+1:0;
+ if(slowFrames<30)return;
+ if(sharp<.5){settled=true;return}
+ trial=frameMean;sharp*=.8;slowFrames=frames=0;measure();
+}
+// Advance everything by one slice of presentation time.
+function play1(dt){
+ frameDt=dt;time+=dt;
+ shake*=Math.exp(-dt*9);if(shake<.12)shake=0;
+ f+=dt;
+ while(f>=STEP){
+   if(f<2*STEP)remember();
+   if(s.state==='run')advance(s,STEP,effect);else outro(s,STEP);
+   f-=STEP;
+ }
+ // Claws scrape on the way down a wall.
+ if(s.wall&&!s.wall.low&&s.vy>30&&!reduced&&random(0,1)<dt*26)puff(s.wall.x+s.wall.side*22,s.y-14);
+ // Small corrections at a landing are absorbed over a few frames.
+ lip=clamp(lip+(s.nudge||0),-24,24)*Math.exp(-dt*20);s.nudge=0;
+ if(s.ground&&s.state==='run'&&!s.wall&&!s.duck){
+   const n=Math.floor(s.leg/PI);
+   if(n!==stride){stride=n;if(!reduced&&time>.3)puff(s.x-14,s.y-2)}
+ }
+}
+function present(){
+ particles=particles.filter(p=>time-p.t<p.l);labels=labels.filter(p=>time-p.t<p.life);tossed=tossed.filter(p=>time-p.t<1.32);
+ show(f/STEP);
+ try{chase(frameDt);help();draw()}finally{hide()}
 }
 function frame(now){
  let dt=clamp((now-last)/1000,0,.06);last=now;
  if(!document.hidden&&!paused&&$('card').hidden&&!overlay()){
-   time+=dt;shake=Math.max(0,shake-65*dt);
-   const scale=playSpeed(s);
-   f+=dt*scale;
-   while(f>=STEP){
-      const px=s.x,py=s.y;
-      advance(s,STEP,effect);f-=STEP;
-      renderDX=px-s.x;renderDY=py-s.y;
-      if(abs(renderDX)>30||abs(renderDY)>30)renderDX=renderDY=0;
-   }
-   renderDX*=1-f/STEP;renderDY*=1-f/STEP;
+   tune(dt);
+   const ko=s.state==='clear'&&s.boss&&ageEnd<.75;
+   tempo=mix(tempo,ko?.3:playSpeed(s),1-Math.exp(-dt*13));
+   const step=dt*(hold>0?.04:tempo);hold=Math.max(0,hold-dt);
+   play1(step);
    if(s.state==='lost'||s.state==='clear'){
     if(s.state==='lost')s.hurtAge+=dt;
     ageEnd+=dt;
-    if(ageEnd>(s.state==='lost'?.42:.48))showEnd();
+    if(ageEnd>(s.state==='lost'?.8:s.boss?1.9:s.training||s.lesson?.6:1.35))showEnd();
    }
    if(s.state==='run'||s.state==='clear'){
-    const pct=s.training?s.pushes/s.training*100:Math.min(100,Math.max(s.x,farX)/s.finish*100);
-    $('progress').style.width=pct+'%';heatHUD();
+    const pct=s.training?100*clamp(1-(s.finish-s.x)/900,0,1):Math.min(100,Math.max(s.x,farX)/s.finish*100);
+    $('progress').style.width=pct+'%';heatHUD();chainHUD();
    }
-   chase(dt);
-   particles=particles.filter(p=>time-p.t<p.l);labels=labels.filter(p=>time-p.t<p.life);tossed=tossed.filter(p=>time-p.t<1.32);
-   help();draw();
+   present();
  }
  requestAnimationFrame(frame);
 }

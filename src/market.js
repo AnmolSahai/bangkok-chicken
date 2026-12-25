@@ -29,7 +29,7 @@ function deposit(){
  }
 }
 function markStage(){
- const marks=1|(s.perfects>=3?2:0)|(s.hearts===3?4:0);
+ const marks=1|(s.perfects>=3?2:0)|(s.wounds?0:4);
  profile.marks[s.stage]=(profile.marks[s.stage]||0)|marks;
  profile.unlocked=Math.max(profile.unlocked,Math.min(s.stage+1,streets.length-1));
  save();return marks;
