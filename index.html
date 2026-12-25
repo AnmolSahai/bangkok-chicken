@@ -552,6 +552,13 @@ h1:after{left:auto;right:-.49em;transform:scaleX(-1) rotate(10deg);top:10%}
 .paper{animation:arrive .28s cubic-bezier(.2,1.35,.45,1)}
 @keyframes arrive{from{transform:translateY(26px) scale(.9);opacity:0}}
 
+/* The list of moves */
+#how{pointer-events:auto;display:block;width:auto;height:auto;white-space:nowrap;margin:10px auto 0;min-height:44px;padding:4px 18px;font:700 16px Nunito,sans-serif;color:var(--ink);background:#fffbde;border:3px solid var(--ink);border-radius:14px;cursor:pointer}
+.move{display:grid;grid-template-columns:112px 1fr;gap:12px;align-items:center;text-align:left;padding:7px 0;font-size:15px;line-height:1.25}
+.move>b{background:#ffde40;color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:6px;text-align:center;font:400 18px/1.05 Bangers,sans-serif;letter-spacing:.04em}
+.move strong{display:block;font-size:17px}
+@media(max-height:550px){#moves{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}#guide .paper{width:min(97%,740px)}.move{grid-template-columns:86px 1fr;font-size:13px;padding:4px 0}.move>b{font-size:15px}.move strong{font-size:14px}#how,#hint{display:inline-block;vertical-align:middle}#how{margin:5px 0 0 8px;font-size:14px;padding:2px 12px}}
+
 </style>
 </head>
 <body>
@@ -585,11 +592,12 @@ h1:after{left:auto;right:-.49em;transform:scaleX(-1) rotate(10deg);top:10%}
 <div id="bottom">
  <button id="action"><svg viewBox="0 0 24 24"><path d="M5 2L22 12L5 22Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round" stroke-width="3"/></svg><span id="cta">Jump in</span></button>
  <div id="hint">Tap to jump. Hold for height.</div>
+ <button class="openGuide" id="how">How to play</button>
 </div>
 <div id="live" hidden></div><div id="iris" aria-hidden="true"></div><button id="home" hidden>‹ Full game</button>
 <div id="card" hidden>
  <div class="paper"><h2 id="result"></h2><p id="stats"></p><div id="scoreNest"></div><div id="medals"></div><button id="again">Try again</button>
- <div id="practiceExtras" hidden><button id="longWall">Four kicks</button><button id="backHome">Play full game</button></div><div id="extras"><button class="openMap"><svg><use href="#flag"/></svg>Stages</button><button class="openStore"><svg><use href="#up"/></svg>Upgrades</button></div></div>
+ <div id="practiceExtras" hidden><button id="longWall">Four kicks</button><button id="backHome">Play full game</button></div><div id="extras"><button class="openGuide">Moves</button><button class="openMap"><svg><use href="#flag"/></svg>Stages</button><button class="openStore"><svg><use href="#up"/></svg>Upgrades</button></div></div>
 </div>
 <section class="panel" id="market" role="dialog" aria-label="Upgrades" aria-modal="true" hidden>
  <div class="paper">
@@ -605,6 +613,13 @@ h1:after{left:auto;right:-.49em;transform:scaleX(-1) rotate(10deg);top:10%}
   <h2>Pick a stage</h2>
   <div id="total"></div><div id="levels"></div><div id="drills"><button id="bouncePractice">Gold hat</button><button id="practice">Wall kicks</button><button id="bossPractice">Boss duel</button></div>
   <div class="legend">Collect all five eggs in a stage for 50 bonus coins.</div>
+ </div>
+</section>
+<section class="panel" id="guide" role="dialog" aria-label="How to play" aria-modal="true" hidden>
+ <div class="paper">
+  <button class="close" aria-label="Close how to play">×</button>
+  <h2>How to play</h2>
+  <div id="moves"></div>
  </div>
 </section>
 </main>
@@ -4331,28 +4346,28 @@ const mix=(a,b,x)=>a+(b-a)*x;
 const STEP=1/150;
 // Leg phase per unit travelled. A planted foot moves exactly with the roof.
 const STRIDE=.052;
-const streets=['Market roofs','Canal dash','Bamboo rise','Night express','Chef showdown'];
+const streets=['Market roofs','Canal dash','Jungle climb','Night express','Chef showdown'];
 const speeds=[292,304,289,331,316];
 const styles=['market','boat','bamboo','train','arena'];
-const stageTip=[
- 'Short hop on a gold hat. Tap again at contact to spring up.',
- 'Hop over fruit. Land on a durian to send it back.',
- 'Land on a blue lid. Hold through impact to send it spinning.',
- 'Run under cleavers. Jump the durians.',
- 'Dodge the volleys. Stomp the crown as the boss rushes past.'
-];
 // Authored platform lengths, elevations and encounters. Offsets are relative to the landing edge.
 function arena(s,emit){
  const p={l:-1352,r:1690,y:0,home:0,style:'arena',kind:0,i:0};
  const boss={x:354,y:0,n:0,type:'boss',p,dead:false,hp:3,mode:'wait',timer:0,belt:0,launched:0,recoil:0,cue:null,charging:false,clock:0};
  Object.assign(s,{x:0,y:0,vy:0,leg:0,ground:true,upper:false,speed:0,
-  boss,rooms:[],ceilings:[],prime:0,late:0,canFloat:false,glide:0,spent:false,flap:0,queue:0,early:0,landed:0,rebound:0,hurtAge:99,blocked:false,wall:null,vault:null,mantle:null,kick:null,dir:1,turn:0,duck:0,blocks:[],vents:[],faces:[],ribbons:[],zips:[],gusts:[],zaps:[],belts:[],zip:null,unzip:0,dash:0,perch:-1,exitRamp:null,slide:0,roofs:[p],chefs:[boss],lastFloor:p,peppers:[],jumps:[],pots:[],coinsList:[],shots:[],decks:[],
+  boss,rooms:[],ceilings:[],prime:0,late:0,canFloat:false,glide:0,spent:false,flap:0,queue:0,early:0,landed:0,rebound:0,hurtAge:99,blocked:false,wall:null,vault:null,mantle:null,kick:null,dir:1,turn:0,duck:0,blocks:[],vents:[],faces:[],floors:[],splits:[],ribbons:[],zips:[],gusts:[],zaps:[],belts:[],zip:null,unzip:0,dash:0,perch:-1,exitRamp:null,slide:0,roofs:[p],chefs:[boss],lastFloor:p,peppers:[],jumps:[],pots:[],coinsList:[],shots:[],decks:[],
   walls:[],drums:[],missiles:[],lift:0,coyote:0,slam:0,pend:0,fresh:false,dive:false,rush:0,boost:0,freeze:.51,inv:0,heat:0,checkpoint:'boss'});
  emit('arena');
 }
-const GAPS=['cloth','stones','zip','rope','dragon','gust','planks','lift','lanterns','croc'];
+const GAPS=['levels','cloth','stones','zip','rope','dragon','gust','planks','lift','lanterns','croc'];
+// Split levels. Downstairs is DROP below the street, the walkway RISE above it.
+// Rise sits between a tap and a hold, so the button alone picks the floor:
+// hold for the top, tap to stay on the street, do nothing and drop downstairs.
+const DROP=250,RISE=178,SLAB=26,WELL=150;
 function course(s){
  let edge=105,base=0;
+ // Height gained or lost on split levels so far. The scripts below give every
+ // roof as if the whole stage were on one level.
+ let sea=0;
  const style=styles[s.stage];
  function coin(x,y){s.coinsList.push({x,y,id:s.coinsList.length})}
  function spice(x,y){s.peppers.push({x,y})}
@@ -4377,6 +4392,7 @@ function course(s){
    s.chefs.push(e);return e;
  }
  function span(gap,y,len,cast=[],items=[],deck=null,kind=''){
+   if(kind!=='loft')y+=sea;
    // On these crossings the flat middle of the trail asks for a sustained glide.
    const crossing=kind==='glide',via=GAPS.includes(kind)?kind:'';
    const l=edge+gap,p=floor(l,l+len,y),rise=base-y;
@@ -4509,7 +4525,6 @@ function course(s){
    const l=ps[0].l,r=ps.at(-1).r;
    s.rooms.push({l,r,y:ps[0].y,i:s.rooms.length})
  }
- function bridge(gap,y,len,kind='glide'){return span(gap,y,len,[],[],null,kind)}
  function step(gap,y,len,kind=''){return span(gap,y,len,[],[],null,kind)}
  // A new district begins halfway over the next gap.
  function act(){s.acts.push({l:s.acts.length?edge+60:-1e9,i:s.acts.length})}
@@ -4522,7 +4537,7 @@ function course(s){
    let n=0;
    if(hops){n=Math.max(1,Math.round((gap/v-hops[0]-hops[2])/hops[1])+1);gap=Math.round(v*(hops[0]+hops[1]*(n-1)+hops[2]))}
    const at=k=>l+v*(hops[0]+hops[1]*k);
-   const l=edge,b=base,r=l+gap,ry=y,prev=s.roofs.at(-1);
+   const l=edge,b=base,r=l+gap,ry=y+sea,prev=s.roofs.at(-1);
    prev.fixed=true;
    const nest=(x,yy,tip)=>s.eggs.push({x,y:yy,i:s.eggs.length,tip});
    const deck=(x,w,yy,gad,more)=>{const d={l:x-w/2,r:x+w/2,y:yy,deck:true,floor:true,gad,live:!!more?.live,...more};s.decks.push(d);return d};
@@ -4584,47 +4599,93 @@ function course(s){
    }
    return next;
  }
+ // Floors stacked over one another. `cellar` goes down and comes back up,
+ // `down` carries on from the lower floor, `up` from the walkway.
+ function split(kind,gap,len,{theme='kitchen',egg:nest='',top=true,hole=kind==='cellar'&&gap>1420}={}){
+   const l=edge,b=base,r=l+gap,prev=s.roofs.at(-1),v=s.speed,flat=kind==='up';
+   prev.fixed=true;sea+=kind==='down'?DROP:flat?-RISE:0;
+   const low=b+DROP,high=b-RISE,next=span(gap,(kind==='down'?low:flat?high:b)-sea,len,[],[],null,'levels');
+   next.fixed=true;
+   const q={l,r,y:b,low:flat?null:low,high:top||flat?high:null,kind,theme,act:prev.act,i:prev.i,holes:[]};s.splits.push(q);
+   const lay=(a,z,y,role,free,more)=>{const f={l:a,r:z,y,home:y,i:prev.i,act:prev.act,deck:true,floor:true,fixed:true,role,free,theme,...more};s.floors.push(f);return f};
+   const slab=(a,z,free)=>s.ceilings.push(lay(a,z,b,'street',free,{b:b+SLAB,ceiling:true,p:prev,cap:q.high===null?0:150}));
+   const stairs=(end,from,n,rise,p)=>{for(let j=0;j<n;j++)s.blocks.push({l:end-64*(n-j),r:end-64*(n-j-1),y:from-rise*(j+1),b:from,p,kind:'step',stair:true,n:s.blocks.length})};
+   const eggAt=(x,y)=>s.eggs.push({x,y,i:s.eggs.length,tip:'levels'});
+   // The street. Its first few paces are missing unless the way is up.
+   const a=flat?l:l+WELL,z=kind==='cellar'?r-94:kind==='down'?r-150:r;
+   if(hole){
+     const h=Math.round(mix(a,z,.52));q.holes.push([h,h+200]);
+     slab(a,h,[a+.42*v,h-.3*v]);slab(h+200,z,[h+200+.42*v,z-.3*v]);
+     // A cloth under the hole throws a bird that holds back up to the street.
+     s.decks.push({l:h-25,r:h+105,y:low-44,deck:true,floor:true,live:true,gad:'cloth',stall:44});
+     for(let j=0;j<4;j++)coin(h+70+j*14,low-120-j*62);
+   }else slab(a,z,[a+(flat?.3:.42)*v,z-(flat?192+.35*v:.3*v)]);
+   if(flat)stairs(r,b,3,RISE/4,s.floors.at(-1));
+   // Downstairs. The stairs back up are climbed without a tap.
+   if(!flat){
+     const out=kind==='cellar'?256:0,d=lay(l+2,r,low,'low',[l+1.02*v,r-out-(out?.4:.1)*v],{clear:DROP-SLAB});
+     if(hole)d.free=[[l+1.02*v,q.holes[0][0]-.35*v],[q.holes[0][0]+.75*v,r-out-.4*v]];
+     s.decks.push(d);if(out)stairs(r,low,4,DROP/5,d);
+     for(const t of [.2,.31,.42,.53])coin(l+t*v,b+PULL/2*t*t-34);
+     if(nest==='low')eggAt(r-out-.62*v,low-142);
+   }
+   if(q.high!==null){
+     // The walkway, broken once when there is room. The street is below.
+     const u=l+(flat?190:210),w=flat?r:r-120,cut=w-u>1000?Math.round(mix(u,w,.56)):0;
+     const up=cut?[[u,cut],[cut+150,w]]:[[u,w]];
+     up.forEach(([c,e],k)=>{const d=lay(c,e,high,'high',[c+(k?.42:.8)*v,e-(flat&&e===w?.1:.35)*v],{clear:1e3});s.decks.push(d)});
+     for(const [dx,h] of [[0,96],[62,170],[128,224],[198,250],[270,248]])coin(l-40+dx,b-h);
+     if(cut)for(let j=-1;j<=1;j++)coin(cut+75+j*48,high-150+abs(j)*20);
+     for(const [c,e] of up)for(let x=c+230;x<e-60;x+=152)coin(x,high-44);
+     if(nest==='high')eggAt(w-.55*v,high-138);
+   }
+   return next;
+ }
  let p;
  act();
  floor(-670,edge,0);
  if(s.stage===0){
    // Morning market: one gold hat, then the noodle shop.
    p=step(108,0,1088);balcony(p,19);
-   span(132,0,1120);
+   split('up',1080,420,{theme:'market'});
    room(()=>{
      p=step(144,0,1590);beam(p,288,228,210);loft(634);
      span(129,-190,500,[],[330]);
      step(147,-32,346);
    });
-   // Chinatown: down the street from awning to awning.
+   // Khao San Road: down the street from awning to awning.
    act();
-   cross('cloth',560,0,1180);
-   span(139,0,703,[[90,'wok'],[310,'wok']],[],null,'wall');
-   cross('cloth',830,-24,1240,true);
-   span(133,-12,1010);savePoint();
+   cross('cloth',560,40,560);
+   split('cellar',1540,420,{theme:'kitchen',egg:'low'});
+   span(139,-24,703,[[90,'wok'],[310,'wok']],[],null,'wall');
+   cross('cloth',830,-70,640);
+   split('down',1180,860,{theme:'kitchen'});savePoint();
    // Golden Mount: up the temple steps and off on the kite lines.
    act();
    step(138,-104,470);
-   cross('zip',760,-60,1130);
-   step(136,-150,900);
-   cross('zip',980,-20,560,true);
-   span(142,21,795,[[193,'lid'],[409,'wok']],[],null,'drum');
-   // Night bazaar: helmets, hot woks and the last kitchen.
+   cross('zip',760,-60,560);
+   split('cellar',1200,520,{theme:'cave'});
+   step(136,-150,700);
+   cross('zip',980,-20,560);
+   span(142,41,795,[[193,'lid'],[409,'wok']],[],null,'drum');
+   // Night market: helmets, hot woks and the last kitchen.
    act();
-   span(150,0,1240);
+   split('up',1120,480,{theme:'market'});
    room(()=>{
      step(122,12,1240);
      p=step(124,-36,1190);beam(p,196,211,195);
      loft(695,317,149);
    });
    span(165,-177,540,[],[350]);
-   step(156,-38,900);
-   cross('cloth',560,-21,900);
-   span(144,53,1184,[[605,'roll'],[851,'wok']]);
+   split('down',1320,480,{theme:'kitchen',egg:'high'});
+   cross('cloth',560,-120,760);
+   span(144,-40,1184,[[605,'roll'],[851,'wok']]);
  }else if(s.stage===1){
    // Floating market: boats, and barrels where a boat is missing.
    p=step(111,0,1195);balcony(p,19,2);
-   cross('stones',560,8,1100);
+   cross('stones',560,8,560);
+   split('up',1040,430,{theme:'pier'}).skin='stilts';
+   split('down',1180,760,{theme:'pier'});sea=0;
    span(136,19,1169,[[616,'roll']]);
    room(()=>{
      p=step(130,3,1370);beam(p,310,246,182);loft(660);
@@ -4632,106 +4693,127 @@ function course(s){
    });
    // Stilt village: something is waiting under the walkways.
    act();
-   cross('croc',190,0,980);
-   cross('croc',205,-14,1130);
+   cross('croc',190,0,740);
+   cross('croc',205,-34,560);
+   split('up',1000,360,{theme:'pier'});
+   split('cellar',1500,380,{theme:'pier',egg:'low'});
    step(167,11,302,'drum');
-   cross('stones',820,6,960,true);
+   split('down',1040,520,{theme:'pier'});sea=0;
    cross('croc',200,0,900);savePoint();
-   // Storm docks: cranes, cargo and rain.
+   // Khlong Toei docks: cranes, cargo and rain.
    act();
-   cross('lift',610,-30,1240);
+   cross('lift',610,-30,560);
+   split('up',1060,420,{theme:'hold'});
    span(142,2,900,[],[],null,'wall');
-   cross('lift',860,13,1160,true);
+   cross('lift',860,13,520);
+   split('down',1160,520,{theme:'hold',egg:'high'});sea=0;
    room(()=>{
      step(163,18,1420);
    });
-   // River mouth: open water and a following wind.
+   // Chao Phraya: open water and a following wind.
    act();
-   cross('gust',700,-20,1150);
+   cross('gust',700,-20,1000);
    p=step(128,24,1294);loft(575,337,161);
    step(145,-153,278);
-   cross('gust',820,-30,980);
-   step(177,-7,253,'drum');
+   split('up',1000,340,{theme:'pier'}).skin='stilts';
+   split('down',1200,520,{theme:'pier'});sea=0;
    span(143,2,1226,[[633,'roll'],[882,'wok']]);
  }else if(s.stage===2){
-   // Bamboo grove: rope bridges with company on them.
+   // Khao Yai jungle: rope bridges with company on them.
    p=step(104,0,810);balcony(p,24);
-   cross('rope',620,-60,1080);
+   cross('rope',620,-60,520);
+   split('cellar',1260,420,{theme:'cave'});
    step(135,-200,517,'wall');
-   cross('rope',760,-392,980,true);
-   // Hidden falls: ride the spray.
+   cross('rope',760,-392,700);
+   // Erawan Falls: ride the spray.
    act();
-   cross('gust',680,-500,1060);
+   cross('gust',680,-500,560);
+   split('down',1200,420,{theme:'cave',egg:'low'});
    p=step(111,-560,1177);loft(534,328);
    cross('gust',840,-1010,620);savePoint();
-   // Cliff monastery: old boards over a long way down.
+   split('up',1040,420,{theme:'jungle'});
+   // Tiger Cave Temple: old boards over a long way down.
    act();
    room(()=>{
      step(127,-1090,1250);
    });
-   cross('planks',660,-1200,1130);
+   cross('planks',660,-1200,560);
+   split('cellar',1560,420,{theme:'cave'});
    span(137,-1286,850,[[169,'lid'],[387,'lid']],[],null,'tower');
-   cross('planks',860,-1180,1180,true);
-   // Above the clouds: nothing underneath but light.
+   cross('planks',860,-1180,640);
+   split('down',1220,420,{theme:'cave',egg:'high'});
+   // Doi Inthanon: nothing underneath but light.
    act();
    cross('lanterns',700,-1200,900);
    room(()=>{
      p=step(126,-1290,1445);beam(p,320,167,172);
      loft(610,319,139);
    });
-   cross('zip',900,-1420,1080);
+   cross('zip',900,-1420,520);
+   split('up',1040,380,{theme:'jungle'});
    step(118,-1380,347,'tower');
-   cross('lanterns',900,-1240,620);
+   split('down',1160,380,{theme:'jungle'});
    cross('rope',640,-1330,1120);
  }else if(s.stage===3){
-   // Grand station: signals, steam and the first speed strips.
+   // Hua Lamphong: signals, steam and the first speed strips.
    span(114,0,1172,[[654,'high']]);
    p=step(164,-34,1633);balcony(p,541,1);
+   split('cellar',1280,420,{theme:'metro'});
    room(()=>{
      p=step(137,-17,1625);beam(p,341,246,177);loft(624,335,157);
      step(178,-148,354);step(131,-16,459);
    });
-   span(130,-20,1180);
-   // Neon mile: keep your head down.
+   split('up',1100,460,{theme:'metro'});
+   // Sukhumvit: keep your head down.
    act();
-   cross('lanterns',560,-20,1120);
+   cross('lanterns',560,-20,620);
+   split('down',1240,420,{theme:'metro',egg:'low'});
    span(140,0,746,[],[383],null,'drum');
-   cross('zip',820,-28,1240,true);savePoint();
-   // The tunnel: freight, bats and no sky.
+   cross('zip',820,-28,1000);savePoint();
+   // The MRT tunnel: freight, bats and no sky.
    act();
-   span(130,31,1220);
+   span(130,51,1220);
+   split('down',1180,420,{theme:'metro'});
    span(130,31,1051,[[128,'lid'],[391,'wok'],[642,'wok']],[],null,'wall');
-   cross('planks',560,10,1080);
+   cross('planks',560,10,560);
    room(()=>{
      p=step(151,34,1938);beam(p,335,231,172);balcony(p,1059,1);
      p=step(129,-3,1078);beam(p,470,244,191);
    });
-   // Harbour bridge: the wind off the water.
+   // Rama VIII Bridge: the wind off the water.
    act();
-   cross('gust',760,-40,1180);
-   span(121,8,1589,[[617,'roll']]);loft(751,324,179);
+   cross('gust',760,-40,620);
+   split('up',1160,460,{theme:'metro'});
+   span(121,38,1589,[[617,'roll']]);loft(751,324,179);
    step(176,-155,411);
-   cross('zip',980,-30,1080);
+   cross('zip',980,-30,560);
+   split('down',1240,460,{theme:'metro'});
    span(163,0,1407,[[652,'high'],[924,'wok']]);
  }else{
-   // Palace gates.
+   // Grand Palace.
    p=step(110,0,968);balcony(p,24,2);
+   split('cellar',1240,440,{theme:'vault'});
    span(155,-37,1116,[[664,'roll']]);
    room(()=>{
      p=step(124,12,1430);beam(p,302,231);loft(656,337,137);
      step(150,-185,390);span(143,-28,933,[[155,'lid'],[390,'wok']]);
    });
-   // Water garden: pads and lanterns over the ponds.
+   // Lotus garden: pads and lanterns over the ponds.
    act();
-   cross('stones',580,-40,980);
+   split('up',1080,420,{theme:'vault'});
+   cross('stones',580,-40,560);
+   split('cellar',1560,360,{theme:'vault',egg:'low'});
    step(127,-101,399,'wall');
-   cross('lanterns',720,-18,940);
-   cross('stones',860,-54,700,true);savePoint();
-   // Dragon parade: over the crowd on his back.
+   cross('lanterns',720,-18,560);
+   split('down',1200,420,{theme:'vault'});
+   cross('stones',860,-54,700);savePoint();
+   // Naga parade: over the crowd on its back.
    act();
-   cross('dragon',860,-40,1180);
+   cross('dragon',860,-40,620);
+   split('up',1100,420,{theme:'vault'});
    span(136,-9,846,[],[371],null,'drum');
-   cross('cloth',560,-20,1040);
+   cross('cloth',560,-20,520);
+   split('down',1220,380,{theme:'vault'});
    cross('dragon',1040,-10,720);
    // Golden hall: everything at once.
    act();
@@ -4739,12 +4821,12 @@ function course(s){
      span(162,21,1104,[[605,'roll']]);
      p=step(143,10,1668);beam(p,386,298,174);loft(745,325,173);
    });
+   split('cellar',1600,420,{theme:'vault'});
    step(164,-146,456);step(123,7,512,'tower');
-   cross('planks',560,19,1160);
    span(135,0,1261,[[660,'high']]);
    s.eggs.push({x:0,y:-254,i:4,tip:'duel',duel:true});
  }
- const end=span(139,base,1150);
+ const end=span(139,base-sea,1150);
  for(let k=0;k<s.acts.length;k++)s.acts[k].r=s.acts[k+1]?.l??1e9;
  s.finish=end.l+252;
  // Coin trails mark a safe arc. A hat in reach at the end of the jump
@@ -4787,9 +4869,9 @@ function level(stage,bank={points:0,coins:0,kos:0,max:0},gear={}){
    rooms:[],ceilings:[],prime:0,late:0,springX:0,springY:0,launches:0,
    glide:0,flap:0,canFloat:false,spent:false,airTime:0,
    hearts:3,inv:0,coyote:0,freeze:0,dive:false,held:false,lift:0,
-   combo:0,chain:0,wounds:0,closes:0,slam:0,pend:0,fresh:false,nudge:0,boost:0,roofs:[],decks:[],chefs:[],coinsList:[],pots:[],jumps:[],peppers:[],blocks:[],vents:[],faces:[],
+   free:false,tuck:false,cut:0,follow:0,strike:null,hopY:null,twirl:0,combo:0,chain:0,wounds:0,closes:0,slam:0,pend:0,fresh:false,nudge:0,boost:0,roofs:[],decks:[],chefs:[],coinsList:[],pots:[],jumps:[],peppers:[],blocks:[],vents:[],faces:[],
    dir:1,turn:0,duck:0,tackle:0,vault:null,mantle:null,kick:null,acts:[],
-   ribbons:[],zips:[],gusts:[],zaps:[],belts:[],zip:null,unzip:0,dash:0,perch:-1,
+   floors:[],splits:[],ribbons:[],zips:[],gusts:[],zaps:[],belts:[],zip:null,unzip:0,dash:0,perch:-1,
    heat:0,rush:0,perfects:0,spices:0,rushes:0,upper:false,shield:gear.egg||0,
    range:51+[0,48,92,138][gear.magnet||0],duration:2.9+(gear.fire||0),
    hurtAge:99,blocked:false,walls:[],drums:[],wall:null,pushes:0,quick:0,lastDrum:-1,queue:0,landed:0,exitRamp:null,slide:0,early:0,eggs:[],found:0,missiles:[],flag:null,checkpoint:null,deflect:0,shots:[],rebound:0,boss:null,lastFloor:null,fallFrom:0,rewind:0,
@@ -4806,7 +4888,7 @@ function restoreGate(s,where,emit){
 }
 function bankRun(s){return {points:s.points,coins:s.coins,kos:s.kos,max:s.max}}
 function nearest(s){
- return s.chefs.find(e=>!e.dead&&e.x>s.x+14&&e.x-s.x<480&&s.y<=e.y+65&&!e.fly);
+ return s.chefs.find(e=>!e.dead&&e.x>s.x+14&&e.x-s.x<480&&s.y<=e.y+65&&e.y-s.y<230&&!e.fly);
 }
 function incomingHit(s,e){
  return e&&s.missiles.some(m=>e.x>m.x&&m.end>e.x&&abs(m.y-e.y)<90);
@@ -4826,8 +4908,14 @@ const flowTier=s=>s.boss?0:Math.min(3,Math.floor(s.combo/3));
 // shape while a long chain runs faster and a gold hat gets a beat to read.
 function playSpeed(s){
  if(s.state!=='run')return 1;
- if(!s.prime&&!s.held&&(s.late>0||bounceTarget(s)))return .8;
- return 1+.03*flowTier(s);
+ if(!s.prime&&!s.held&&(s.late>0||bounceTarget(s)))return .86*pulse(s);
+ return pulse(s)*(1+.04*flowTier(s));
+}
+// The whole game runs quicker as a stage goes on, and each stage starts
+// quicker than the last. Distances and jumps stay exactly the same.
+function pulse(s){
+ if(s.boss||s.spar||s.training)return 1;
+ return 1.14+.015*s.stage+.12*clamp(s.x/s.finish,0,1);
 }
 const hatHeight=e=>FOES[e.type]?.h||hatHeight0(e);
 const hatWidth=e=>FOES[e.type]?.w||hatWidth0(e);
@@ -4843,7 +4931,7 @@ function phase(s,e){
 // Rise, coast near the apex, then fan out the wings. A release always
 // resumes gravity from the current velocity. Hold length decides range.
 function liftOff(s,vy,boost=0){
- s.vy=vy;s.lift=boost;s.airTime=0;s.canFloat=true;
+ s.vy=vy;s.lift=boost;s.airTime=0;s.canFloat=true;s.free=s.tuck=false;s.cut=s.follow=0;s.strike=s.hopY=null;
  s.ground=s.upper=s.spent=s.dive=false;
  s.glide=s.flap=s.landed=s.coyote=s.queue=0;
 }
@@ -4854,6 +4942,12 @@ function jump(s,emit){
  const under=s.duck>0&&s.tackle<=0;
  liftOff(s,slam?(upper?-540:-656):upper?-478:under?-640:-610,upper?.16:.347);
  s.slam=s.pend=s.duck=s.tackle=0;
+ // A plain jump answers to how long the button is down.
+ if(!slam&&!upper&&!under){
+   // From a yellow mark even the lightest tap carries to the gold hat.
+   s.free=!s.chefs.some(e=>e.gold&&!e.dead&&e.x-s.x>60&&e.x-s.x<330&&abs(e.y-s.y)<30);
+   s.hopY=s.y;if(!s.held)trim(s);
+ }
  if(under){s.points+=100;link(s,emit);emit('slidejump')}
  if(slam){s.points+=100;s.rebound=.42}
  emit(slam?'slamjump':'jump');
@@ -4869,15 +4963,27 @@ function shockwave(s,emit){
      q.broken=true;s.points+=250;link(s,emit);emit('break',q);
    }
 }
-function release(s){s.held=false;s.lift=0}
+// One rule everywhere: a light tap is low, a longer hold is high. Letting go
+// early in a jump trims the rest of the climb.
+const EASE=.125;
+function trim(s){
+ if(s.free&&!s.ground&&s.vy<0&&s.airTime<EASE)s.cut=1500*(1-Math.max(.05,s.airTime)/EASE);
+ s.free=false;
+}
+function release(s){s.held=false;s.lift=0;trim(s)}
 function dive(s,emit){
  if(s.state!=='run'||s.dive||s.freeze||s.rewind||s.mantle||s.hurtAge<.18)return;
  // On the ground the same gesture is a slide that takes out cooks and crates.
  if(s.ground&&!s.wall){if(!s.boss&&s.tackle<=0){s.duck=s.tackle=.42;emit('tackle')}return}
  if(s.wall){if(s.wall.low)return;s.wall=null}
+ // On a touch screen the finger lands before it swipes, so the hop it caused
+ // is taken back and turned into the slide that was asked for.
+ if(!s.boss&&!s.vault&&s.hopY!==null&&s.airTime<.2&&s.hopY-s.y<100&&[s.roofs,s.decks].some(l=>l.some(p=>abs(p.y-s.hopY)<4&&s.x>p.l&&s.x<p.r-60))){
+   s.tuck=true;s.vy=Math.max(s.vy,620);
+ }
  if(s.vault)s.vault=null;
  if(s.zip){s.zip=null;s.unzip=.4}
- s.dive=true;s.canFloat=false;s.spent=true;s.flap=s.lift=s.queue=0;
+ s.strike=null;s.dive=true;s.canFloat=false;s.spent=true;s.flap=s.lift=s.queue=0;
  emit('dive');
 }
 function flutter(s,emit){
@@ -4908,7 +5014,7 @@ function fly(s,dt){
    else s.vy+=dt*1020;
  }else{
    const lifting=s.held&&s.lift>0&&s.airTime>.08&&s.vy<0;
-   const gravity=lifting?345:wings?(s.vy<0?538:363):1370-580*s.glide;
+   const gravity=s.cut&&s.vy<0?1370+s.cut:lifting?345:wings?(s.vy<0?538:363):1370-580*s.glide;
    const limit=wings?228:534;
    s.vy=s.vy>limit?s.vy+(limit-s.vy)*(1-Math.exp(-dt*9)):Math.min(limit,s.vy+gravity*dt);
  }
@@ -4920,6 +5026,26 @@ function bounceTarget(s){
  if(s.ground||s.dive||s.wall||s.vault||s.mantle||s.dir<0||s.vy<-48)return;
  return s.chefs.find(e=>e.gold&&!e.dead&&e.x-s.x>=-48&&e.x-s.x<s.speed*.24+48&&
     s.y<=e.y-69&&s.y>=e.y-197);
+}
+// A tap above anyone with a hat drops the bird onto it.
+function hatBelow(s){
+ if(s.ground||s.dive||s.wall||s.boss||s.dir<0||s.vy<-190)return;
+ return s.chefs.find(e=>{
+   if(e.dead||e.gold||e.type==='spike'||e.type==='boss')return;
+   const d=e.x-s.x,up=e.y-hatHeight(e)-s.y;
+   return d>-10&&d<s.speed*.36&&up>4&&up<175;
+ });
+}
+function strikeDown(s){
+ const e=s.strike,d=e.x-s.x;
+ if(e.dead||s.ground||s.dive||s.vault||s.wall||d<-hatWidth(e)){s.strike=null;return}
+ const top=e.y-hatHeight(e)+3;
+ s.vy=clamp((top-s.y)/Math.max(.035,d/s.speed),-120,980);s.glide=s.flap=0;
+}
+// Pressing just after touching a hat still counts as holding through it.
+function followUp(s){
+ const gain=clamp(s.springY-s.y,0,90);
+ s.vy=Math.min(s.vy,-Math.sqrt(671*671-2*1370*gain));s.follow=0;s.free=true;s.cut=0;
 }
 function launch9(s,emit){
  // Preserve the arc when the press comes just after the squash.
@@ -4966,17 +5092,27 @@ function press(s,emit){
    const d=(f.x-s.x)*s.dir-HALF;
    return f.side===s.dir&&!f.o.broken&&d>0&&d<s.speed*.12&&s.y-f.o.y>LEDGE&&s.y-(f.o.grab||CLING)<(f.o.b??f.o.y+400);
  })){s.early=.17;return}
+ if(s.follow>0){followUp(s);return}
+ const hat=!bounceTarget(s)&&hatBelow(s);
+ if(hat){s.strike=hat;s.canFloat=true;s.kick={age:0,fast:true,side:-1};emit('strike',hat);return}
  if(bounceTarget(s)){s.prime=.344;s.lift=0;s.canFloat=false;return}
  // A tap a fraction before landing should jump on the next step.
  if(s.vy>0&&!s.drums.some(z=>z.i!==s.lastDrum&&abs(z.x-s.x)<96)){
-   const d=s.vy*.096+5;
+   const d=s.vy*.125+5;
    const close=p=>s.x>=p.l-10&&s.x<p.r-5&&p.y-s.y>0&&p.y-s.y<d;
    if(s.decks.some(close)||s.roofs.some(close)){
-     s.queue=.115;return;
+     s.queue=.15;return;
    }
  }
- if(s.spent){s.held=false;return}
- flutter(s,emit);
+ // After the big flap, more taps give small ones that only slow the fall.
+ // Holding always opens the wings.
+ if(s.spent){
+   if(s.hurtAge<.18){s.held=false;return}
+   s.canFloat=true;
+   if(s.airTime-s.twirl>.42){s.twirl=s.airTime;s.vy=Math.min(s.vy,40);s.flap=.18;emit('twirl')}
+   return;
+ }
+ flutter(s,emit);if(s.spent)s.twirl=s.airTime;
 }
 function heat(s,emit){
  if(s.rush>0){s.rush=Math.min(s.duration,s.rush+.39);return}
@@ -4997,6 +5133,7 @@ function hit(s,e,emit,kind=''){
  if(!kind){
    s.y=e.y-hatHeight(e);
    liftOff(s,s.boss?-487:high?-671:-513);
+   if(!s.boss&&!e.gold){if(high)s.free=true;else{s.follow=.13;s.springY=s.y}}
    s.freeze=s.boss?.057:.022;s.fresh=!s.boss&&!e.gold&&!high;s.boost=.11;s.rebound=.39;
    if(e.gold){
      s.springX=s.x;s.springY=s.y;
@@ -5018,7 +5155,7 @@ function hit(s,e,emit,kind=''){
 function hurt(s,where,emit){
  if(s.lesson){s.state='lost';s.hurtAge=0;s.cause=where;emit('miss');return}
  if(s.inv>0&&where!=='fall')return;
- free(s);s.duck=s.tackle=0;s.kick=null;
+ free(s);s.duck=s.tackle=0;s.kick=s.strike=null;s.free=s.tuck=false;s.cut=s.follow=0;
  s.late=s.prime=0;s.dive=s.canFloat=false;s.flap=s.glide=s.lift=s.boost=s.coyote=s.rebound=s.queue=0;s.upper=false;s.combo=s.chain=s.pend=s.slam=0;
  // A collision that also knocks the bird off a ledge costs one heart.
  const tumble=s.inv>0&&where==='fall'&&s.cause!=='fall';
@@ -5035,13 +5172,15 @@ function hurt(s,where,emit){
    const p=s.lastFloor;
    // Recover before the missed jump, so sacrificing a heart cannot bypass a big gap.
    restoreGap(s);
-   s.rewind=.32;s.backX=s.x;s.backY=s.y;s.dir=1;s.safeX=Math.max(p.l+28,p.r-190);
+   s.backX=s.x;s.backY=s.y;s.dir=1;s.safeX=Math.max(p.l+28,p.r-190);
    for(const b of s.blocks)if(b.p===p&&b.kind!=='column'&&s.safeX>b.l-60&&s.safeX<b.r+20)s.safeX=b.l-60;
    if(p.lift){
      const e=s.chefs[p.lift-1];e.dead=false;e.finisher=undefined;
      s.safeX=e.mark-298;s.cause='loft';s.held=false;
    }
-   s.inv=1.19;s.vy=0;s.shots=[];
+   // Long enough for the eye, and the camera, to travel back with the bird.
+   s.rewind=s.back=clamp(abs(s.backX-s.safeX)/620,.5,1.1);
+   s.inv=s.back+.7;s.vy=0;s.shots=[];
  }else s.vy=-419;
  s.ground=false;
 }
@@ -5125,7 +5264,7 @@ function advance(s,dt,emit){
    if(!held)release(s);
  }
  s.age+=dt;s.hurtAge+=dt;s.late=Math.max(0,s.late-dt);s.prime=Math.max(0,s.prime-dt);s.landed=Math.max(0,s.landed-dt);s.early=Math.max(0,s.early-dt);s.queue=Math.max(0,s.queue-dt);s.deflect=Math.max(0,s.deflect-dt);s.inv=Math.max(0,s.inv-dt);s.boost=Math.max(0,s.boost-dt);
- s.rush=Math.max(0,s.rush-dt);s.coyote=Math.max(0,s.coyote-dt);s.rebound=Math.max(0,s.rebound-dt);s.slam=Math.max(0,s.slam-dt);s.duck=Math.max(0,s.duck-dt);s.tackle=Math.max(0,s.tackle-dt);s.turn=Math.max(0,s.turn-dt);
+ s.rush=Math.max(0,s.rush-dt);s.coyote=Math.max(0,s.coyote-dt);s.rebound=Math.max(0,s.rebound-dt);s.slam=Math.max(0,s.slam-dt);s.follow=Math.max(0,s.follow-dt);s.duck=Math.max(0,s.duck-dt);s.tackle=Math.max(0,s.tackle-dt);s.turn=Math.max(0,s.turn-dt);
  if(!(s.ground&&lowBar(s)))s.pend=Math.max(0,s.pend-dt);
  if(s.kick&&(s.kick.age+=dt)>.6)s.kick=null;
  if(s.chain>0&&!s.wall&&!s.exitRamp&&!s.boss){
@@ -5137,7 +5276,7 @@ function advance(s,dt,emit){
  s.unzip=Math.max(0,s.unzip-dt);s.dash=Math.max(0,s.dash-dt);
  if(s.rewind>0){
    s.rewind=Math.max(0,s.rewind-dt);
-   const t=1-s.rewind/.32;
+   const u=1-s.rewind/s.back,t=u*u*(3-2*u);
    s.x=mix(s.backX,s.safeX,t);s.y=mix(s.backY,s.lastFloor.y,t)-135*sin(PI*t);
    s.ground=!s.rewind;return;
  }
@@ -5159,8 +5298,9 @@ function advance(s,dt,emit){
      const rolling=ramp&&s.x>ramp.lip&&s.x<ramp.bottom;
      s.slide=mix(s.slide,rolling&&s.ground?1:0,1-Math.exp(-dt*13));
      // Landing out of a backward kick plants the feet before running on.
-     const pace=s.speed*(1+s.slide*.34)*(1-clamp(s.turn/.18,0,1)*.85)*(1+.5*Math.min(1,s.dash/.35));
+     const pace=s.speed*(1+s.slide*.34)*(1-clamp(s.turn/.18,0,1)*.85)*(1+.5*Math.min(1,s.dash/.35))*(s.duck>0&&s.ground?1.3:1);
      s.x+=dt*pace*s.dir;s.leg+=dt*(s.speed?pace:300)*STRIDE;
+     if(s.strike)strikeDown(s);
      fly(s,dt);
    }
    const solid=p=>!p.broken&&s.x>=p.l-HALF&&s.x<=p.r+(s.dir<0?HALF:10)&&prev<=p.y+(p.gad==='plank'&&s.ground?19:2)&&s.y>=p.y&&s.vy>=0;
@@ -5190,9 +5330,11 @@ function advance(s,dt,emit){
      if(s.dir<0){s.dir=1;s.turn=.18;emit('turn')}
      // A second chance at the spring that leads up to a loft.
      if(s.lastFloor.lift){const e=s.chefs[s.lastFloor.lift-1];if(e.dead&&s.x<e.x-30){e.dead=false;e.finisher=undefined}}
-     if(diving&&!landing.slope)shockwave(s,emit);
+     if(diving&&s.tuck){s.duck=s.tackle=.42;emit('tackle')}
+     else if(diving&&!landing.slope)shockwave(s,emit);
+     s.tuck=s.free=false;s.cut=0;s.strike=null;
      if(!s.wall&&!lowBar(s)&&(s.queue>0||s.pend>0))jump(s,emit);
-   }else if(s.ground){s.ground=false;if(s.wall)s.wall.low=false;s.coyote=.115}
+   }else if(s.ground){s.ground=false;if(s.wall)s.wall.low=false;s.coyote=.14}
    if(!s.wall&&!s.mantle)meetWall(s,emit);
    if(!s.wall&&!s.mantle&&s.zips.length)catchZip(s,emit);
    if(s.ground)for(const b of s.belts)if(s.x>b.l&&s.x<b.r&&abs(b.y-s.y)<4){if(s.dash<=0)emit('dash',b);s.dash=.75}
@@ -5203,7 +5345,7 @@ function advance(s,dt,emit){
    }
    if(s.ground&&s.dir>0&&!s.wall&&!s.boss){
      const bar=lowBar(s);
-     if(bar)s.duck=Math.max(s.duck,.1);
+     if(bar){if(s.duck<=0)emit('duck',bar);s.duck=Math.max(s.duck,.05)}
      const q=obstacle(s);
      if(q&&!bar){
        if(s.tackle>0||s.rush>0&&!q.e?.gold){
@@ -5262,7 +5404,7 @@ function advance(s,dt,emit){
  // Only a bird below every roof still in reach has really fallen.
  if(!s.boss&&!s.mantle&&!s.zip&&!s.ground&&s.y>s.lastFloor.y+165){
    let low=s.lastFloor.y;
-   for(const p of s.roofs)if(p.r>s.x-30&&p.l<s.x+330)low=Math.max(low,p.y);
+   for(const list of [s.roofs,s.floors])for(const p of list)if(p.r>s.x-30&&p.l<s.x+330)low=Math.max(low,p.y);
    if(s.y>low+165){hurt(s,'fall',emit);return}
  }
  for(const v of s.shots){
@@ -5339,7 +5481,7 @@ function solids(s){
  for(const m of s.walls)add(m.face,m.right,null);
  s.faces=list.sort((a,b)=>a.x-b.x);
 }
-const lowBar=s=>s.ceilings.find(c=>c.low&&s.x>c.l-46&&s.x<c.r+12&&abs(s.y-c.p.y)<14);
+const lowBar=s=>s.ceilings.find(c=>c.low&&s.x>c.l-64&&s.x<c.r+6&&abs(s.y-c.p.y)<14);
 const rampAt=(s,x)=>s.walls.find(m=>x>m.right-HALF&&x<m.bottom);
 function slopeY(m,x){
  const u=clamp((x-m.lip)/(m.bottom-m.lip),0,1);
@@ -5542,7 +5684,7 @@ function creature(s,e,dt){
 const ZAP=76;
 function hazards(s,emit){
  if(s.inv||s.rush>0)return false;
- for(const z of s.zaps)if(s.x>z.l-8&&s.x<z.r+8&&s.y-58<z.p.y-ZAP-8&&s.y>z.p.y-240&&ventHeat(s,z)>.5){hurt(s,'zap',emit);return true}
+ for(const z of s.zaps)if(s.x>z.l-8&&s.x<z.r+8&&s.y-58<z.p.y-ZAP-8&&s.y>z.p.y-(z.p.cap||240)&&ventHeat(s,z)>.5){hurt(s,'zap',emit);return true}
  return false;
 }
 function restoreGap(s){
@@ -5567,7 +5709,7 @@ const TAP=610/PULL,tapTo=h=>TAP+fallFor(136-h);
 const LEAP=640/PULL,leapTo=(h,from=0)=>LEAP+fallFor(from+149-h);
 // Where the next thing goes after a last hat: one bounce away if it can be
 // bounced on or vaulted, a landing and a breath later if it has to be read.
-const LINK=.82,READ=1.25;
+const LINK=.8,READ=1.05;
 const hatTop=(type,h=0)=>h+({rider:72,wok:72,lid:76,monkey:118}[type]||FOES[type].h);
 // How far a creature comes to meet the bird before they touch.
 function meets(type,v,pace=0){
@@ -5589,7 +5731,7 @@ const patterns={
  guard:{hard:1,make(k,x){k.into(x,76);return k.row(x,['lid'])}},
  ledge:{hard:1,tall:true,rest:1,make(k,x,v){k.step(x,.5*v,64);for(let i=0;i<3;i++)k.coin(x+.12*v+i*46,108);k.spice(x+.25*v,270);return x+.5*v}},
  // Crates a spring apart. Land, touch, go again.
- hurdles:{hard:1,low:1,rest:1,make(k,x,v){for(let i=0;i<3;i++){k.crate(x+i*1.2*v);k.over(x+i*1.2*v)}return x+2.4*v}},
+ hurdles:{hard:1,low:1,rest:1,make(k,x,v){for(let i=0;i<3;i++){k.crate(x+i*.86*v);k.over(x+i*.86*v)}return x+1.72*v}},
  // Cooks in a row: vault them all, or bounce down the line.
  duo:{hard:1,make(k,x){k.into(x);return k.row(x,['wok','wok'])}},
  trio:{hard:2,make(k,x){k.into(x);return k.row(x,['wok','wok','lid'])}},
@@ -5608,9 +5750,9 @@ const patterns={
    k.step(x,w,96);k.cook(hat,'wok');k.step(far,130,184);
    for(let i=0;i<4;i++)k.coin(mix(hat,far,(i+.6)/4),130+i*32);k.spice(far+70,250);return far+130}},
  // Low sign. The bird slides under it, or runs along the top.
- duck:{hard:1,rest:1,make(k,x,v){const w=.75*v;k.bar(x,w);for(let i=0;i<4;i++)k.coin(x+30+i*(w-60)/3,22);for(let i=0;i<3;i++)k.coin(x+50+i*54,136);return x+w}},
+ duck:{hard:1,rest:1,make(k,x,v){const w=.5*v;k.bar(x,w);for(let i=0;i<4;i++)k.coin(x+30+i*(w-60)/3,22);for(let i=0;i<3;i++)k.coin(x+50+i*54,136);return x+w}},
  // A cook right behind a low sign. A tap held through the slide lands on him.
- ambush:{hard:2,make(k,x,v){const out=k.slide(x,.55*v);k.leap(out,72);return k.row(out+v*leapTo(72),['wok','wok'])}},
+ ambush:{hard:2,make(k,x,v){const out=k.slide(x,.42*v);k.leap(out,72);return k.row(out+v*leapTo(72),['wok','wok'])}},
  // Steam that keeps time. Run through when it is off, hop it when it is on.
  vent:{hard:1,low:1,read:1,rest:1,make(k,x){k.vent(x,0);k.over(x);return x}},
  // A second apart and half a cycle out of step, so they always agree: either
@@ -5630,10 +5772,10 @@ const patterns={
  dog:{hard:1,make(k,x){k.into(x,46);return k.row(x,['dog'])}},
  pack:{hard:2,make(k,x){k.into(x,46);return k.row(x,['dog','dog','dog'])}},
  doghop:{hard:2,make(k,x,v){k.crate(x);k.leap(x,46,60);return k.row(x+v*leapTo(46,60),['dog','wok'])}},
- dogbar:{hard:2,make(k,x,v){const out=k.slide(x,.6*v);k.leap(out,46);return k.row(out+v*leapTo(46),['dog'])}},
+ dogbar:{hard:2,make(k,x,v){const out=k.slide(x,.42*v);k.leap(out,46);return k.row(out+v*leapTo(46),['dog'])}},
  // ---- Low things in a row ---- slide, hop, slide.
- limbo:{hard:2,rest:1,make(k,x,v){const w=.45*v,b=x+w+.95*v;k.slide(x,w);k.crate((x+w+b)/2);k.over((x+w+b)/2);return k.slide(b,w)}},
- laundry:{hard:1,tall:true,make(k,x,v){const out=k.slide(x,.5*v);k.shelf(x+40,.85*v,214);k.leap(out,72);return k.row(out+v*leapTo(72),['wok'])}},
+ limbo:{hard:2,rest:1,make(k,x,v){const w=.38*v,b=x+w+.95*v;k.slide(x,w);k.crate((x+w+b)/2);k.over((x+w+b)/2);return k.slide(b,w)}},
+ laundry:{hard:1,tall:true,make(k,x,v){const out=k.slide(x,.42*v);k.shelf(x+40,.85*v,214);k.leap(out,72);return k.row(out+v*leapTo(72),['wok'])}},
  // ---- Birds ---- a moving staircase if you keep bouncing.
  flock:{hard:2,tall:true,make(k,x,v){k.crate(x);k.leap(x,138,60);const end=k.row(x+v*leapTo(138,60),[['crow',104,70],['crow',146,70],['crow',188,70]]);k.spice(end-.2*v,340);return end}},
  kites:{hard:2,tall:true,make(k,x,v){k.step(x,.5*v,70);return k.row(x+.42*v+v*tapTo(114),[['crow',150,40],['crow',150,40]])}},
@@ -5652,12 +5794,12 @@ const patterns={
  spiketrio:{hard:3,rest:1,make(k,x,v){for(const at of [x,x+1.6*v]){k.into(at);k.cook(at,'wok');k.foe(at+.62*v,'spike');k.flight(at,72,513,.88)}return x+2.22*v}},
  stallspike:{hard:2,read:1,tall:true,make(k,x,v){k.cloth(x,64,132);k.into(x,64);k.foe(x+.45*v,'spike');k.flight(x,64,612,.95);return k.row(x+.45*v+BEAT*v,['wok'])}},
  spikestack:{hard:3,tall:true,rest:1,make(k,x,v){const w=.5*v,e=x+w;k.step(x,w,92);k.foe(e+.42*v,'spike');k.flight(e-20,92,610,1);k.step(e+1.0*v,.4*v,46);return e+1.4*v}},
- spikebar:{hard:3,rest:1,make(k,x,v){const out=k.slide(x,.55*v);k.foe(out+LEAP*v,'spike');k.leap(out,0);return out+LEAP*v}},
+ spikebar:{hard:3,rest:1,make(k,x,v){const out=k.slide(x,.42*v);k.foe(out+LEAP*v,'spike');k.leap(out,0);return out+LEAP*v}},
  bells:{hard:1,tall:true,rest:1,make(k,x,v){k.step(x,80,58);k.shelf(x+.36*v,.5*v,160);k.foe(x+1.02*v,'spike');k.shelf(x+1.2*v,.5*v,210);return x+1.02*v}},
  // ---- Monkeys ---- they bounce on a beat. Run under or hop their heads.
  monkey:{hard:1,read:1,make(k,x){k.coin(x,224);return k.row(x,[['monkey',0]])}},
  monkeys:{hard:2,read:1,tall:true,make(k,x,v){const end=k.row(x,[['monkey',0],['monkey',.33],['monkey',.66]]);for(let i=0;i<3;i++)k.coin(x+i*BEAT*v,236);k.spice(x+BEAT*v,300);return end}},
- monkeybar:{hard:2,make(k,x,v){const out=k.slide(x,.55*v);k.leap(out,118);return k.row(out+v*leapTo(118),[['monkey',.2]])}},
+ monkeybar:{hard:2,make(k,x,v){const out=k.slide(x,.42*v);k.leap(out,118);return k.row(out+v*leapTo(118),[['monkey',.2]])}},
  canopy:{hard:3,tall:true,make(k,x,v){k.step(x,90,110);k.shelf(x+120,1.1*v,178);return k.row(x+90+.5*v,[['monkey',.5],['monkey',.1]])}},
  // ---- Cargo ---- stacks to climb, and a cook to land on at the far end.
  cargo:{hard:2,tall:true,rest:1,make(k,x,v){const w=.44*v,hat=x+2*w+v*fallFor(184-76)+14;k.step(x,w,92);k.step(x+w,w,184);k.cook(hat,'lid');k.step(hat+.5*v,.42*v,92);
@@ -5677,35 +5819,35 @@ const patterns={
  sprayflock:{hard:3,tall:true,make(k,x,v){k.gust(x,.66*v,250);for(let i=0;i<3;i++)k.coin(x+70+i*10,110+i*62);k.crate(x+.95*v);k.spice(x+1.5*v,340);return k.row(x+.95*v+v*leapTo(144,60),[['crow',110,30],['crow',150,30]])}},
  // ---- Lanterns ---- soft to touch. Each one is a single bounce.
  lanterns:{hard:3,tall:true,make(k,x,v){k.crate(x);k.leap(x,158,60);const end=k.row(x+v*leapTo(158,60),[['lantern',110],['lantern',160],['lantern',210]]);k.spice(end+.2*v,350);return end}},
- // ---- Lion dancers ---- two hits, and his back is a trampoline.
+ // ---- Ghost festival dancers ---- two hits, and his back is a trampoline.
  lion:{hard:1,make(k,x){k.into(x,92);return k.row(x,['lion'])}},
  lions:{hard:3,make(k,x){k.into(x,92);return k.row(x,['lion','wok','lion'])}},
- lionbar:{hard:2,make(k,x,v){const out=k.slide(x,.6*v);k.leap(out,92);return k.row(out+v*leapTo(92),['lion'])}},
+ lionbar:{hard:2,make(k,x,v){const out=k.slide(x,.42*v);k.leap(out,92);return k.row(out+v*leapTo(92),['lion'])}},
  // Vault cook, rider above. The kick off the first reaches the second.
  lift:{hard:3,tall:true,make(k,x,v){k.cook(x,'wok');k.into(x);k.leap(x,176,72);const end=k.row(x+v*leapTo(176,72),[['rider',104],['rider',104]]);k.spice(end-.35*v,330);return end}}
 };
 // Each district runs on its own short list. The order matters: the new idea
 // arrives alone, comes back with company, then turns up where it hurts.
 const districts=[
- [{name:'Morning Market',tint:0,verse:['crate','trio','stall','hurdles','stairs','lift','stall','gallery']},
-  {name:'Chinatown',tint:1,verse:['dog','duck','stall','pack','ambush','dogbar','limbo','pack','doghop']},
-  {name:'Golden Mount',tint:2,verse:['flock','stack','kites','terrace','flock','notch','shrine','kites']},
-  {name:'Night Bazaar',tint:0,verse:['spike','spikes','gallery','thorns','spiketrio','stallspike','thorns','spikes']}],
- [{name:'Floating Market',tint:1,verse:['march','stall','gallery','crate','march','hurdles','stall']},
+ [{name:'Morning Market',under:['duo','march','duck'],tint:0,verse:['crate','trio','stall','hurdles','stairs','lift','stall','gallery']},
+  {name:'Khao San Road',tint:1,verse:['dog','duck','stall','pack','ambush','dogbar','limbo','pack','doghop']},
+  {name:'Golden Mount',under:['bats','trio','monkey','ambush'],tint:2,verse:['flock','stack','kites','terrace','flock','notch','shrine','kites']},
+  {name:'Night Market',under:['thorns','spikebar','ambush'],tint:0,verse:['spike','spikes','gallery','thorns','spiketrio','stallspike','thorns','spikes']}],
+ [{name:'Floating Market',under:['trio','march','monkey'],tint:1,verse:['march','stall','gallery','crate','march','hurdles','stall']},
   {name:'Stilt Village',tint:0,verse:['dog','limbo','doghop','laundry','pack','dogbar','laundry']},
-  {name:'Storm Docks',tint:2,verse:['stack','riders','cargo','notch','lift','cargo','riders','spikestack']},
-  {name:'River Mouth',tint:1,verse:['flock','spikes','kites','march','flock','thorns','gallery','kites']}],
- [{name:'Bamboo Grove',tint:0,verse:['monkey','stairs','monkeys','trio','canopy','monkeybar','monkeys']},
-  {name:'Hidden Falls',tint:1,verse:['spray','flock','sprayhop','notch','sprayflock','stack','spray','canopy']},
-  {name:'Cliff Monastery',tint:2,verse:['shrine','spike','bells','spikestack','terrace','spikes','bells','thorns']},
-  {name:'Above the Clouds',tint:0,verse:['lanterns','kites','monkeys','flock','lanterns','spikebar','canopy']}],
- [{name:'Grand Station',tint:1,verse:['duck','vent','dash','ambush','limbo','vents','dash','trap']},
-  {name:'Neon Mile',tint:2,verse:['zap','drones','zaps','crossfire','drones','zapcrate','crossfire','zaps']},
-  {name:'The Tunnel',tint:0,verse:['bats','crate','limbo','spikebar','bats','trap','notch','bats']},
-  {name:'Harbour Bridge',tint:1,verse:['dash','zap','flock','dashspike','riders','crossfire','dash','thorns']}],
- [{name:'Palace Gates',tint:0,verse:['spike','vent','trio','spiketrio','trap','thorns','vents']},
-  {name:'Water Garden',tint:1,verse:['dog','lanterns','monkey','doghop','stall','lanterns','pack']},
-  {name:'Dragon Parade',tint:2,verse:['lion','stall','lanterns','lionbar','gallery','lions','stall']},
+  {name:'Khlong Toei Docks',under:['ambush','spike','trap','march'],tint:2,verse:['stack','riders','cargo','notch','lift','cargo','riders','spikestack']},
+  {name:'Chao Phraya',under:['march','thorns','spikes','duo'],tint:1,verse:['flock','spikes','kites','march','flock','thorns','gallery','kites']}],
+ [{name:'Khao Yai Jungle',under:['monkeys','monkey','trio'],tint:0,verse:['monkey','stairs','monkeys','trio','canopy','monkeybar','monkeys']},
+  {name:'Erawan Falls',under:['bats','monkeybar','march','trio'],tint:1,verse:['spray','flock','sprayhop','notch','sprayflock','stack','spray','canopy']},
+  {name:'Tiger Cave Temple',under:['bats','thorns','spikes','spikebar'],tint:2,verse:['shrine','spike','bells','spikestack','terrace','spikes','bells','thorns']},
+  {name:'Doi Inthanon',under:['monkeys','bats','spikebar'],tint:0,verse:['lanterns','kites','monkeys','flock','lanterns','spikebar','canopy']}],
+ [{name:'Hua Lamphong',tint:1,verse:['duck','vent','dash','ambush','limbo','vents','dash','trap']},
+  {name:'Sukhumvit',tint:2,verse:['zap','drones','zaps','crossfire','drones','zapcrate','crossfire','zaps']},
+  {name:'MRT Tunnel',tint:0,verse:['bats','crate','limbo','spikebar','bats','trap','notch','bats']},
+  {name:'Rama VIII Bridge',tint:1,verse:['dash','zap','flock','dashspike','riders','crossfire','dash','thorns']}],
+ [{name:'Grand Palace',tint:0,verse:['spike','vent','trio','spiketrio','trap','thorns','vents']},
+  {name:'Lotus Garden',tint:1,verse:['dog','lanterns','monkey','doghop','stall','lanterns','pack']},
+  {name:'Naga Parade',under:['lion','ambush','lionbar','trio'],tint:2,verse:['lion','stall','lanterns','lionbar','gallery','lions','stall']},
   {name:'Golden Hall',tint:0,verse:['lion','crossfire','spikebar','riders','lions','thorns','zapcrate','bells']}]
 ];
 // Lay a district's patterns on every roof. Each district is a small story:
@@ -5716,12 +5858,19 @@ function dress(s){
  for(const [act,here] of districts[s.stage].entries()){
    const roofs=s.roofs.filter(p=>p.i&&p.i<s.roofs.length-1&&p.act===act);
    const tale={list:here.verse,used:{},count:0,last:0};
-   roofs.forEach((p,k)=>{
+   const stacked=s.floors.filter(p=>p.act===act);
+   [...roofs,...stacked].sort((a,b)=>a.l-b.l||a.y-b.y).forEach((p,k,all)=>{
      // Later roofs and later stages ask for more. A checkpoint is a rest.
-     tale.heat=s.flag?.p===p?1:1+1.7*k/Math.max(1,roofs.length-1)+.16*s.stage;
+     tale.heat=s.flag?.p===p?1:1+1.7*k/Math.max(1,all.length-1)+.16*s.stage;
+     if(p.role){
+       // Little headroom under another floor, so those get ideas that stay low.
+       const all=tale.list;if(p.role!=='high')tale.list=[...new Set([...here.under||[],...here.verse])];
+       for(const [a,z] of Array.isArray(p.free[0])?p.free:[p.free])if(z>a)phrase(s,p,tale,a,z,false);
+       tale.list=all;return;
+     }
      // Room to land, room to take off, and nothing on top of a set piece.
      const via=s.jumps[p.i]?.via;
-     const busy=[[-1e9,p.l+(p.loft?.95:.5)*v],[p.r-(via?.2:.08)*v,1e9]];
+     const busy=[[-1e9,p.l+(p.loft?.95:.42)*v],[p.r-(via?.2:.08)*v,1e9]];
      for(const e of s.chefs)if(e.p===p)busy.push(e.gold?[e.mark-.3*v,e.x+.45*v]:['roll','high'].includes(e.type)?[e.x-500,e.x]:[e.x-.35*v,e.x]);
      for(const q of s.pots)if(q.p===p)busy.push([q.x-.35*v,q.x]);
      for(const m of s.walls)if(m.i===p.i)busy.push([m.left-.35*v,1e9]);
@@ -5737,6 +5886,7 @@ function dress(s){
  }
  // Nothing collectible sits inside something solid.
  const inside=c=>s.blocks.some(b=>c.x>b.l-16&&c.x<b.r+16&&c.y>b.y-16&&c.y<b.b+4)
+   ||s.floors.some(b=>b.role==='street'&&c.x>b.l-16&&c.x<b.r+16&&c.y>b.y-14&&c.y<b.b+14)
    ||s.ceilings.some(b=>b.low&&c.x>b.l-16&&c.x<b.r+16&&c.y>b.y-14&&c.y<b.y+58&&c.y<b.p.y-30);
  s.coinsList=s.coinsList.filter(c=>!inside(c));s.peppers=s.peppers.filter(c=>!inside(c));
 }
@@ -5753,6 +5903,7 @@ function phrase(s,p,tale,from,to,edge){
    const stop=q.make(dry,x,v),tail=(q.rest?edge?.6:.3:edge?.92:.5)*v;
    if(stop+tail>to)return;
    if(!q.low&&lids.some(c=>c.l<stop+.4*v&&c.r>x-.4*v))return;
+   if(q.tall&&p.clear)return;
    if(q.tall&&s.decks.some(d=>d.l<stop+.3*v&&d.r>x-.3*v&&d.y>p.y-460&&d.y<p.y))return;
    return {name,q,x,stop,tail};
  };
@@ -5761,10 +5912,12 @@ function phrase(s,p,tale,from,to,edge){
    const n=parts.length,idle=(to-end-(last?.tail||0))/v;
    const total=worth-1.2*Math.max(0,idle-.45)**1.6;
    if(total>most){most=total;best=parts}
-   if(n===4)return;
+   if(n===5)return;
    const before=last?last.q.hard:tale.last,want=before===3?1:clamp(tale.heat+(n%2?.4:0),1,3);
    let any=false;
    for(const [i,name] of names.entries()){
+     // Never two hard ones in a row.
+     if(before===3&&patterns[name].hard===3)continue;
      const pick=fits(name,end,last);if(!pick)continue;any=true;
      const seen=parts.findLastIndex(q=>q.name===name);
      const ago=seen>=0?n-seen:n+tale.count-(tale.used[name]??-99);
@@ -5781,7 +5934,7 @@ function phrase(s,p,tale,from,to,edge){
  if(!best.length)return;
  for(const q of best){tale.used[q.name]=tale.count++;tale.last=q.q.hard;s.plan.push({name:q.name,hard:q.q.hard,roof:p.i,act:p.act})}
  // Under a ceiling the parts keep their places. Elsewhere they spread out.
- const last=best.at(-1),share=lids.length?0:Math.min((to-last.stop-last.tail)/(best.length+1),.3*v);
+ const last=best.at(-1),share=lids.length?0:Math.min((to-last.stop-last.tail)/(best.length+1),.14*v);
  best.forEach((q,i)=>q.q.make(kit(s,p),q.x+share*(i+1),v));
 }
 // The parts a pattern is made of. A dry kit only measures.
@@ -5813,7 +5966,7 @@ function kit(s,p,dry=false){
    step(x,w,h){block(x,w,h,'step')},
    cook(x,type,walk=0){const e={x,y:p.y,n:s.chefs.length,type,p,dead:false};if(walk){e.walk=walk;e.lo=x-150}s.chefs.push(e)},
    rider(x,h){s.chefs.push({x,y:p.y-h,n:s.chefs.length,type:'wok',p,dead:false,fly:h})},
-   bar(x,w){p.fixed=true;s.ceilings.push({l:x,r:x+w,y:p.y-94,b:p.y-50,low:true,grab:20,ceiling:true,p})},
+   bar(x,w){p.fixed=true;s.ceilings.push({l:x,r:x+w,y:p.y-100,b:p.y-56,low:true,grab:20,ceiling:true,p})},
    vent(x,phase){p.fixed=true;s.vents.push({x,p,phase})},
    foe(x,type,arg=0){
      p.fixed=true;
@@ -6039,23 +6192,42 @@ function shaftNear(){
  if(!m)return 0;
  return smooth7((s.x-m.left+420)/400)*(1-smooth7((s.x-m.lip)/(m.bottom-m.lip)));
 }
+// On split levels the view follows the floor the bird is on, and dips on the
+// way in so that every floor can be seen before one has to be chosen.
+function levelView(y){
+ if(s.ground||s.mantle||lens.lane===undefined)lens.lane=s.y;
+ else if(s.y>lens.lane+60)lens.lane=s.y-60;
+ for(const q of s.splits){
+   if(s.x<q.l-560||s.x>q.r+300)continue;
+   // Once the bird is below the street there is only one place it can land.
+   if(q.low!==null&&!s.ground&&s.vy>0&&s.y>q.y+12&&s.x<q.r)lens.lane=Math.max(lens.lane,q.low);
+   const near=smooth7((s.x-q.l+560)/360),past=1-smooth7((s.x-q.r+90)/330),k=near*past;
+   const inside=smooth7((s.x-q.l+40)/160);
+   const peek=q.low===null?0:Math.max(0,q.low-y+Y-H+30)*mix(1,.4,inside);
+   const lane=clamp(lens.lane-y,-RISE-60,DROP)*.7*inside;
+   return y+k*(lane>0?Math.max(lane,peek):lane+peek);
+ }
+ return y;
+}
 function camTarget(){
  if(s.boss)return {x:-anchor,y:0,k:0};
  let y=0;
  for(const j of s.jumps){
-   const a=j.edge-(j.launch?40:115),b=j.land.l+(j.launch?180:67);
+   const a=(j.via==='levels'?j.land.l-420:j.edge)-(j.launch?40:115),b=j.land.l+(j.launch?180:67);
    if(s.x<a)break;
    const f=clamp((s.x-a)/(b-a),0,1);
    y=mix(j.y,j.land.y,f*f*(3-2*f));
  }
+ y=levelView(y);
  const k=shaftNear();
- // The view follows the run and ignores short trips back the other way, so
- // bouncing between two walls never drags the whole city from side to side.
+ // Inside a shaft both walls are already in frame, so bouncing between them
+ // never drags the city from side to side. Anywhere else the view goes back
+ // with the bird, and opens up space on the side it is heading for.
  let fx=s.x;
- if(lens.fx!==undefined&&fx<lens.fx)fx=Math.max(fx,Math.min(lens.fx,fx+190));
+ if(lens.fx!==undefined&&fx<lens.fx)fx=Math.max(fx,Math.min(lens.fx,fx+mix(24,190,s.rewind>0?0:k)));
  lens.fx=fx;
  // Both faces of a shaft stay in frame, even on a narrow phone.
- const x=fx-anchor-k*Math.max(0,360-anchor);
+ const x=fx-anchor-Math.max(k*Math.max(0,360-anchor),(lens.back||0)*Math.max(0,Math.min(300,W*.4)-anchor));
  const bound=mix(Math.min(232,H*.32),Math.min(150,H*.2),k);
  const aim=s.exitRamp&&s.ground?slopeY(s.exitRamp,s.x+51):s.y;
  const extra=Math.max(0,y-aim-bound);
@@ -6073,18 +6245,20 @@ function camTarget(){
  return {x,k,y:y-Math.max(look*(1-k),extra*mix(.72,1,k))};
 }
 function centerCam(){
- lens.fx=undefined;
+ lens.fx=lens.lane=undefined;lens.back=lens.b=0;
  const a=camTarget();
  viewX=a.x;cameraY=a.y;
  farX=s.boss?s.finish:s.x;
- lens.fx=undefined;
+ lens.fx=lens.lane=undefined;
  startCam=s.state==='ready'?1:0;cameraDepth=routeZ(s.x);
  climbCam=shaftNear();
  lens.x=lens.y=lens.z=lens.p=punch=0;
 }
 function chase(dt){
+ const back=s.state==='run'&&!s.boss&&(s.dir<0||s.rewind>0);
+ lens.back=follow(lens,'b',lens.back||0,back?1:0,back?11:4.5,dt);
  const a=camTarget();
- viewX=s.boss?a.x:follow(lens,'x',viewX,a.x,mix(24,9,a.k),dt);
+ viewX=s.boss?a.x:follow(lens,'x',viewX,a.x,s.rewind>0?24:mix(24,9,a.k),dt);
  cameraY=follow(lens,'y',cameraY,a.y,s.exitRamp&&s.ground?17:mix(10.5,8,a.k),dt);
  if(s.state==='run'&&cameraY>s.y+Y-155){cameraY=s.y+Y-155;lens.y=Math.min(lens.y,s.vy)}
  // The lens widens with speed and tightens on the winning blow.
@@ -6312,10 +6486,10 @@ function scenery7(D,kit){
      const h=250+hash(i+3)*190,c=[0xb8434a,0xe0a052,0x3f8f8a,0xcf6a48,0x7d5a92][mod(i*3,5)];
      D.push(x,base,z+30*cos(i*3));D.box(0,h/2,0,206,h,150,c);D.box(0,h+8,0,218,18,164,0x6a2f3c);
      for(let n=0;n<Math.floor(h/92);n++){const y=h-52-n*88;for(const j of [-1,0,1]){D.box(j*60,y,77,40,54,6,0x4c2a3c);D.box(j*60,y,81,30,44,3,mod(i+n+j,3)?0xffc977:0x8a5a6a)}D.box(0,y-36,84,200,8,16,ivory)}
-     // Blade signs with block "characters".
+     // Blade signs, lettered top to bottom.
      const s1=i%2?-70:66,k=[0xffe04a,0xff5a4a,0x48e6c8][mod(i,3)],sh=150+60*hash(i+8);
      D.box(s1,h*.55,122,50,sh,16,i%3?0x9a1f33:0x174a5e);D.box(s1,h*.55,131,42,sh-10,3,i%3?0xc92a3e:0x1f6a80);
-     for(let n=0;n<4;n++){const y=h*.55+sh*(.36-.24*n);D.box(s1,y,135,26,5,4,k);D.box(s1-6,y-8,135,5,17,4,k);D.box(s1+7,y+7,135,5,14,4,k)}
+     script7(D,s1,h*.55,135,sh/150,k,i,4,true);
      D.pop();
    });
  }
@@ -6394,16 +6568,9 @@ function scenery7(D,kit){
  function estuary(){
    row(-1800,820,120,420,(x,i,z)=>{const h=90+150*hash(i);D.ball(x,base,z,640+200*hash(i+4),h*2,300,i%2?0x7f8fc0:0x6f9ab8)});
    row(-1150,1900,700,360,(x,i,z)=>{
-     // Lighthouse on its own rock, still sweeping.
-     D.ball(x,base,z,420,130,260,0x7a7f98);for(let n=0;n<6;n++)D.cyl(x,base+90+n*66,z,112-n*9,67,112-n*9,n%2?red:0xfff6e6);
-     D.cyl(x,base+480,z,92,14,92,ink);D.cyl(x,base+512,z,58,56,58,0xffeaa0);D.cone(x,base+566,z,84,54,84,red);
-     const a=t*.9;D.push(x,base+512,z,0,a);for(const q of [-1,1])D.box(q*250,0,0,430,17,17,0xfff3c0);D.pop();
+     prang7(D,x,base,z,1.05);for(const q of [-1,1])for(let n=0;n<3;n++)palm(x+q*(390+n*90),base,z+60*n,.9+.2*n,n+i);
    });
-   row(-820,640,-60,260,(x,i,z)=>{
-     const k=.8+.5*hash(i),c=[0xfff3da,0xffb04a,0xe8504e][mod(i,3)];
-     D.push(x+40*sin(t*.2+i),base,z,0,.2,.04*sin(t*1.3+i),k);D.box(0,20,0,210,34,62,0x7a4236);D.box(0,38,0,226,8,70,gold);D.cyl(0,190,0,9,320,9,0x5a3a3a);
-     for(let n=0;n<6;n++){D.box(44-n*3,96+n*42,0,150-n*17,38,5,n%2?c:0xffe9c0,0,0,.08);D.rod(-30,78+n*42,3,116-n*18,86+n*42,3,3,0x5a3a3a)}D.pop();
-   });
+   row(-760,900,-60-t*26,360,(x,i,z)=>barge7(D,x,base,z,.86+.3*hash(i),[0x9a2f48,0x1f7f6a,0x2f5f9c][mod(i,3)],i,t));
    row(-420,170,20,150,(x,i,z)=>D.ball(x+30*sin(t+i),base+4,z-80*hash(i),120,16+8*sin(t*2+i),40,0xe9fbff));
  }
  function grove(z,pitch,off,k){
@@ -6426,10 +6593,10 @@ function scenery7(D,kit){
      if(i%2)sala(x+10,base+h+10,z,1.02,i);else chedi(x+10,base+h+4,z,.72);
    });
    row(-720,420,60,260,(x,i,z)=>{D.ball(x,base,z,560,190+hash(i)*160,300,i%2?0x8a5d52:0xa06f58);if(i%2)D.cone(x+60,base+190,z+40,86,190,86,0x55794e)});
-   // Prayer flags from pole to pole.
+   // Temple flags from pole to pole: saffron, and the national colours.
    row(-400,420,-40,220,(x,i,z)=>{
      D.cyl(x,base+250,z,13,500,13,0x7a3440);D.ball(x,base+504,z,26,26,26,gold);
-     for(let j=0;j<7;j++){const u=(j+.5)/7;D.box(x+420*u,base+470-210*u*(1-u)-22,z,34,40,3,[red,0xfff1d0,0x2fa08f,gold,0x4f7fd0][mod(i+j,5)],0,0,.16*sin(t*3+j+i))}
+     for(let j=0;j<7;j++){const u=(j+.5)/7;D.box(x+420*u,base+470-210*u*(1-u)-22,z,34,40,3,[0xffb52e,0xffd35a,0xfff1d0,0xffb52e,0x3f5fb0][mod(i+j,5)],0,0,.16*sin(t*3+j+i))}
      for(let j=0;j<5;j++){const u=j/5,v=(j+1)/5;D.rod(x+420*u,base+470-210*u*(1-u),z,x+420*v,base+470-210*v*(1-v),z,3,ivory)}
    });
  }
@@ -6493,10 +6660,13 @@ function scenery7(D,kit){
  function harbour(){
    row(-1935,194,237,180,(x,i,z)=>{const h=90+230*hash(i);D.box(x,base+h/2,z,130,h,120,i%2?0x7f78ae:0x9a86b4)});
    row(-1000,1900,500,900,(x,i,z)=>{
-     // One suspension span, tower to tower.
-     for(const q of [-1,1]){D.rod(x+q*70,base,z,x+q*46,base+900,z,42,0xe0553e)}for(let n=0;n<4;n++)D.box(x,base+230+n*200,z,130,26,40,0xe0553e);
-     D.box(x+950,base+176,z,1900,26,120,0xb23c34);D.box(x+950,base+194,z+60,1900,7,10,0xffd08a);
-     for(let j=0;j<16;j++){const u=j/16,v=(j+1)/16,c=q=>base+880-2560*q*(1-q);D.rod(x+1900*u,c(u),z,x+1900*v,c(v),z,15,0xf07a58);D.rod(x+1900*v,c(v),z,x+1900*v,base+186,z,4,0xf6a88a)}
+     // The pylon stands on one bank and holds up the whole span by itself.
+     const top=base+1020,deck=base+176;
+     for(const q of [-1,1]){D.rod(x+q*96,base,z+q*40,x,base+640,z,44,0xe9dcc4);D.rod(x+q*96,base+2,z+q*40+10,x,base+640,z+10,12,0xffc85a)}
+     D.rod(x,base+630,z,x,top,z,46,0xe9dcc4);D.box(x,deck+130,z,170,20,40,0xd9c8a8);
+     D.ball(x,top+16,z,58,70,58,0xffc04a);D.cone(x,top+92,z,34,110,34,0xffd98a);
+     D.box(x+300,deck,z,1900,26,120,0x8c86b8);D.box(x+300,deck+18,z+60,1900,7,10,0xffd08a);
+     for(let j=1;j<=13;j++){for(const q of [-22,22])D.rod(x,top-j*26,z+q,x+90*j,deck+12,z+q*2.4,5,0xffc85a);if(j<8)D.rod(x,top-j*26,z,x-84*j,deck+12,z,6,0xffc85a)}
    });
    row(-640,1150,240,360,(x,i,z)=>{D.push(x-20*t%1150,base,z,0,0,.014*sin(t+i));D.box(0,40,0,520,90,120,i%2?0x34506e:0xe9e4d8);D.box(0,4,0,524,20,124,0xb0433c);D.box(120,130,0,190,96,96,0xfff6e6);D.box(120,140,50,170,18,4,0x2c3a52);D.cyl(170,220,0,48,90,48,0xe0553e);
      for(let n=0;n<3;n++){const f=mod(t*.3+n*.33,1);D.ball(170+f*140,280+f*120,0,50+80*f,44+60*f,40,0xf3e2e2)}D.pop()});
@@ -6509,7 +6679,7 @@ function scenery7(D,kit){
      if(i%2){const c=i%4===1||i%4===-3?0x2f9a7a:0xd05a3c;D.push(x,base,z);D.box(0,30,0,170,60,120,0xb08a72);D.box(0,64,0,186,12,132,gold);
        for(const q of [-1,1])D.rod(q*34,70,0,q*26,150,0,38,c);D.ball(0,200,0,120,130,90,c);D.ball(0,190,34,84,90,40,gold);for(const q of [-1,1])D.rod(q*56,236,0,q*20,176,56,30,c);
        D.cyl(0,130,62,18,150,18,0x5a2f4a);D.ball(0,290,0,78,78,74,c);for(const q of [-1,1]){D.ball(q*18,298,34,18,18,10,0xffffff);D.ball(q*18,297,39,8,9,6,ink);D.cone(q*14,268,38,9,18,8,0xffffff)}D.cone(0,360,0,66,100,66,gold);D.pop()}
-     else{D.cyl(x,base+210,z,14,420,14,0x7a3440);D.ball(x,base+424,z,28,28,28,gold);for(let n=0;n<7;n++)D.box(x+44+6*sin(t*2-n*.7),base+394-n*44,z,78,45,4,n%3===1?gold:red,0,.1*sin(t*2-n*.7))}
+     else{D.cyl(x,base+210,z,14,420,14,0xffedbb);D.ball(x,base+424,z,28,28,28,gold);for(let n=0;n<5;n++)for(let m=0;m<4;m++)D.box(x+20+m*24,base+400-n*[17,17,30,17,17][n]*(n===2?1.12:1.18)+4*sin(t*3-m*.8),z,25,n===2?33:17,4,i%4?0xffc83a:[red,0xfff6e6,0x2f4a9c,0xfff6e6,red][n],0,.12*sin(t*3-m*.8))}
    });
  }
  function pond(){
@@ -6552,7 +6722,7 @@ function scenery7(D,kit){
      for(let n=0;n<13;n++)D.ball(x+66*cos(n*.8),base+150+n*62,z+66*sin(n*.8),70,42,60,n%2?gold:0xffe08a);
      D.cyl(x,base+960,z,220,60,220,0x18a08e);D.cyl(x,base+1004,z,260,40,260,gold);
    });
-   row(-600,560,-80,330,(x,i,z)=>{for(let n=0;n<7;n++){const u=n/6-.5;D.box(x+u*520,base+640+330*u*u+7*sin(t+n),z,92,120,8,i%2?0xffcf5a:0xe03a4a,0,0,1.0*u)}D.push(x,base+610,z,0,0,.07*sin(t*1.5+i));D.cyl(0,-40,0,6,80,6,gold);D.ball(0,-120,0,110,120,110,0xffa83a);D.cyl(0,-64,0,64,14,64,gold);D.cyl(0,-178,0,64,14,64,gold);D.cone(0,-214,0,24,60,24,red);D.pop()});
+   row(-600,560,-80,330,(x,i,z)=>{for(let n=0;n<7;n++){const u=n/6-.5;D.box(x+u*520,base+640+330*u*u+7*sin(t+n),z,92,120,8,i%2?0xffcf5a:0xe03a4a,0,0,1.0*u)}D.push(x,base+610,z,0,0,.07*sin(t*1.5+i));D.cyl(0,-40,0,6,80,6,gold);D.ball(0,-120,0,110,120,110,0xffd98a);D.cyl(0,-64,0,64,14,64,gold);D.cyl(0,-178,0,64,14,64,gold);D.cone(0,-214,0,24,60,24,red);D.pop()});
    row(-430,380,30,220,(x,i,z)=>{if(i%2){D.cyl(x,base+60,z,150,120,150,0x8a1f38);D.cyl(x,base+124,z,166,16,166,gold);for(let n=0;n<8;n++)D.ball(x+34*cos(n*.8),base+150+14*sin(n*2),z+30*sin(n*.8),52,48,50,n%2?0xff7fa8:0xffd36a)}
      else{D.cyl(x,base+110,z,17,220,17,gold);D.cyl(x,base+222,z,90,16,90,0xffe08a);D.cone(x,base+262+6*sin(t*9+i),z,46,90+16*sin(t*11+i),46,0xff8a2a);D.cone(x,base+250,z+6,24,56,24,0xfff0a0)}});
  }
@@ -6561,7 +6731,7 @@ function scenery7(D,kit){
  const boats=()=>{row(-408,820,-t*92+634,321,(x,i,z)=>longtail(x,base,z,i))};
  starfield(s.stage===0?within(3):s.stage===2?within(3):s.stage===4?within(1):0);
  return [
-   [()=>{skyline();temples();houses();palms();parasols()},()=>{skyline();shophouses();row(-560,1100,294,439,(x,i,z)=>lanternGate(x,i,z));strings(-420,300,[red,0xffb52e])},mount,()=>{skyline();temples();shophouses();tents()}],
+   [()=>{skyline();temples();houses();palms();parasols()},()=>{skyline();shophouses();row(-600,2100,1050,520,(x,i,z)=>giantSwing7(D,x,base,z,.92,t));row(-440,520,t*46,200,(x,i,z)=>tuktuk7(D,x,base,z,1.05,[0x2f7fb8,0x2fa06a,0xe0a02c][mod(i,3)],i,t));strings(-380,300,[0xfff1c0,0xffd35a,0xff9ac0,0x8af0e0])},mount,()=>{skyline();temples();shophouses();tents()}],
    [()=>{skyline();temples();houses();palms();boats();row(-353,300,55,124,(x,i,z)=>{D.push(x,base+4*sin(t*2+i),z,0,.2*sin(i));D.box(0,10,0,170,26,54,0x7a4436);D.box(0,24,0,180,6,60,gold);for(let j=0;j<5;j++)D.ball(j*28-56,36,0,30,28,32,[0xf59a2e,0x8ccf4a,0xe9505c,0xf7d84a][mod(i+j,4)]);D.pop()})},stiltHouses,docks,estuary],
    [()=>{karsts();grove(-820,150,20,1.15);bush(-653,136,89,60,0x408764,0x35786b);grove(-440,210,-70,1)},jungle,cliffs,heavens],
    [()=>{skyline();station()},()=>{skyline();neon()},tunnel,harbour],
@@ -6581,7 +6751,7 @@ function weather7(D){
  }
  if(st===0&&(k=act(3))>.05||st===4&&(k=act(2))>.05)for(let i=0;i<22;i++){
    const x=viewX-200+(i*127.4+viewX*.73+sin(t*2+i)*22)%(W+450);
-   D.push(x,baseY-140+(i*193+31*t)%(H+485),-458-i*89%850,0,0,.11*sin(i+t*2),k);D.cyl(0,0,0,34,48,34,0xff6b26);D.cyl(0,-13,0,35,18,35,0xffcf45);D.cyl(0,-23,0,36,5,36,0xc83e29);D.pop();
+   D.push(x,baseY-140+(i*193+31*t)%(H+485),-458-i*89%850,0,0,.11*sin(i+t*2),k);D.cyl(0,0,0,36,42,36,0xffb45e);D.ball(0,21,0,36,18,36,0xffd99a);D.cyl(0,-14,0,35,16,35,0xffe9a8);D.ball(0,-22,0,15,16,15,0xfff6cf);D.pop();
  }
  if(st===1&&(k=act(1))>.05)glow(16,k,0xfff6a8);
  if(st===1&&(k=act(2))>.05){
@@ -6864,6 +7034,122 @@ function createWorld(){
 }
 const world7=createWorld()||fallback7();
 
+// Ornaments shared by the whole city. Everything here is drawn in the frame it
+// is called from: x to the right, y up, z toward the camera.
+
+// A phuang malai: a ring of marigolds, a jasmine knot and a rose at the end.
+function garland7(D,x,y,z,k=1,sway=0){
+ D.push(x,y,z,0,0,sway,k);
+ D.cyl(0,-7,0,4,14,4,0xfff4d8);
+ for(let i=0;i<8;i++){const a=i*PI/4;D.ball(15*sin(a),-30-17*cos(a),0,14,14,14,i%2?0xffa51f:0xffc63a)}
+ D.ball(0,-51,0,15,11,15,0xfffdf0);
+ for(const q of [-1,1])D.rod(q*3,-54,0,q*7,-70,0,5,0xfffdf0);
+ D.cone(0,-68,0,13,20,13,0xe8325a,PI);
+ D.pop();
+}
+// Marigolds strung in a curve between two points on the same front.
+function swag7(D,x0,x1,y,z,drop=26,step=15){
+ const n=Math.max(4,Math.round((x1-x0)/step));
+ for(let i=0;i<=n;i++){const u=i/n;D.ball(mix(x0,x1,u),y-drop*4*u*(1-u),z,12,12,11,i%4===0?0xfffbe8:i%2?0xff9a1c:0xffc233)}
+}
+// Lettering in the manner of Thai script: every letter starts from a little
+// loop, then runs up, over and down. Marks sit above the line.
+const LETTERS=[
+ // [strokes as x,y,w,h], loop at x,y, mark
+ [[[-8,0,4,20],[8,0,4,20],[0,10,18,4]],[-5,-7],0],
+ [[[-8,-1,4,20],[8,4,4,28],[0,-9,18,4]],[-5,8],0],
+ [[[-8,0,4,20],[0,10,14,4],[8,0,4,20],[2,-9,14,4]],[-4,1],1],
+ [[[0,1,4,18],[5,10,12,4],[10,1,4,20]],[-4,8],1],
+ [[[-2,4,4,28],[3,-10,10,4]],[4,-6],0],
+ [[[-8,0,4,20],[8,0,4,20],[0,-9,16,4],[0,2,4,16]],[-4,8],1]
+];
+function script7(D,x,y,z,k,c,seed,n=4,down=false){
+ for(let i=0;i<n;i++){
+   const [bars,[lx,ly],mark]=LETTERS[((seed*7+i*5+i*i)%LETTERS.length+LETTERS.length)%LETTERS.length];
+   D.push(x+(down?0:(i-(n-1)/2)*27*k),y-(down?(i-(n-1)/2)*37*k:0),z,0,0,0,k);
+   for(const [a,b,w,h] of bars)D.box(a,b,0,w,h,4,c);
+   D.cyl(lx,ly,1,9,5,9,c,PI/2);
+   if(mark){D.box(1,18,0,14,3.5,4,c);D.box(8,20,0,3.5,7,4,c)}
+   D.pop();
+ }
+}
+// A chula, the five pointed fighting kite, with its long paper tail.
+function chula7(D,x,y,z,k,c,id,t){
+ D.push(x,y,z,.12,.02,.16+.09*sin(t*1.5+id),k);
+ for(let i=0;i<5;i++){
+   const a=i*2*PI/5,l=i===0?196:i===1||i===4?172:142;
+   D.push(0,0,0,0,0,-a);
+   D.cone(0,l*.5,0,104,l,9,i%2?c:0xfff1cf);D.box(0,l*.44,7,5,l*.84,4,0x8a5b34);
+   D.ball(0,l*.36,8,30,38,5,i%2?0xffc53a:c);D.pop();
+ }
+ D.ball(0,0,4,92,92,14,c);D.ball(0,0,10,58,58,9,0xffc53a);D.ball(0,0,14,26,26,7,0xfff6df);
+ for(let i=0;i<9;i++){const w=sin(t*3.2-i*.7+id)*(5+i*3.4);D.box(w,-128-i*34,0,30-i*1.6,28,4,i%2?c:0xffc53a,0,0,.32*cos(t*3.2-i*.7+id))}
+ D.pop();
+}
+// The Giant Swing: two very tall masts leaning together on a white terrace,
+// braced at the foot, with a carved crest on top.
+function giantSwing7(D,x,y,z,k,t){
+ const red=0xc93a2c,dark=0x9c2a26,gold=0xffc04a,white=0xfff3dc;
+ D.push(x,y,z,0,.3,0,k);
+ D.box(0,16,0,420,32,190,white);D.box(0,44,0,360,26,150,0xe8d6b4);
+ for(const q of [-1,1]){
+   D.rod(q*112,50,0,q*62,800,0,26,red);
+   for(const j of [-1,1]){D.rod(q*150+0,50,j*46,q*84,430,0,17,dark);D.cyl(q*150,66,j*46,30,26,30,gold)}
+   D.cyl(q*112,70,0,40,34,40,gold);D.cone(q*62,838,0,26,92,20,gold);
+ }
+ // One slim beam under a pierced crest that rises to a point.
+ D.box(0,776,0,170,16,22,red);
+ for(let i=-3;i<=3;i++){const h=78-13*abs(i);D.cone(i*19,784+h/2,0,20,h,10,i%2?gold:red)}
+ for(const q of [-1,1])D.ball(q*104,774,0,44,17,12,gold,0,0,-q*.55);
+ for(const q of [-1,1])garland7(D,q*70,700,16,1.9,.07*sin(t*1.3+q));
+ D.pop();
+}
+// Wat Arun across the river: one great prang and its smaller companions.
+function prang7(D,x,y,z,k){
+ const c=0xfff0d2,shade=0xe6cfa6,gold=0xffc04a,jewel=[0x2fa08f,0xe8708a,0x4f8fc8];
+ const spire=(a,b,w,h)=>{
+   for(let i=0;i<4;i++){const u=i/4;D.box(a,h*(.07+.13*i),b,w*(1.5-.26*i),h*.14,w*(1.5-.26*i),i%2?shade:c);D.box(a,h*(.13+.13*i),b,w*(1.56-.26*i),h*.018,w*(1.56-.26*i),gold);
+     for(let j=-2;j<=2;j++)D.box(a+j*w*.2*(1-u*.5),h*(.07+.13*i),b+w*(.76-.13*i),w*.08,h*.06,3,jewel[(i+j+3)%3])}
+   D.ball(a,h*.68,b,w*.62,h*.46,w*.62,c);for(let j=0;j<4;j++)D.cyl(a,h*(.56+.08*j),b,w*(.66-.05*j),h*.02,w*(.66-.05*j),j%2?gold:shade);
+   D.cone(a,h*.98,b,w*.2,h*.2,w*.2,gold);
+ };
+ D.push(x,y,z,0,.2,0,k);D.box(0,14,0,620,40,420,shade);D.box(0,40,0,560,16,370,c);
+ spire(0,0,170,640);for(const q of [-1,1])for(const j of [-1,1])spire(q*200,j*120,74,300);
+ D.pop();
+}
+function tuktuk7(D,x,y,z,k,c,id,t){
+ D.push(x,y+2*abs(sin(t*9+id)),z,0,.1,0,k);
+ for(const q of [-66,70])for(const j of q<0?[0]:[-1,1]){D.cyl(q,18,j*38,38,14,38,0x2a2547,PI/2);D.cyl(q,18,j*38+6,20,8,20,0xd8dde8,PI/2)}
+ D.box(16,38,0,140,24,86,c);D.box(16,28,0,150,8,90,0xffd35a);
+ D.box(-58,46,0,38,40,54,c);D.ball(-80,52,0,20,20,20,0xfff3b8);D.rod(-52,66,0,-34,96,0,6,0x3a3560);
+ D.box(56,72,0,44,56,84,0x3a3560);D.box(32,58,0,50,14,78,0xe8485a);
+ for(const q of [-44,74])for(const j of [-1,1])D.rod(q,56,j*38,q+4,146,j*38,6,0xd8dde8);
+ D.box(18,150,0,158,12,100,c);D.box(18,160,0,128,10,84,0xffd35a);D.box(-62,148,0,8,18,72,0xfff6df);
+ script7(D,18,38,46,.52,0xfff6df,id,4);
+ D.ball(-18,92,0,32,32,32,0xd99a6c);D.ball(-18,64,0,44,44,46,0x3f8fc0);D.ball(-18,103,0,36,16,36,0x2a2547);
+ D.pop();
+}
+// Royal barge: a long gilded hull, a swan at the bow, and a crew in step.
+function barge7(D,x,y,z,k,c,id,t){
+ D.push(x,y+5*sin(t*1.1+id),z,0,.1,.012*sin(t+id),k);
+ const gold=0xffc04a;
+ D.box(0,24,0,520,34,58,c);D.box(0,42,0,540,9,66,gold);D.box(0,12,0,470,16,48,0x5a2434);
+ for(let i=0;i<8;i++)D.box(-220+i*62,27,31,30,14,4,gold,0,0,PI/4);
+ for(const q of [-1,1])D.rod(q*250,30,0,q*330,92,0,30,c);
+ D.rod(-326,90,0,-352,170,0,24,gold);D.rod(-352,170,0,-334,232,0,19,gold);
+ D.ball(-342,246,0,48,34,30,gold);D.cone(-378,240,0,16,40,16,0xe8485a,0,0,PI/2);D.ball(-350,252,13,9,9,6,0x2a2547);
+ for(let i=0;i<4;i++)D.cone(-322+i*9,274-i*7,0,12,34-i*5,10,i%2?0xe8485a:gold,0,0,-.35*i);
+ garland7(D,-382,234,0,1.1,.12*sin(t*2+id));
+ D.rod(330,90,0,372,156,0,18,gold);D.cone(380,184,0,24,64,16,gold,0,0,-.3);
+ for(const q of [-1,1])for(const j of [-1,1])D.cyl(q*52,96,j*24,7,104,7,gold);
+ D.box(0,152,0,150,12,82,0xe8485a);D.cone(0,190,0,128,70,74,gold);D.cone(0,240,0,16,54,16,gold);D.box(0,142,42,140,10,4,gold);
+ for(let i=0;i<8;i++){if(i===3||i===4)continue;const u=-206+i*59,a=.5*sin(t*2.1);
+   D.ball(u,68,0,30,42,28,0xe8485a);D.ball(u,98,0,24,25,24,0xc98a5c);D.cone(u,116,0,26,24,26,0xb8322f);
+   D.rod(u,72,16,u-34*a,10,60,5,gold);D.ball(u-37*a,2,62,18,24,5,gold)}
+ for(let n=0;n<4;n++)D.ball(-210+n*150+(t*70)%150,2,54+10*n,96-14*n,6,22,0xc8f2ea);
+ D.pop();
+}
+
 // Everyone on the roofs who is not a cook. Each has its own outline and its
 // own way of moving, so it can be told apart long before it matters.
 // All of them face left, toward the bird, with their feet at the origin.
@@ -6950,43 +7236,42 @@ function critter7(D,e,dead=false){
    }
    for(const j of [-1,1]){D.ball(20,14,j*19,19,20,17,d);D.ball(13,17,j*24,12,13,9,0xffe04a);D.ball(9,17,j*27,5,10,5,ink)}
  }else if(e.type==='lantern'){
-   const sky=s.stage===2,sway=.09*sin(t*1.9+n),pulse=.5+.5*sin(t*3+n);
-   const c=sky?0xffc65a:s.stage===3?0x37d9ff:[0xe8323e,0xf0a21d,0xd8388a][n%3];
+   // A khom loi, the paper sky lantern, lit from underneath.
+   const sway=.09*sin(t*1.9+n),pulse=.5+.5*sin(t*3+n),c=[[0xffd98a,0xffe9b8],[0xffb45e,0xffd08a],[0xffc4d0,0xffe2e6],[0x9fe6f0,0xd2f8fa]][s.stage===3?3:s.stage===2?0:n%3];
    D.push(0,0,0,0,0,sway,1.14);
-   if(sky){
-     D.cyl(0,20,0,54,34,54,c);D.ball(0,37,0,54,24,54,0xffdf8e);D.cone(0,-1,0,48,18,48,0xe88a34,PI);D.ball(0,1,0,22,18+7*pulse,22,0xfff2a8);
-     for(let i=0;i<6;i++)D.box(27*cos(i*PI/3),20,27*sin(i*PI/3),4,34,4,0xd97b2c);
-   }else{
-     D.ball(0,20,0,62,46,62,c);D.ball(0,20,0,64,30+3*pulse,64,s.stage===3?0x8af4ff:0xff8a3a);
-     D.cyl(0,42,0,31,7,31,0xffc53a);D.cyl(0,-3,0,31,7,31,0xffc53a);
-     for(let i=0;i<8;i++){const a=i*PI/4;D.ball(31*cos(a)*.93,20,31*sin(a)*.93,3.5,38,3.5,0xffd76a)}
-     D.cyl(0,-13,0,4,14,4,0xffc53a);D.cone(0,-26,0,12,20,12,c);
-   }
+   D.cyl(0,20,0,54,34,54,c[0]);D.ball(0,37,0,54,24,54,c[1]);D.cone(0,-1,0,48,18,48,dim7(c[0],.86),PI);D.ball(0,1,0,22,18+7*pulse,22,0xfff2a8);
+   for(let i=0;i<6;i++)D.box(27*cos(i*PI/3),20,27*sin(i*PI/3),4,34,4,dim7(c[0],.8));
+   D.cyl(0,4,0,51,5,51,0xff9a3c);
    D.pop();
  }else if(e.type==='lion'){
-   // Two dancers under one cloth. The second one is always half a step late.
-   const a=leg,b=dead?0:3*sin(a*2),hurt=flash?1:0,c=e.hp<2||dead?0xffa52e:0xe22c3e,trim=0xffd84a;
+   // Two dancers under one patchwork cloth, led by a Phi Ta Khon ghost mask.
+   // The second one is always half a step late.
+   const a=leg,b=dead?0:3*sin(a*2),hurt=flash?1:0,weak=e.hp<2||dead,patch=weak?[0xffb84a,0xffd98a,0xf08a5a,0xfff0c8,0xe8c04a]:[0xe8325a,0x2fa0c8,0xffc233,0x8a55d0,0x2fae78],cream=0xfff4d8;
    for(const [x,ph] of [[-20,0],[34,1.4]])for(const j of [-1,1]){
      const w=12*sin(a+ph+(j>0?PI:0)),u=6*Math.max(0,cos(a+ph+(j>0?PI:0)));
-     D.rod(x,28,j*11,x+w,6+u,j*12,13,c);D.cyl(x+w,11+u,j*12,17,6,17,0xfff4d8);D.ball(x+w-3,4+u,j*12,20,9,13,ink);
+     D.rod(x,28,j*11,x+w,6+u,j*12,13,patch[j>0?3:1]);D.cyl(x+w,11+u,j*12,17,6,17,0xffc233);D.ball(x+w-3,4+u,j*12,20,9,13,ink);
    }
    for(let i=0;i<5;i++){
      const x=50-i*17,y=43+b+4*sin(a*2-i*.9);
-     D.ball(x,y,0,37,43,56,i%2?trim:c);D.ball(x,y-18,0,34,12,59,0xfff4d8);
+     D.ball(x,y,0,37,43,56,patch[i]);D.ball(x,y+16,0,30,16,42,patch[(i+2)%5]);
+     for(const j of [-1,1])D.box(x,y-1,j*27,15,15,5,patch[(i+3)%5],0,0,.3*(i%2?1:-1));
+     for(const j of [-1,1])D.cone(x,y-26,j*20,13,16,9,patch[(i+1)%5],PI);
    }
-   D.rod(62,48,0,78,72+6*sin(t*8),0,10,trim);D.ball(80,76+6*sin(t*8),0,20,18,20,0xfff4d8);
-   D.push(-32,56+b+(dead?0:4*sin(a*2+1)),0,0,0,.09*sin(a)-.18*hurt);
-   D.ball(0,0,0,62,60,66,c);D.ball(-7,-17,0,57,24,62,0xfff4d8);
-   const jaw=.5+.5*sin(a*2);
-   D.box(-22,-12,0,34,8,52,0x7a1530);D.ball(-20,-19-8*jaw,0,38,13,50,trim);
-   for(let i=-2;i<=2;i++)D.box(-37,-8,i*9,5,7,7,0xffffff);
-   D.ball(-31,3,0,17,16,22,0x19a994);
+   // Cowbells on the belt announce them from down the street.
+   for(let i=0;i<3;i++)D.cone(44-i*26,25+b+2*sin(a*3+i),29,11,13,11,0xffd24a);
+   D.push(-32,58+b+(dead?0:4*sin(a*2+1)),0,0,0,.09*sin(a)-.18*hurt);
+   D.ball(0,0,0,44,66,58,cream);D.ball(-6,-2,0,42,60,54,weak?0xffe0a0:0xfff8e8);
+   // Long curved nose, wide painted eyes and a grin from ear to ear.
+   for(let i=0;i<5;i++)D.ball(-24-i*8,3+i*i*1.3,0,17-i*2,17-i*2,15-i*2,i%2?0xffc233:0xe8325a);
+   D.ball(-19,-17,0,22,17,42,0x7a1530);for(let i=-2;i<=2;i++)D.box(-28,-15,i*7,5,8,5,0xffffff);
    for(const j of [-1,1]){
-     D.ball(-20,17,j*18,27,29,20,trim);D.ball(-25,17,j*22,20,hurt?5:21,15,0xffffff);if(!hurt)D.ball(-32,17,j*24,10,12,8,ink);
-     D.ball(-13,33,j*18,34,10,16,0x19a994,0,0,-.3);D.ball(14,16,j*33,20,26,9,0xfff4d8,j*.4);
+     D.ball(-17,14,j*16,18,25,18,0x2fae78);D.ball(-21,14,j*17,15,hurt?5:19,14,0xffffff);if(!hurt)D.ball(-27,14,j*18,8,11,7,ink);
+     D.rod(-19,30,j*7,-13,31,j*25,5,0xe8325a);D.ball(-16,-5,j*22,13,13,9,0xe8325a);D.ball(3,2,j*29,16,27,8,0xffc233,j*.4);
    }
-   D.cone(2,41,0,19,26,19,0x19a994);D.ball(2,53,0,12,12,12,trim);
-   for(let i=0;i<5;i++)D.ball(20+4*i,28-i*10,0,17,16,48-i*4,i%2?trim:0xfff4d8);
+   // The tall hat is a bamboo steamer for sticky rice, worn upside down.
+   D.cone(4,60,0,38,74,38,0xd9a55c);D.cone(4,57,0,41,60,41,0xe8bd78,0,0,0);D.cyl(3,31,0,46,8,46,0xe8325a);
+   for(let i=0;i<3;i++)D.cyl(4,44+i*13,0,31-i*8,4,31-i*8,i%2?0x2fa0c8:0xb87a3a);
+   D.ball(4,97,0,10,10,10,0xffc233);
    D.pop();
  }
 }
@@ -7055,8 +7340,8 @@ function cast7(D){
      const plant=Math.max(0,1-(wall?.wait??1)/.16);
      return [.24,.52,1.8+.8*sin(time*7)-4*plant,0,0,.68,.68,0,5,0,8,5,0];
    }
-   // Belly down, feet trailing, wings swept back.
-   if(n==='duck')return [-1.02,.30,-15,0,.05*sin(time*13),-.42,-.42,-24,9,-1.1,-17,14,-1.0];
+   // Feet first, leaning back, eyes on the way out. One wing drags for balance.
+   if(n==='duck')return [.50+.03*sin(time*19),.24,-14.5+.8*sin(time*31),.12,.04*sin(time*13),-.9,-.55,31,7,.55,21,5,.3];
    // Hands on, knees up, legs whipping through to the far side.
    if(n==='vault'){
      const u=vault?.u??1,k=sin(PI*u);
@@ -7082,7 +7367,7 @@ function cast7(D){
  const weights={},P=new Array(13).fill(0);
  let sum=0;
  for(const n of ['run','idle','air','kick','slip','wall','climb','vault','duck','cheer','zip']){
-   const w=ease(rig,n,n===mode?1:0,n==='kick'?34:mode==='wall'||mode==='climb'||mode==='vault'?34:mode==='run'||mode==='duck'?27:20);
+   const w=ease(rig,n,n===mode?1:0,n==='kick'?34:n==='duck'||mode==='duck'||rig.mode==='duck'?42:mode==='wall'||mode==='climb'||mode==='vault'?34:mode==='run'||mode==='duck'?27:20);
    weights[n]=w;
    if(w<.004)continue;
    sum+=w;const q=pose(n);
@@ -7098,9 +7383,12 @@ function cast7(D){
  else if(rig.ground&&!s.ground&&s.vy<-100)bump=2.9;
  else if(!s.ground&&(rig.vy||0)>60&&s.vy<-250)bump=4.6;
  if(mode==='wall'&&rig.mode!=='wall')bump=-2.6;
+ // Drop into a slide, spring back up out of it.
+ if(mode==='duck'&&rig.mode!=='duck')bump=-2.2;
+ if(mode==='run'&&rig.mode==='duck')bump=3.2;
  if(frameDt>0){rig.ground=s.ground;rig.vy=vy;rig.mode=mode}
  const calm=reduced?.3:1;
- const stretch=clamp(spring(rig,'body',mode==='duck'?-.17:airborne&&!glide?clamp(abs(vy)/900,0,1)*.085*calm:0,25,.36,bump*calm),-.24,.24);
+ const stretch=clamp(spring(rig,'body',mode==='duck'?-.2:airborne&&!glide?clamp(abs(vy)/900,0,1)*.085*calm:0,25,.36,bump*calm),-.24,.24);
  // Loose parts lag behind the body and settle a moment later.
  const drag=clamp(-vy*.0011,-.75,.75);
  const comb=spring(rig,'comb',drag*.22,29,.2);
@@ -7226,7 +7514,7 @@ function cast7(D){
  }
  function cook(e,x,y,z,roll,scale,stunned){
    const type=e.type;
-   const er=rigOf(e.from||e),g=(k,to,rate=17)=>ease(er,k,to,rate);
+   const er=rigOf(e.from?.type?e.from:e),g=(k,to,rate=17)=>ease(er,k,to,rate);
    const lid=type==='lid', boss=type==='boss';
    const coat=e.gold?0xe64235:({wok:0xf93b21,lid:0x1664ea,roll:0x009556,high:0x9531c8,spike:0x6d8f1c,boss:0xb01639})[type];
    const trim=lid?0x6cffff:lemon;
@@ -7483,7 +7771,7 @@ function skins7(D,u){
  };
  const cloister=()=>{
    stone(0xd98a62,0xe89c70,0xffc24a,0xa8483e,0xf0b04a,(x,j)=>{box(x,-196,80,74,130,4,0xffb85a);box(x,-196,83,8,130,4,0x7a2f34);for(const n of [-1,1])box(x,-196+n*34,83,74,8,4,0x7a2f34)});
-   run(150,(x,d,j)=>{for(let n=0;n<3;n++)box(x,-22-n*13,90,54-n*4,13,3,[0xd8323e,0xffd24a,0x2fa08f][(j+n)%3],.1*sin(time*3+j))});
+   run(150,(x,d,j)=>{for(let n=0;n<3;n++)box(x,-22-n*13,90,54-n*4,13,3,[0xffb52e,0xfff1d0,0xffd24a][(j+n)%3],.1*sin(time*3+j))});
  };
  const marble=()=>{
    stone(0xe4f4f0,0xf6fffb,0x57c9b8,0xcfe6e6,0x3fa89c,(x,j)=>{ball(x,-196,80,70,70,12,0x2f8f98);for(let n=0;n<6;n++)ball(x+19*cos(n*1.05),-196+19*sin(n*1.05),88,26,15,6,n%2?0xff9fcb:0xffd6e8,0,0,n*1.05);ball(x,-196,92,16,16,6,gold)});
@@ -7546,17 +7834,8 @@ function platforms7(D) {
  function beam(y,z,h,d,c,inset=0){
    box(M,y,z,w-2*inset,h,d,c);
  }
- function lamp(x,y,z,j,size=1){
-   D.push(x,y,z,0,0,.074*sin(time*2.8+j+i),size);
-   cyl(0,-8,0,5,16,5,ink);
-   ball(0,-32,0,39,42,39,0xf14424);
-   cyl(0,-32,0,40,21,40,0xff7229);
-   cyl(0,-32,0,41,4,41,0xffc029);
-   ball(-7,-26,17,7,10,3,0xffe383);
-   for(const a of [-12,-52])cyl(0,a,0,22,7,22,gold);
-   D.cone(0,-65,0,9,21,9,red);
-   D.pop();
- }
+ // Flower garlands hang from the eaves where another town would have lamps.
+ function lamp(x,y,z,j,size=1){garland7(D,x,y,z,size*.86,.074*sin(time*2.8+j+i))}
  // The pale running surface, thin shadow reveal and continuous front rail
  // distinguish the playable edge even when looking down into a narrow gap.
  function tiles(tone,light,edge,unit=78){
@@ -7727,8 +8006,8 @@ function platforms7(D) {
  }
  function palace(){
    tiles(0xffbe55,0xffdc82,gold);
-   beam(-557,0,1068,127,0x461328,6);
-   beam(-61,0,85,158,0xad1930,3);
+   beam(-557,0,1068,127,0xe9d6b4,6);
+   beam(-61,0,85,158,0x17705f,3);
    for(const y of [-28,-92]){
      beam(y,0,12,165,0xc87119);
      beam(y+3,83,5,5,gold);
@@ -7736,7 +8015,7 @@ function platforms7(D) {
    run(169,(x,d,j)=>{
      const c=(i+j)%3===2?0x04b6aa:0xed3b23;
      box(x,-60,83,42,42,8,gold,0,0,.785);
-     box(x,-60,89,30,30,7,0x7f1931,0,0,.785);
+     box(x,-60,89,30,30,7,0xfff3d8,0,0,.785);
      box(x,-60,93,21,21,7,c,0,0,.785);
      ball(x-3,-56,97,6,11,4,pale,0,0,-.5);
      for(const q of [-1,1]){
@@ -7744,7 +8023,7 @@ function platforms7(D) {
        ball(x+q*d*.24,-52,83,d*.21,9,7,0xffcd50,0,0,q*.62);
        ball(x+q*d*.22,-71,84,d*.2,7,7,0xf68b1d);
      }
-     cyl(x,-497,69,37,798,37,0xb32330);
+     cyl(x,-497,69,37,798,37,0xfff3dc);
      for(const h of [-111,-126,-210,-292])cyl(x,h,69,h===-111?58:45,h===-111?19:10,h===-111?58:45,gold);
      if(j)lamp(x-d*.5,-97,87,j,1.22);
    },7);
@@ -7847,10 +8126,9 @@ function platforms7(D) {
      }
      D.push(x,-51,69,0,0,.09*sin(2*time+j));
      box(0,-18,0,3,40,3,gold);
-     box(0,-33,0,24,24,10,0xe5443b,0,0,.785);
-     box(0,-33,6,12,12,4,gold,0,0,.785);
-     D.cone(0,-63,0,16,38,16,red);
-     cyl(0,-52,0,13,7,13,gold);
+     // Little brass temple bells, each with a leaf to catch the wind.
+     D.cone(0,-36,0,27,30,27,gold);ball(0,-24,0,17,15,17,0xffd76a);cyl(0,-50,0,29,5,29,0xd89a2a);
+     box(0,-68,0,3,30,3,gold);D.cone(0,-86,0,18,20,4,0xffd76a);D.cone(0,-101,0,18,14,4,0xffd76a,PI);
      D.pop();
    },11);
  }
@@ -7924,17 +8202,20 @@ function platforms7(D) {
    for(const y of [-15,-28])for(const q of [-1,1])
      box(M+q*6,y,74,17,5,4,y===-15?0xffffcd:gold,0,0,-q*.58);
  }
- function lowBeam(){
+ function lowBeam(p){
+   // Under another floor the sign hangs from that floor.
+   const reach=p.p.clear<1e3?p.p.clear-100:p.p.cap?RISE-122:1e3;
    for(const q of [-1,1]){
      const x=M+q*(M-23);
      // Two cables, nearly straight, extend past the tall portrait viewport.
      for(let j=0;j<4;j++){
        const from=x+q*j*j,to=x+q*(j+1)*(j+1);
-       D.rod(from,j*90,-8,to,(j+1)*90,-8,11,ink);
+       if(j*90>reach)break;
+       D.rod(from,j*90,-8,to,Math.min(reach,(j+1)*90),-8,11,ink);
        cyl(from,j*90+10,-8,17,20,17,steel);
        cyl(from,j*90+16,-8,18,6,18,0xb7966a);
      }
-     D.rod(x+q*16,360,-8,x+q*40,1620,-8,11,ink);
+     if(reach>360)D.rod(x+q*16,360,-8,x+q*40,1620,-8,11,ink);
      box(x,5,0,28,16,43,steel);
    }
    beam(-22,0,44,95,ink);
@@ -7959,10 +8240,10 @@ function platforms7(D) {
  const inside=[kitchen,dock,teaHouse,carriage,banquet][s.stage];
  for(const list of [s.roofs,s.decks,s.ceilings||[]]){
    for(const p of list){
-     if(p.r<viewX-220||p.l>viewX+W+220)continue;
+     if(p.role||p.r<viewX-220||p.l>viewX+W+220)continue;
      L=p.l;w=p.r-L;M=w/2;i=p.i||0;k=p.kind||0;
      D.push(L,-p.y,0);
-     if(p.ceiling)lowBeam();
+     if(p.ceiling)lowBeam(p);
      else if(p.nest)nest();
      else if(p.gad){D.pop();continue}
      else if(p.deck)floating();
@@ -7972,6 +8253,172 @@ function platforms7(D) {
    }
  }
 }
+
+// Split levels: the street, what is under it and the walkway above. The near
+// side is cut away like a doll's house so every floor can be read at a glance.
+const looks7={
+ //          street a, b   edge      low a, b     wall      wall trim  mass      post
+ market: [0xf4a454,0xffb65e,0xffa533,0,0,0x8a3d4a,0xffc874,0x642438,0x9c4a34],
+ kitchen:[0xf4a454,0xffb65e,0xffa533,0xf3d9b8,0xc7705a,0x8c4a58,0xffb45e,0x4a2438,0x7a3a34],
+ cave:   [0xf3d9a0,0xffe6b4,0xffbd35,0xb9a58c,0xd2bd9c,0x5b5480,0x8f82b8,0x3b355c,0x7a6a8a],
+ pier:   [0xc98a4e,0xd49a5c,0xe8b06a,0xb87a48,0xc98a56,0x3f7f86,0xf0d9a0,0x5a3c2c,0x7a5236],
+ hold:   [0x8494a8,0x98a8ba,0xffc23a,0x7c8798,0x92a0b4,0x35536f,0xf08a3a,0x22364a,0x4a6a88],
+ jungle: [0xd49a5c,0xe0ac6c,0x8fcf5a,0xb8a070,0xcbb684,0x3f7a5e,0x9bd06a,0x3a5a44,0x6f8f4a],
+ metro:  [0xb7cadc,0xe7eff2,0xffbe4c,0xd6dde8,0xf4f7fb,0xe4eaf2,0x2f6fd0,0x3a4266,0x8f9cc0],
+ vault:  [0xffd88a,0xffe9b4,0xffc23a,0xf0d9b0,0x9c3a4c,0x9a2f48,0xffc04a,0x4a1630,0xd89a3a]
+};
+function floors7(D){
+ const t=reduced?0:time,ink=0x2b2040,gold=0xffc04a,cream=0xfff3d8;
+ const shown=(a,b)=>b>viewX-190&&a<viewX+W+190;
+ // The rail the bird runs on curves through a split, so floors come in pieces.
+ const run=(a,b,step,fn)=>{const n=Math.max(1,Math.round((b-a)/step)),d=(b-a)/n;for(let i=0;i<n;i++){const x=a+d*(i+.5);if(shown(x-d,x+d)){D.push(x,0,0);fn(d,i,n,x);D.pop()}}};
+ const deck=(a,b,y,c1,c2,edge,deep=26,wide=156)=>run(a,b,66,(d,i)=>{
+   D.box(0,y-deep/2-7,-22,d+2,deep-10,wide-44,ink);D.box(0,y-3,0,d-1.4,6,wide,i%2?c1:c2);
+   D.box(0,y-4,wide/2+2,d+1,7,7,0xffeb93);D.box(0,y-15,wide/2+3,d+1,14,8,edge);
+ });
+ for(const q of s.splits){
+   if(!shown(q.l-260,q.r+60))continue;
+   const [s1,s2,edge,l1,l2,wall,trim,mass,post]=looks7[q.theme],open=q.theme==='pier'||q.theme==='jungle',y=-q.y,seed=q.i;
+   const streets=s.floors.filter(f=>f.i===q.i&&f.role==='street'),ups=s.floors.filter(f=>f.i===q.i&&f.role==='high');
+   for(const f of streets)deck(f.l,f.r,y,s1,s2,edge);
+   if(q.low===null){
+     // Nothing to enter below: shutters and doorways, or open stilts.
+     if(open)run(q.l,q.r,150,(d,i)=>{for(const j of [-1,1])D.cyl(-d/2+10,y-420,j*56,20,800,20,post);D.rod(-d/2+10,y-150,56,d/2,y-30,56,10,trim)});
+     else{
+       run(q.l,q.r,170,(d,i)=>{
+         D.box(0,y-420,0,d+2,790,136,mass);D.box(-d/2+8,y-130,72,18,214,14,post);
+         D.box(6,y-122,70,d-34,168,8,i%3===1?0x3a2038:wall);
+         if(i%3===1){D.box(6,y-140,75,d-50,120,4,0xffb45e);for(const j of [-1,1])D.ball(6+j*30,y-92,79,26,30,8,j>0?0xffe08a:0xe8485a)}
+         else for(let j=0;j<7;j++)D.box(6,y-52-j*22,76,d-44,3,4,trim);
+         if(i%3===0)script7(D,6,y-66,84,.8,0xfff3d8,seed+i,4);
+         swag7(D,-d/2,d/2,y-30,86,20,17);
+       });
+     }
+   }else{
+     const Y=-q.low,H0=DROP-SLAB,wood=open;
+     deck(q.l,q.r,Y,l1,l2,trim);
+     if(open)run(q.l,q.r,170,(d,i)=>{
+       for(const j of [-1,1])D.cyl(-d/2+8,Y-330,j*58,20,620,20,post);
+       D.rod(-d/2+8,Y-120,58,d/2,Y-26,58,9,trim);
+     });
+     else run(q.l,q.r,240,(d,i)=>{D.box(0,Y-450,0,d+2,850,146,mass);for(let j=0;j<4;j++)D.ball(-d/2+30+j*58,Y-70-46*((i+j*2)%4),72,34,18,10,dim7(mass,1.35))});
+     // Everything on the far wall, one bay at a time.
+     run(q.l,q.r,164,(d,i,n,x)=>room7(D,q,x,d,i,n,Y,H0,{wall,trim,post,mass,seed,t,open}));
+     if(!open&&q.kind==='cellar')run(q.r-6,q.r,6,()=>D.box(0,Y+DROP/2,-40,8,DROP,90,mass));
+     // The opening glows, so the way down is never a black hole.
+     const well=[[q.l+4,q.l+WELL-6],...q.holes];
+     for(const [a,b] of well){
+       if(!shown(a,b))continue;const m=(a+b)/2;
+       D.push(m,0,0);
+       for(let j=0;j<3;j++){const u=((t*.8+j/3)%1),k=sin(PI*u);for(const z of [-1,1])D.box(z*15,Y+DROP-40-u*140,-20,40*k+2,10,6,0xffe36a,0,0,z*.62)}
+       D.pop();
+     }
+   }
+   for(const [k,f] of ups.entries()){
+     deck(f.l,f.r,y+RISE,dim7(s1,.98),s2,q.theme==='metro'?0x2f6fd0:q.theme==='vault'?0x1f9a86:0xe8643a,20,104);
+     run(f.l,f.r,212,(d,i,n,x)=>{
+       const foot=streets.some(z=>x-d/2+8>z.l&&x-d/2+8<z.r)?y:q.low===null?y:-q.low,h=y+RISE-22-foot;
+       D.cyl(-d/2+8,foot+h/2,-58,13,h,13,post);D.box(-d/2+8,y+RISE-30,-30,12,12,70,post);
+       D.rod(-d/2+8,y+RISE-70,-56,-d/2+52,y+RISE-24,-56,8,post);
+       swag7(D,-d/2+4,d/2-4,y+RISE-24,56,24,18);
+       if(i%2===k%2)garland7(D,0,y+RISE-46,56,.78,.09*sin(t*2+i));
+       for(const j of [-.5,0,.5])D.rod(j*d,y+RISE,-46,j*d,y+RISE+38,-46,5,post);
+       D.rod(-d/2,y+RISE+38,-46,d/2,y+RISE+38,-46,7,trim);
+     });
+     for(const x of [f.l+5,f.r-5])if(shown(x,x)){D.push(x,y+RISE,0);D.box(0,-9,0,11,20,112,gold);D.pop()}
+   }
+   signpost7(D,q,y,t);
+ }
+ // Stone steps with a gold lip.
+ for(const b of s.blocks)if(b.stair&&shown(b.l,b.r)){
+   const x=(b.l+b.r)/2,h=b.b-b.y,[a,c,edge]=looks7[b.p.theme];
+   D.push(x,-b.b,0);D.box(0,h/2,0,64.5,h,138,dim7(a,.72));D.box(0,h-4,0,64,8,146,c);D.box(-29,h-5,2,7,9,148,edge);
+   D.box(4,h/2-6,71,40,Math.max(4,h-26),4,dim7(a,.6));D.pop();
+ }
+}
+// Where the roads part: up for a hold, across for a tap, down for nothing.
+function signpost7(D,q,y,t){
+ const x=q.l-178;if(x<viewX-160||x>viewX+W+160)return;
+ D.push(x,y,-64);
+ D.cyl(0,82,0,12,164,12,0x7a3a34);D.ball(0,168,0,20,20,20,0xffc04a);
+ const plate=(h,c,a)=>{D.push(8,h,8,0,-.12,0);D.box(0,0,0,86,34,8,0x2b2040);D.box(0,0,3,78,27,8,c);
+   D.push(0,0,9,0,0,a);D.box(-8,0,0,30,7,4,0xfffbe8);for(const j of [-1,1])D.box(9,j*6,0,20,7,4,0xfffbe8,0,0,-j*.72);D.pop();D.pop()};
+ if(q.high!==null)plate(138,0xf0503c,PI/2);
+ plate(q.high!==null?98:120,0x1fa08e,0);
+ if(q.low!==null)plate(q.high!==null?58:80,0x7a55d8,-PI/2);
+ D.pop();
+}
+function room7(D,q,x,d,i,n,Y,h,{wall,trim,post,mass,seed,t,open}){
+ const cover=!q.holes.some(([a,b])=>x+d/2>a&&x-d/2<b)&&x-d/2>q.l+WELL-40&&x+d/2<(q.kind==='cellar'?q.r-90:q.r-150),k=(i*3+seed)%5,z=-92;
+ const {box,ball,cyl,cone,rod}=D;
+ if(open){
+   // A landing under the walkway: posts, nets and what the tide brings.
+   for(const j of [-1,1])rod(j*d/2,Y,-64,j*d/2,Y+h,-64,12,post);
+   rod(-d/2,Y+44,-60,d/2,Y+44,-60,8,trim);
+   if(q.theme==='pier'){
+     if(k===0){rod(-50,Y+h-8,-60,50,Y+h-8,-60,6,post);for(let j=0;j<5;j++){rod(-44+j*22,Y+h-10,-58,-44+j*22,Y+h-34,-58,2,0xfff3d8);ball(-44+j*22,Y+h-52+3*sin(t*2+j),-58,13,36,8,j%2?0xb7d3d8:0xe89a6a)}}
+     else if(k===1){cone(0,Y+42,-54,74,84,60,0xc99a5a);for(let j=0;j<4;j++)cyl(0,Y+10+j*18,-54,72-j*15,4,60-j*12,0x8a5b34)}
+     else if(k===2){for(let j=0;j<4;j++)cyl((j%2)*46-24,Y+22+(j>1?38:0),-58,44,38,44,j%2?0xf0803a:0x3f9fb0)}
+     else if(k===3){for(let j=-3;j<=3;j++){rod(j*20,Y+h-6,-62,j*17,Y+70,-62,2.5,0xcfe8dc);rod(-60,Y+88+(j+3)*18,-62,60,Y+88+(j+3)*18,-62,2.5,0xcfe8dc)}for(let j=0;j<4;j++)ball(-51+j*34,Y+66,-60,15,15,15,0xff7a3a)}
+     else{ball(0,Y+27,-60,58,54,46,0x9c5a3a);cyl(0,Y+52,-60,38,8,32,0x5a2f28);cyl(0,Y+58,-60,44,5,38,0xc98a5a)}
+   }else{
+     const g=[0x3f9a5c,0x5fb868,0x2f8058];
+     for(let j=0;j<4;j++){const a=-.9+.6*j+.05*sin(t*1.4+j+i);ball(38*sin(a)+(k-2)*12,Y+20+28*cos(a),-62,18,64,8,g[j%3],0,0,-a)}
+     for(let j=0;j<3;j++){const v=70+30*sin(i*3+j*2);rod(-40+j*40,Y+h,-60,-40+j*40+4*sin(t+j),Y+h-v,-60,5,g[2]);ball(-40+j*40+4*sin(t+j),Y+h-v,-58,18,16,12,[0xff8fc0,0xffd35a,0xffffff][(i+j)%3])}
+     if(k===1){ball(0,Y+24,-66,66,50,40,0x8fa79a);ball(14,Y+44,-60,40,14,30,0x6fae58)}
+   }
+   return;
+ }
+ const top=cover?h:h+SLAB;
+ box(0,Y+top/2,z,d+1,top,14,wall);
+ box(0,Y+9,z+9,d+1,18,8,dim7(wall,.7));
+ if(cover)box(0,Y+h-8,z+10,d+1,14,10,trim);
+ if(q.theme==='kitchen'){
+   box(-d/2,Y+h/2,z+14,16,h,24,post);
+   for(let r=0;r<2;r++)for(let j=0;j<4;j++)box(-d/2+24+j*38,Y+34+r*22,z+9,34,18,3,(j+r)%2?0xffe9c6:0x2f9a94);
+   box(4,Y+118,z+22,d-34,8,34,0xd98a4a);
+   for(let j=0;j<5;j++){const a=-46+j*24,c=[0xe8485a,0xffb02e,0x5fae5a,0x7a4a2c,0xffe9c0][(j+k)%5];cyl(a,Y+136,z+24,17,28,17,c);cyl(a,Y+153,z+24,12,7,12,0x3a2038)}
+   if(k%2===0){ball(0,Y+76,z+30,70,40,40,0x3a3450);cyl(0,Y+88,z+30,74,6,44,0x8a90a8);for(let j=0;j<3;j++){const f=(t*.5+j/3)%1;ball(10*sin(f*7+j),Y+96+f*60,z+30,24*(1-f)+4,22,16,0xfff0dc)}}
+   else for(let j=0;j<4;j++)for(let m=0;m<4;m++)ball(-34+j*24+3*sin(m*2),Y+h-26-m*13,z+34,9,17,8,m%2?0xf04a34:0xc92f2a,0,0,.3*sin(m*3+j));
+   if(cover&&k===3){box(8,Y+178,z+13,96,34,8,0x1f3a4a);script7(D,8,Y+174,z+19,.72,0x6fffe0,seed+i,4)}
+   if(cover){rod(0,Y+h,z+58,0,Y+h-22,z+58,3,0x2b2040);cone(0,Y+h-30,z+58,46,20,46,0x1f8f86);ball(0,Y+h-42,z+58,17,17,17,0xfff2b0)}
+ }else if(q.theme==='cave'){
+   for(let j=0;j<5;j++)ball(-d/2+18+j*34,Y+30+38*((i*2+j*3)%5),z+9,70,64,26,j%2?dim7(wall,1.16):dim7(wall,.86));
+   if(cover)for(let j=0;j<3;j++){const L=26+26*((i+j*2)%3);cone(-50+j*48,Y+h-L/2,z+44,26,L,26,dim7(wall,1.3),PI)}
+   if(k%2===0){for(let j=0;j<5;j++){const a=-40+j*20,g=16+9*((j*3+i)%3);cyl(a,Y+g/2,z+40,9,g,9,0xfff3d8);ball(a,Y+g+7,z+40,8,14+3*sin(t*9+j),8,0xffb02e)}ball(0,Y+58,z+16,116,96,8,0x8a6a78)}
+   else if(k===1)for(let j=0;j<4;j++)cone(-30+j*20,Y+22+7*(j%2),z+36,17,52+14*(j%2),17,[0x6ff2e0,0xb79bff,0x8fe0ff][j%3],0,0,-.35+j*.22);
+   else{// A temple bell on its frame.
+     for(const j of [-1,1])cyl(j*40,Y+52,z+34,9,104,9,0xb8432f);box(0,Y+104,z+34,100,9,14,0xb8432f);
+     D.push(0,Y+98,z+36,0,0,.12*sin(t*1.8+i));cone(0,-34,0,50,56,42,0xffc04a);ball(0,-14,0,30,28,28,0xffd76a);cyl(0,-60,0,54,8,46,0xd89a2a);D.pop()}
+ }else if(q.theme==='hold'){
+   for(const j of [-.5,0])box(j*d,Y+h/2,z+13,12,h,20,post);
+   for(let j=0;j<5;j++)ball(-d/2+10+j*36,Y+h-24,z+12,8,8,6,0xb9c8dc);
+   if(k<2){cyl(38,Y+146,z+10,62,8,62,0xf08a3a,PI/2);cyl(38,Y+146,z+15,46,6,46,0x8fd8f0,PI/2);ball(30,Y+154,z+19,14,9,3,0xffffff)}
+   const c=[0xd9482f,0x2f7fb8,0xe0a52e,0x3f9a6a][(i+seed)%4];
+   if(k!==2){box(0,Y+42,z+34,d-46,80,40,c);for(let j=0;j<6;j++)box(-46+j*18,Y+42,z+56,6,66,4,dim7(c,.75));script7(D,6,Y+44,z+61,.8,0xfff6e6,seed+i,3)}
+   else for(let j=0;j<3;j++){box(-30+j*30,Y+20+(j%2)*36,z+34,56,36,36,j%2?0xd9b27a:0xc99a5e);rod(-52+j*30,Y+20+(j%2)*36,z+54,-8+j*30,Y+20+(j%2)*36,z+54,4,0x8a5b34)}
+   if(cover){rod(-24,Y+h,z+54,-24,Y+h-18,z+54,3,0x2b2040);ball(-24,Y+h-28,z+54,24,22,24,0xffe08a);cyl(-24,Y+h-18,z+54,28,7,28,0xf08a3a)}
+ }else if(q.theme==='metro'){
+   for(let r=0;r<3;r++)box(0,Y+44+r*52,z+8.5,d-3,2,2,0xb9c6d8);for(let j=0;j<3;j++)box(-d/2+j*d/3,Y+h/2,z+8.5,2,h,2,0xb9c6d8);
+   box(0,Y+166,z+10,d+1,20,5,trim);box(0,Y+152,z+10,d+1,5,5,0xffc23a);
+   if(k===0||k===3){const c=k?0xff8ab0:0xffb02e;box(0,Y+88,z+12,104,84,6,0x2b2040);box(0,Y+88,z+16,96,76,5,c);
+     if(k){ball(0,Y+82,z+20,54,40,5,0xfff6e6);ball(0,Y+94,z+23,34,22,4,0xf04a34);script7(D,0,Y+114,z+21,.42,0xffffff,seed+i,5)}
+     else{cone(0,Y+92,z+20,40,60,5,0xfff3d8);cyl(0,Y+62,z+20,54,10,5,0xd8563f);script7(D,0,Y+116,z+21,.36,0x5a2434,seed+i,5)}}
+   else if(k===1){box(0,Y+46,z+26,96,10,34,0x2f6fd0);for(const j of [-1,1])box(j*36,Y+22,z+26,8,44,28,0x8f9cc0);box(0,Y+72,z+12,96,34,6,0x2f6fd0)}
+   else if(k===2){box(0,Y+56,z+26,62,110,30,0xe8485a);box(-6,Y+70,z+42,40,60,4,0x9fe8f4);for(let j=0;j<6;j++)cyl(-18+(j%3)*12,Y+58+(j>2?24:0),z+45,8,17,6,[0xffb02e,0x5fae5a,0xffffff][j%3]);box(23,Y+66,z+42,8,40,4,0xfff3d8)}
+   else{cyl(0,Y+h/2,z+26,34,h,30,0xc9d4e6);cyl(0,Y+60,z+26,37,34,33,trim)}
+   if(cover){box(0,Y+h-5,z+58,d-40,6,22,0xf6ffff);if(k===4||i%4===1){for(const j of [-1,1])rod(j*40,Y+h,z+70,j*40,Y+h-14,z+70,3,ink7);box(0,Y+h-26,z+70,104,26,6,0x1f2a52);box(-32,Y+h-26,z+75,16,16,3,0x37c46a);script7(D,16,Y+h-27,z+75,.42,0xffffff,seed+i,4)}}
+ }else{
+   // A palace undercroft: gilded arches, lotus panels and candle stands.
+   box(-d/2,Y+h/2,z+16,24,h,28,0xe8c98a);for(const g of [14,h*.62,h-16])box(-d/2,Y+g,z+18,32,12,32,trim);
+   ball(8,Y+128,z+8,d-44,110,8,dim7(wall,.62));box(8,Y+66,z+9,d-44,130,6,dim7(wall,.62));
+   if(k%2===0){for(let j=-2;j<=2;j++)ball(8+30*sin(j*.55),Y+78+30*cos(j*.55),z+14,22,66,8,j%2?0xff8fb0:0xffc4d8,0,0,-j*.55);cyl(8,Y+52,z+14,54,9,10,trim)}
+   else{cone(8,Y+92,z+16,44,86,16,trim);cone(8,Y+140,z+16,14,40,10,0xffe9a8);cyl(8,Y+50,z+16,64,14,20,trim);cyl(8,Y+32,z+16,82,24,24,0x1f9a86)}
+   for(const j of [-1,1]){cyl(8+j*50,Y+30,z+38,7,60,7,trim);cyl(8+j*50,Y+62,z+38,20,5,20,trim);ball(8+j*50,Y+74,z+38,10,18+3*sin(t*8+j+i),10,0xffb02e)}
+   if(cover){for(let j=0;j<6;j++)cone(-d/2+d*(j+.5)/6,Y+h-24,z+18,d/6,22,6,j%2?0x1f9a86:trim,PI);garland7(D,-d/2,Y+h-26,z+36,.8,.08*sin(t*2+i))}
+ }
+}
+const ink7=0x2b2040;
 
 // The working parts of each district: things that carry, throw or shock.
 function fixtures7(D){
@@ -8052,27 +8499,30 @@ function fixtures7(D){
        if(i%4===2)D.box(x,y+33,53,13,17,2,[0xff5a3c,0xffc53a,0x18b6a4,0xf27ab4][(i>>2)%4],0,0,.15*sin(t*4+i));
      }
    }else{
-     // A parade dragon. The running line is the ridge of his back.
+     // A naga, the crested serpent of the temple stairs. The running line is the
+     // ridge of its back.
      const n=Math.round((q.r-q.l)/30),d=(q.r-q.l)/n;
      for(let i=0;i<n;i++){
        const x=q.l+d*(i+.5),u=(i+.5)/n;if(!seen(x-60,x+60))continue;
        const y=h(x),a=Math.atan((h(x+8)-h(x-8))/16),r=Math.min(1,.45+u*6,.55+(1-u)*5);
        D.push(x,y,0,0,0,a);
-       D.cyl(0,-44*r,0,78*r,d+3,96*r,i%2?0xe8313c:0xf4582f,0,0,PI/2);
+       D.cyl(0,-44*r,0,78*r,d+3,96*r,i%2?0x149a78:0x1fb58c,0,0,PI/2);
        D.box(0,-3,0,d+1,6,64*r,i%2?0xffd24a:0xffe58a);
        D.ball(0,-66*r,0,d+8,38*r,84*r,0xffe9b8);
-       for(const j of [-1,1]){D.ball(0,-34*r,j*47*r,d*.9,28*r,8,0xffb52e);if(i%2)D.cone(0,-12*r,j*46*r,17,26,7,0x18b6a4,j*1.0)}
+       for(const j of [-1,1]){D.ball(0,-34*r,j*47*r,d*.9,30*r,8,i%2?0x7fe0b0:0xffc233);D.ball(d*.5,-52*r,j*43*r,d*.8,24*r,8,0x0f7f68);if(i%2)D.cone(0,-10*r,j*46*r,15,30,6,0xffc233,j*1.0)}
        D.pop();
-       if(i%7===3)for(const j of [-1,1])D.rod(x,y-60*r,j*20,x,y-1500,j*26,10,j>0?0x8a2f3c:0xc98a3a);
+       if(i%7===3)for(const j of [-1,1])D.rod(x,y-60*r,j*20,x,y-1500,j*26,10,j>0?0x2f5f8c:0xc98a3a);
      }
      const hx=q.r+34,hy=h(q.r-40)+14+7*sin(t*3);
      D.push(hx+26,hy+58,-150,0,0,.10*sin(t*3-.6),1.3);
-     D.ball(0,-22,0,96,78,92,0xe8313c);D.ball(44,-32,0,72,44,70,0xffb52e);D.ball(42,-52-7*sin(t*5),0,64,18,60,0xf4582f);D.box(44,-44,0,58,9,58,0x7a1530);
-     for(let i=0;i<4;i++)for(const j of [-1,1])D.cone(26+i*15,-41,j*29,8,13,7,0xffffff,PI);
-     for(const j of [-1,1]){D.ball(24,-2,j*30,31,33,20,0xffffff);D.ball(33,-2,j*36,14,16,10,ink);D.ball(19,17,j*30,42,13,17,0x18b6a4,0,0,.35);
-       D.rod(-6,14,j*20,-46,62,j*34,12,0xffd24a);D.rod(-28,40,j*27,-22,66,j*34,8,0xffd24a);
-       for(let k=0;k<4;k++)D.ball(76+k*13,-24-4*k+8*sin(t*4+k),j*(20+4*k),17,7,7,0xffd24a)}
-     for(let i=0;i<6;i++)D.ball(-34-7*i,6-i*14,0,36,28,78-6*i,i%2?0x18b6a4:0x5fe0c0);
+     // Smooth long jaw, painted eyes and one tall gilded flame for a crown.
+     D.ball(0,-20,0,92,76,82,0x1fb58c);D.ball(46,-28,0,88,38,56,0x2fc79a);D.ball(44,-50-7*sin(t*5),0,76,17,48,0x149a78);D.box(46,-41,0,72,9,44,0xc92f4a);
+     D.ball(84,-16,0,22,24,30,0xffc233);
+     for(const j of [-1,1]){D.cone(74,-41,j*19,8,18,7,0xffffff,PI);D.cone(56,-41,j*21,7,12,6,0xffffff,PI);
+       D.ball(22,0,j*30,33,30,18,0xffffff);D.ball(31,0,j*35,14,17,9,ink);D.ball(18,18,j*29,46,10,14,0xffc233,0,0,.25);
+       D.cone(-30,6,j*34,26,74,10,0xffc233,j*.25,0,.95);D.cone(-34,-18,j*36,20,56,9,0xe8485a,j*.25,0,1.35)}
+     for(let i=0;i<5;i++)D.cone(14-i*13,48+[30,14,4,-6,-14][i],0,32-i*3,[118,92,72,54,38][i],16,i%2?0xe8485a:0xffc233,0,0,.18+.22*i);
+     garland7(D,-22,-50,34,1.25,.1*sin(t*3));
      D.pop();
    }
  }
@@ -8093,8 +8543,10 @@ function fixtures7(D){
  }
  for(const z of s.zaps)if(seen(z.l,z.r)){
    const y=-z.p.y+ZAP+34,q=ventHeat(s,z),on=q>.5;
+   // The lamps hang from whatever is overhead.
+   const rise=(z.p.role==='low'?DROP-SLAB:z.p.role==='street'&&z.p.cap?RISE-20:360)-ZAP-34;
    for(const x of [z.l,z.r]){
-     D.rod(x,y+250,-70,x,y,-8,9,ink);D.cyl(x,y+10,0,22,9,22,0xe6ecff);D.cyl(x,y+20,0,17,9,17,0x8ea0d8);D.ball(x,y,0,20,20,20,on?0xffffff:q>0?0xffd23a:0x4b566f);
+     D.rod(x,y+rise,rise<250?-8:-70,x,y,-8,9,ink);D.cyl(x,y+10,0,22,9,22,0xe6ecff);D.cyl(x,y+20,0,17,9,17,0x8ea0d8);D.ball(x,y,0,20,20,20,on?0xffffff:q>0?0xffd23a:0x4b566f);
      D.box(x,y+42,4,34,28,5,0xffcf2e);D.box(x+2,y+45,8,5,13,2,ink,0,0,-.5);D.box(x-2,y+38,8,5,13,2,ink,0,0,-.5);
    }
    if(!on)D.rod(z.l,y,0,z.r,y,0,q>0?5+2*sin(t*60):4,q>0?0xffd23a:0x5d6aa0);
@@ -8132,23 +8584,23 @@ function diorama7(D){
    const end=Math.floor((cx+r-offset+extra)/pitch);
    for(let i=Math.ceil((cx-r-offset)/pitch);i<=end;i++){const x=offset+i*pitch;if(actAt(x)===only)emit(x,i,z)}
  }
- // Gold-edged, gently upturned tiers. Each half has a ridge, inset
- // tiles and a small finial at the eave.
+ // Steep Thai gables, one inside the other. Straight edges, a gilt border, a
+ // finial like a bird's neck at each end of the ridge.
  function roof(w,y,c,d){
-   const rise=w*.137,a=Math.atan(rise/(w*.5)),half=Math.hypot(.5*w,rise);
-   D.box(0,y+.13*rise,0,w*.78,rise*.55,d*.84,0x9c5962);
-   D.box(0,y+.48*rise,0,w*.45,rise*.45,d*.84,c);
-   D.box(0,y+.75*rise,0,w*.21,rise*.32,d*.84,honey);
+   const rise=w*.27,a=Math.atan(rise/(w*.5)),half=Math.hypot(.5*w,rise);
+   D.box(0,y+.2*rise,0,w*.72,rise*.4,d*.84,0x9c5962);
+   D.box(0,y+.5*rise,0,w*.42,rise*.34,d*.84,c);
    for(const side of [-1,1]){
      D.push(side*w*.25,y+rise*.5,0,0,0,-a*side);
-     D.box(0,0,0,half+2,w*.06,d,c);
-     D.box(0,-w*.033,0,half+3,w*.022,d+5,honey);
-     D.box(0,w*.024,d*.5,half+4,w*.022,6,ivory);
+     D.box(0,0,0,half+2,w*.05,d,c);
+     D.box(side*half*.36,w*.012,2,half*.26,w*.052,d+2,palace?0x1f9a7a:0xf09a3c);
+     D.box(0,-w*.03,0,half+3,w*.02,d+5,honey);
+     D.box(0,w*.02,d*.5,half+4,w*.03,6,ivory);
      D.pop();
-     D.rod(side*.49*w,y-w*.03,d*.5,side*.544*w,y+w*.066,d*.5,w*.027,honey);
-     D.rod(side*.544*w,y+w*.066,d*.5,side*.546*w,y+w*.128,d*.5,w*.013,honey);
+     D.rod(side*.49*w,y,d*.5,side*.535*w,y+w*.075,d*.5,w*.02,honey);
    }
-   D.box(0,y+rise+6,0,w*.065,14,d+8,honey);
+   D.box(0,y+rise,0,w*.04,10,d+8,honey);
+   D.rod(0,y+rise,d*.5,0,y+rise+w*.13,d*.5+5,w*.028,honey);D.rod(0,y+rise+w*.12,d*.5+5,-w*.045,y+rise+w*.2,d*.5+5,w*.018,honey);
  }
  function sala(x,y,z,k,idx){
    const c=idx%2?jade:coral, trim=palace?wine:0x975664;
@@ -8164,10 +8616,8 @@ function diorama7(D){
    roof(394,209,c,234);
    roof(296,258,c,173);
    roof(181,299,c,118);
-   D.cyl(0,335,0,49,25,49,honey);
-   D.ball(0,357,0,41,40,41,ivory);
-   D.cone(0,400,0,33,92,33,honey);
-   D.ball(0,449,0,9,10,9,ivory);
+   D.cone(0,404,0,30,96,30,honey);
+   D.ball(0,366,0,34,22,34,ivory);
    D.pop();
  }
  function chedi(x,y,z,k){
@@ -8287,27 +8737,21 @@ function diorama7(D){
    for(let n=0;n<3;n++)D.ball(140+n*67+mod(t*87,60),4,50+12*n,74-12*n,6,23,0xb1e4da);
    D.pop();
  }
- // Windblown garlands announce the parade district. The lamps are
- // deliberately red with tassels, distinct from our golden pickup arcs.
+ // Painted poles with marigolds strung between them mark the parade street.
  function lanternGate(x,i,z){
-   const h=351+41*sin(i);
+   const h=351+41*sin(i),pole=[0x1f9a86,0xe0a02c,0xd4577a][mod(i,3)];
    D.push(x,base,z);
    for(const side of [-1,1]){
-     D.cyl(361*side,h*.5,0,18,h,18,0x9c495c);
-     D.cyl(361*side,h-7,0,25,20,25,0xfeb055);
-     D.cone(361*side,h+25,0,27,53,27,0xe16d43);
+     D.cyl(361*side,h*.5,0,18,h,18,pole);
+     for(let n=1;n<5;n++)D.cyl(361*side,h*n*.2,0,21,8,21,0xffedbb);
+     D.cone(361*side,h+34,0,26,78,26,0xfeb055);D.ball(361*side,h,0,32,18,32,0xfeb055);
+     D.push(361*side,h-34,0,0,0,.09*sin(t*1.4+i+side));D.box(side*-30,-44,0,44,92,3,[0xffc83a,0xe8485a,0x2f6fb8][mod(i+(side+1)/2,3)]);D.box(side*-30,-44,2,30,8,3,0xffedbb);D.box(side*-30,-62,2,30,8,3,0xffedbb);D.pop();
    }
    const lineY=j=>h-24-92*(1-(j/4)**2);
    for(let j=-4;j<4;j++){
-     D.rod(90*j,lineY(j),0,90*(j+1),lineY(j+1),0,4,0x714b67);
+     for(let n=0;n<5;n++){const u=n/5;D.ball(90*(j+u),lineY(j+u),0,15,15,14,n%2?0xffa51f:0xffcf4a)}
      if(j===-4)continue;
-     D.push(90*j,lineY(j),0,0,0,.144*sin(t*1.66+i+j*.41));
-     D.cyl(0,-10,0,5,20,5,0xfe8c58);
-     D.ball(0,-42,0,44,58,44,0xda4f51);
-     D.ball(4,-39,20,22,31,10,0xffac50);
-     D.cyl(0,-69,0,19,8,19,0xf79847);
-     D.cyl(0,-83,0,5,22,5,0xf15556);
-     D.pop();
+     garland7(D,90*j,lineY(j)-4,0,1.35,.144*sin(t*1.66+i+j*.41));
    }
    D.pop();
  }
@@ -8439,8 +8883,8 @@ function tower7(D,m){
  if(m.left>viewX+W+190||m.bottom<viewX-210)return;
  const base=-m.y,h=m.high,w=m.lip-m.right,mid=m.right+w/2;
  const floors=m.tall?4:2;
- const trim=[0xd64630,0x26729d,0x227c6d,0x494889,0xb62138][s.stage];
- const brick=[0x7c253a,0x334a68,0x205058,0x212645,0x7e192f][s.stage];
+ const trim=[0x1f8f8a,0x26729d,0x227c6d,0x494889,0x1f8a6c][s.stage];
+ const brick=[0x5a2f58,0x334a68,0x205058,0x212645,0x1a4a4a][s.stage];
  D.box(mid,base+h/2-3,0,w,h-6,148,brick);
  for(let j=0;j<3;j++){
    const x=m.right+66+j*54;
@@ -8489,7 +8933,7 @@ function blocks7(D){
  const wood=[0xe89a3c,0xc98246,0xd9a441,0x6f7fb8,0xb8433f][s.stage],dark=[0x9c4a22,0x7a4327,0x8a6426,0x39406f,0x6b1f33][s.stage],pale=[0xffc46a,0xf0b377,0xf5cf72,0xa3b4e6,0xf08a62][s.stage];
  const sign=[0xe8394a,0x1f8fb5,0x2f9d72,0x7a4fd0,0xc22745][s.stage];
  for(const b of s.blocks){
-   if(b.broken||b.r<viewX-120||b.l>viewX+W+120)continue;
+   if(b.stair||b.broken||b.r<viewX-120||b.l>viewX+W+120)continue;
    const w=b.r-b.l,x=(b.l+b.r)/2;
    if(b.kind==='column'||b.kind==='sign'){
      const top=-b.y,low=-b.b,h=top-low,y=(top+low)/2;
@@ -8658,45 +9102,14 @@ function exteriors9(D){
    D.cyl(x,y-50,z,6,109,6,ink);
    for(let i=0;i<4;i++)D.box(x+9+18*i,y-20+5*sin(3*t-i),z,19,38-i*6,5,c,0,0,-.19*cos(3*t-i));
  }
- // Long silk streamers. Every segment samples the wind a little later
- // than its neighbour, leaving the nose anchored at the bridle.
- function fish(x,y,z,k,c,id){
-   D.push(x,y,z,0,.02,.123+.057*sin(t*1.7+id),k);
-   const wave=i=>sin(3*t+id-i*.88)*i*3.8;
-   const tone=c===red?0xff9360:0x60eddb;
-   D.rod(0,52,0,52,38,0,4,ink);
-   D.rod(0,52,0,52,-39,0,4,ink);
-   D.ball(166,49,-5,96,54,27,c,0,0,-.24);
-   for(let i=6;i>=0;i--){
-     const r=131-12*i;
-     D.ball(100+i*37,wave(i),0,126,r,r*.73,i%2?tone:c);
-   }
-   for(let i=1;i<5;i++){
-     const r=115-10*i;
-     D.ball(103+i*37,wave(i)+12,r*.34,24,30,14,i%2?ivory:gold);
-     D.ball(115+i*37,wave(i)-13,r*.34,19,21,13,i%2?gold:ivory);
-   }
-   for(const side of [-1,1]){
-     D.ball(360,wave(7)+27*side,0,122,49,24,c,0,0,.52*side);
-     D.ball(389,wave(7)+48*side,9,60,28,19,gold,0,0,.52*side);
-     D.ball(163,wave(1)-28,side*46,96,38,20,gold,0,0,-.42);
-   }
-   D.ball(91,0,0,125,126,110,c);
-   D.cyl(48,0,0,99,18,102,gold,0,0,PI/2);
-   D.ball(43,0,0,20,82,78,0x80344a);
-   D.ball(85,12,52,50,50,14,ivory);
-   D.ball(81,12,59,31,31,10,ink);
-   D.ball(75,17,64,11,11,5,ivory);
-   D.pop();
- }
  function windsocks(x,k){
    const portrait=clamp((H-865)/415,0,1);
    D.push(x-19-717*portrait,base-114+61*portrait,-752,0,0,0,k);
    D.cyl(0,278,0,13,556,13,0x945476);
    D.cyl(0,543,0,20,23,20,gold);
    D.ball(0,568,0,32,32,32,gold);
-   fish(5,469,0,.9,red,0);
-   fish(4,356,0,.56,teal,1.3);
+   D.rod(0,540,0,196,470,-6,3,ivory);D.rod(0,500,0,-190,392,-6,3,ivory);
+   chula7(D,226,452,0,.86,red,0,t);chula7(D,-206,372,0,.6,teal,1.3,t);
    D.pop();
  }
  function metro(x){
@@ -9000,14 +9413,14 @@ function interiors9(D){
    push(x,y,z,0,0,.072*sin(t*1.8+id),k);
    C(0,-28,0,4,52,4,ink);
    C(0,-49,0,28,10,28,trim);
-   S(0,-85,0,73,84,73,mode?0xffad5a:lamp);
-   C(0,-85,0,74,30,74,mode?0xffc976:0xffaa66);
+   // A Lanna lantern: a paper drum with a pointed foot and long tails.
+   C(0,-85,0,62,58,62,mode?0xffe2a8:0xffefc4);K(0,-128,0,60,28,60,mode?0xffc98a:0xffd9a0,PI);K(0,-46,0,60,24,60,mode?0xffc98a:0xffd9a0);
    for(const v of sides){
      C(0,-85+v*18,0,67,3,67,0xe3714d);
-     C(0,-85+v*39,0,32,9,32,gold);
+     C(0,-85+v*27,0,65,6,65,gold);S(0,-85,v*31,30,30,5,gold);
    }
    C(0,-143,0,6,33,6,trim);
-   K(0,-164,0,13,26,13,0xd9513b);pop();
+   for(let q=-1;q<=1;q++)B(q*13,-176,0,8,54,3,q?0xfff1cf:gold,0,0,.08*sin(t*2+q));pop();
  }
  function shade(x,y,z,c,k=1){
    push(x,y,z,0,0,.035*sin(t*1.3+x),k);
@@ -9176,13 +9589,10 @@ function interiors9(D){
    plant(-w*.3,26,80,1.39,0xad6655);
    if(open)plant(w*.31,25,94,.85,0x637c83);
    else{
-     // Glazed teapot and its matching cups.
+     // A glazed water jar and two dippers, set out for anyone passing.
      push(34,25,93);
-     S(0,42,0,112,87,79,0x237572);
-     C(0,77,0,82,9,58,0x518c77);S(0,90,0,24,19,24,trim);
-     R(38,37,0,76,73,0,21,0x237572);
-     R(-41,36,0,-65,70,0,13,0x237572);
-     R(-65,70,0,-39,72,0,12,0x237572);
+     S(0,46,0,104,92,79,0x9c5a34);C(0,88,0,66,14,54,0x7a4028);C(0,96,0,74,7,60,0xc98a4e);
+     for(let j=0;j<7;j++)S(-42+j*14,52+5*sin(j*1.6),36-abs(j-3)*5,10,10,8,gold);C(0,102,0,60,6,48,0x6fb0a8);
      for(let j=0;j<2;j++)C(92+44*j,17,0,36,34,36,0x458878);
      steam(75,69,4,id);pop();
    }
@@ -9402,7 +9812,9 @@ function groundBelow(){
  const below=p=>p.l-5<=s.x&&p.r+5>=s.x&&s.y<=p.y+20;
  const q=ribbonAt(s,s.x);
  if(q)return {...q,y:ribbonY(q,s.x,s.age)};
- return s.blocks.filter(p=>!p.broken).find(below)||s.ceilings.find(below)||s.decks.find(d=>!d.broken&&below(d))||s.roofs.find(below);
+ let best;
+ for(const list of [s.blocks,s.ceilings,s.decks,s.roofs])for(const p of list)if(!p.broken&&below(p)&&(!best||p.y<best.y))best=p;
+ return best;
 }
 function floorShadows7(D){
  for(const e of s.chefs)if(!e.dead&&e.p.home!==undefined&&D.near(e.x))D.shadow(e.x,-e.p.y,0,e.type==='boss'?120:88,56);
@@ -9462,10 +9874,6 @@ function overlay7(D){
    const [x,y]=D.project(s.x,-s.y+37);
    oval(x,y,49,49,'#5cffe41a','#93ffec',3.8);
  }
- for(const j of s.jumps)if(j.high&&D.near(j.edge)){
-   const [x,y]=D.project(j.edge-52,-s.roofs[j.land.i-1].y-28,90);
-   box(x-41,y-14,82,28,7,SUN,INK,3);text('HOLD',x,y+1,'Bangers',22,INK);
- }
  // A yellow takeoff mark and a ring at the second input.
  for(const e of s.chefs){
    if(!e.gold||e.dead||!D.near(e.mark,460))continue;
@@ -9473,7 +9881,7 @@ function overlay7(D){
    const [x,y]=D.project(e.mark,-e.y+1,50);
    if(e.mark>90&&d>-131){
      box(x-51,y-5,102,12,5,lit?'#4cf7ac':SUN,INK,3);
-     if(d>-74){
+     if(s.lesson&&d>-74){
        box(x-36,y+12,72,29,9,lit?'#4cf7ac':SUN,INK,3);
        text('HOP',x,y+28,'Bangers',22,INK);
      }
@@ -9521,6 +9929,7 @@ function overlay7(D){
    dot(x,y,17,RED,INK,3);text('!',x,y+2,'Bangers',29,CREAM);
  }
  title7();
+ drawMeter(D);
  for(const q of labels){
    const t=(time-q.t)/q.life;
    const [x,y]=D.project(q.x,-q.y+52*t);
@@ -9560,7 +9969,7 @@ function draw(){
  const D=world7;
  const colors=D.begin();land7(D,colors);exteriors9(D);interiors9(D);
  D.course();
- if(s.boss)palaceRun(D);else platforms7(D);for(const m of s.walls)tower7(D,m);
+ if(s.boss)palaceRun(D);else{platforms7(D);floors7(D)}for(const m of s.walls)tower7(D,m);
  D.layer?.(2);floorShadows7(D);
  D.layer?.(3);fixtures7(D);prop7(D);flags7(D);
  D.layer?.(4);cast7(D);
@@ -9639,20 +10048,21 @@ function renderRoutes(){
    return '<button data-go="'+i+'"><span>'+(i+1)+' · '+street+'</span>'+tray(i)+'<span class="badges">'+badges+'</span></button>';
  }).join('');
 }
-function overlay(){return !$('market').hidden||!$('map').hidden}
+function overlay(){return !$('market').hidden||!$('map').hidden||!$('guide').hidden}
 function openPanel(id){
  if(s.state==='run'&&!paused)return;
  initSound();$('note').textContent='Every coin counts, even if you fall.';
- if(id==='market')renderMarket();else renderRoutes();
+ if(id==='market')renderMarket();else if(id==='map')renderRoutes();else renderGuide();
  $(id).hidden=false;$(id).querySelector('.close').focus({preventScroll:true});
 }
 function closePanel(){
- $('market').hidden=$('map').hidden=true;
+ $('market').hidden=$('map').hidden=$('guide').hidden=true;
  $('game').focus({preventScroll:true});
 }
 for(const b of document.querySelectorAll('.close'))b.onclick=closePanel;
 for(const b of document.querySelectorAll('.openStore'))b.onclick=()=>openPanel('market');
 for(const b of document.querySelectorAll('.openMap'))b.onclick=()=>openPanel('map');
+for(const b of document.querySelectorAll('.openGuide'))b.onclick=()=>openPanel('guide');
 for(const p of document.querySelectorAll('.panel'))p.addEventListener('click',e=>{if(e.target===p)closePanel()});
 $('catalog').onclick=e=>{
  const button=e.target.closest('button[data-gear]');
@@ -9679,7 +10089,6 @@ let touch=matchMedia('(pointer:coarse)').matches,paused=false,ageEnd=0;
 let tempo=1,hold=0,stride=0,sharp=1,slowFrames=0,frames=0,frameMean=.016;
 let last=performance.now(),f=0,titleBottom=0;
 const tap=()=>touch?'Tap':'Click';
-function diveHint(){return touch?'Swipe down':'Drag down or press ↓'}
 let view=null;
 // Render resolution only. The layout has not moved, so nothing is read back.
 function resolve(){
@@ -9716,13 +10125,7 @@ function prompt(){
  $('runUI').hidden=s.state==='ready';
  $('bottom').hidden=s.state!=='ready';
  $('cta').textContent=s.boss?'Start duel':tap()+' to jump';
- $('hint').innerHTML=[
-   'Short hop &nbsp;·&nbsp; '+tap()+' again on the <b>gold hat</b>',
-   'Jump the <b>durians</b> &nbsp;·&nbsp; Hold over open water',
-   '<b>Hold</b> to climb &nbsp;·&nbsp; Hold through <b>blue lids</b>',
-   'Run under <b>cleavers</b> &nbsp;·&nbsp; Jump the <b>durians</b>',
-   'Storm the palace &nbsp;·&nbsp; Defeat the <b>head chef</b>'
-  ][s.stage];
+ $('hint').hidden=!s.spar;
  if(s.spar)$('hint').innerHTML='Jump the fruit &nbsp;·&nbsp; Land on the <b>crown</b>';
  $('bossBar').hidden=!s.boss;$('heat').hidden=!!s.boss;$('track').hidden=!!s.boss;
  $('points').hidden=s.state==='ready';
@@ -9808,6 +10211,8 @@ function effect(type,b){
    learned.vault++;scatter(s.x,s.y-6,8,'star',.75);play('bounce',.6,1.24);setHUD();break;
   case 'slidejump':
    ring(s.x,s.y,7,90);label(s.x+30,s.y-100,'SLIDE JUMP!',CREAM,25,.5);setHUD();break;
+  case 'duck':
+   scatter(s.x+8,s.y-3,8,'dust',.8);play('launch',.28,1.9);break;
   case 'tackle':
    ring(s.x,s.y,6,70);play('launch',.25,1.4);break;
   case 'turn':
@@ -9830,6 +10235,10 @@ function effect(type,b){
     label(s.x-10,s.y-65,'SKY HIGH!',SUN,29,.54);setHUD();break;
   case 'flutter':
    scatter(s.x-10,s.y-21,6,'feather',.48);play('launch',.21,1.45);break;
+  case 'twirl':
+   scatter(s.x-6,s.y-25,3,'feather',.36);play('launch',.13,1.75);break;
+  case 'strike':
+   scatter(s.x,s.y-20,5,'star',.5);play('launch',.24,1.6);break;
   case 'toss':
    play('launch',.26,.94);scatter(b.x-32,b.y-54,4,'dust',.28);break;
   case 'charge':
@@ -9837,7 +10246,7 @@ function effect(type,b){
   case 'skid':
    scatter(b.x+9,b.y-7,11,'dust',.65);break;
   case 'jump':
-   play('bounce',.42,1.45);scatter(s.x,s.y-5,5,'dust',.37);break;
+   hops++;play('bounce',.42,1.45);scatter(s.x,s.y-5,5,'dust',.37);break;
   case 'gate':
   case 'arena':
     s.saveAt={...bankRun(s),found:s.found,perfects:s.perfects};
@@ -9956,7 +10365,7 @@ function setPause(value){
  if(s.training){trainingPanel(false);return}
  if(s.spar){sparPanel(true);return}
  $('result').textContent='Paused';$('scoreNest').innerHTML=tray(s.stage,s.found);
- $('stats').innerHTML='<b>'+streets[s.stage]+'</b><br>'+(s.stage===4&&!s.boss?'Reach the palace, then fight the head chef.':stageTip[s.stage])+'<br><small>The bird hops small things by itself. '+tap()+' as it does to spring off them.<br>'+ (s.boss?'Stay low for cleavers. Jump when he rushes.':''+diveHint()+' to dive. On the ground the same move is a slide tackle.')+'</small>';
+ $('stats').innerHTML='<b>'+streets[s.stage]+'</b>';
  $('medals').hidden=true;
  $('again').textContent='Resume';$('card').hidden=false;
 }
@@ -9989,10 +10398,6 @@ function showEnd(){
  $('stats').innerHTML=title+'  ·  '+icon('money')+'+'+s.credited+' coins<br>'+s.perfects+' perfect hits · '+s.max+'× best combo<br><small>'+s.points.toLocaleString()+' pts · Best '+best.toLocaleString()+'</small>';
  $('scoreNest').innerHTML=tray(s.stage,s.found)+'<span>'+eggCount(profile.nests[s.stage])+'/5 eggs</span>';
  $('medals').hidden=!won;
- if(!won){
-  const tip={loft:'Hop on the yellow mark, then '+tap().toLowerCase()+' again on the hat.',fall:'Slipped? '+tap()+' against the side of a building to kick back up.',wok:'Stay grounded and the bird vaults chefs. Or land on a hat.',rider:'Run under a flying wok, or land on the hat.',steam:'Hop the grate while it burns.',high:'Stay low until the cleaver flies past.',roll:'Wait for the durian, then hop over it.',lid:'Hold through a landing on a blue lid.',spike:'Never land on a durian helmet. Jump right over, or slide into him.',dog:'Dogs wake up and charge. Jump early, or land on their backs.',monkey:'Watch the bounce. Run under a monkey while it is up.',crow:'Birds hold their height. Stay low, or land on one for a boost.',croc:'Wait for the jaws to drop, or bounce off the snout.',lion:'The lion takes two hits. His back is a great springboard.',zap:'Stay on the ground while the wire is live.',boss:'Jump as he charges. Land on his crown.',hot:'Jump over the hot wok.'};
-  $('stats').innerHTML+='<br><small>'+(tip[s.cause]||stageTip[s.stage])+'</small>';
- }
  if(won){
    const marks=markStage();
    $('medals').innerHTML=['Finish','3 perfects','All hearts'].map((t,i)=>'<span class="'+(marks&(1<<i)?'earned':'')+'"><b>★</b>'+t+'</span>').join('');
@@ -10001,7 +10406,7 @@ function showEnd(){
 }
 // Practice keeps the street but none of its moving parts.
 function bare(s){
- s.ribbons=[];s.zips=[];s.gusts=[];s.zaps=[];s.belts=[];s.decks=s.decks.filter(d=>!d.gad&&!d.floor);
+ s.ribbons=[];s.zips=[];s.gusts=[];s.zaps=[];s.belts=[];s.floors=[];s.splits=[];s.ceilings=s.ceilings.filter(c=>!c.role);s.blocks=s.blocks.filter(b=>!b.stair);s.decks=s.decks.filter(d=>!d.gad&&!d.floor);
 }
 function prepare(index=0,bank,wallCount=0){
  banner={k:-1,t:-9};
@@ -10042,7 +10447,9 @@ function prepare(index=0,bank,wallCount=0){
 // before the bird gets there. The real frame is drawn over it straight after.
 let ahead=[];
 function warmUp(){
- ahead=s.boss||s.training?[]:[...s.acts.slice(1).map(a=>a.l+W*.5),...s.rooms.map(r=>r.l+W*.3),...s.walls.map(m=>m.left)];
+ ahead=s.boss||s.training?[]:[...s.acts.slice(1).map(a=>a.l+W*.5),...s.rooms.map(r=>r.l+W*.3),...s.walls.map(m=>m.left),
+   // Each kind of split level once, then the first street the bird will see.
+   ...s.splits.filter((q,i,all)=>all.findIndex(p=>p.theme===q.theme)===i).map(q=>q.l+W*.4),...[900,600,300].map(x=>s.x+x)];
 }
 function warm(){
  const at=ahead.pop(),keep=[s.x,s.y,viewX,cameraY,farX,cameraDepth,startCam,climbCam,punch],eye={...lens};
@@ -10106,19 +10513,19 @@ function doReset(){
 // Quiet stretches let the coin arcs do the teaching. Give short contextual
 // hints for the first spring, new dangers, and the three-part duel.
 // Hints for contact moves show only until the player has done each a few times.
-const learned={kick:0,vault:0,spike:0};
+const learned={kick:0,vault:0};
 function help(){
- const label=$('live'),e=nearest(s),b=s.boss;
+ const label=$('live'),b=s.boss;
  let msg='',style='';
- const drum=s.drums.find(d=>d.x>s.x&&d.x-s.x<405);
- if(s.wall){
+ // The full game never explains itself. Only the practice rooms do.
+ if(!s.training&&!s.spar){if(s.state==='run'&&s.rush>.18){msg='Chilli Rush!';style='gold hot'}}
+ else if(s.wall){
    if(learned.kick<4&&s.wall.wait>.25){msg=tap()+(s.wall.low?' to run up the wall':' to kick off the wall');style='gold go'}
  }else if(s.vault){
    if(learned.vault<4&&s.vault.e){msg=tap()+' now to spring off';style='gold go'}
  }
  else if(s.state==='run'&&!s.rewind&&!s.dive&&!b?.recoil){
    const shot=s.shots.find(v=>v.x>s.x-24);
-   const gap=s.jumps.find(j=>j.edge-s.x>=-10&&j.edge-s.x<202);
    const hat=s.chefs.find(q=>q.gold&&!q.dead&&q.x>=s.x-54&&q.x-s.x<521);
    if(b){
      if(b.mode==='brace'){msg='Get ready for the rush'}
@@ -10137,21 +10544,6 @@ function help(){
      msg='Hop on the yellow mark'
    }else if(hat&&!s.ground&&hat.x-s.x>16&&hat.x-s.x<282&&s.x>hat.mark-70){
      msg=s.held?'Release for a short hop':tap()+' again on the hat'
-   }else if(drum){msg='Hold for a high bounce'}
-   else if(s.upper&&s.decks.some(q=>q.nest&&q.l>s.x&&q.l-s.x<276&&q.y<s.y)){
-     msg='Jump to the next shelf';style='gold'
-   }else if(!s.upper&&!incomingHit(s,e)){
-     if(shot?.type==='high'&&s.ground){msg='Stay low';style='gold warn'}
-     else if(shot?.type==='roll'&&shot.x>s.x){msg=s.ground?'Jump the durian':'Land on fruit to send it back'}
-     else if(s.gusts.some(q=>s.x>q.l-150&&s.x<q.r)&&!s.held){msg='Hold to ride the wind';style='gold'}
-     else if(e?.type==='spike'&&e.x-s.x>0&&e.x-s.x<330&&(e.n===learned.last||learned.spike<3)){if(e.n!==learned.last){learned.last=e.n;learned.spike++}msg=s.ground?'Jump right over the spikes':'Clear the spikes';style='gold warn'}
-     else if(s.zaps.some(q=>q.l-s.x<190&&q.r>s.x&&ventHeat(s,q)>0)){msg='Stay low';style='gold warn'}
-     else if(gap?.via==='cloth'&&s.ground){msg='Hold as you land to bounce higher';style='gold'}
-     else if(gap?.via==='zip'){msg='Jump for the line';style='gold'}
-     else if(gap?.crossing&&s.ground){msg='Hold to glide across';style='gold'}
-     else if(s.ground&&gap?.alt){msg='Hold for the high route'}
-     else if(e?.type==='lid'&&e.x-s.x>45&&!onHighPath(s)){msg='Hold on a blue lid to launch it'}
-     else if(s.rush>.18){msg='Chilli Rush!  Smash through chefs';style='gold hot'}
    }
  }
  if(label.textContent!==msg){
@@ -10164,6 +10556,35 @@ function help(){
 // Hold a steady frame rate by trading resolution for it. If a step down buys
 // nothing the display itself is slow (battery saver, a throttled tab), so
 // the sharper picture comes back and stays.
+let slideDust=0;
+// A little meter beside the bird shows how the hold turns into height. It
+// goes away once the player has had enough jumps to feel it.
+let hops=0,meter=0;
+function holdMeter(dt){
+ const on=s.state==='run'&&!s.boss&&hops<=14&&!s.ground&&!s.wall&&!s.vault&&s.hopY!==null&&s.airTime<.62;
+ meter=mix(meter,on?1:0,1-Math.exp(-dt*(on?30:9)));
+}
+function drawMeter(D){
+ if(meter<.03||s.hopY===null)return;
+ const [x,y]=D.project(s.x-46,-s.y+38),h=62,w=13,fill=clamp((s.hopY-s.y)/222,.04,1);
+ g.save();g.globalAlpha=meter;g.lineJoin='round';
+ g.fillStyle='#fffbe6';g.strokeStyle=INK;g.lineWidth=4;g.beginPath();g.roundRect(x-w/2,y-h/2,w,h,6);g.stroke();g.fill();
+ g.fillStyle=s.held?'#ff6a2c':'#ffc72b';g.beginPath();g.roundRect(x-w/2+2,y+h/2-2-(h-4)*fill,w-4,(h-4)*fill,4);g.fill();
+ g.restore();
+}
+function renderGuide(){
+ const T=tap();
+ $('moves').innerHTML=[
+  [T,'Small jump','Enough for most gaps. '+T+' again in the air to flap.'],
+  ['Hold','Jump higher','The longer you hold, the higher. Keep holding to glide.'],
+  ['Hold, '+T.toLowerCase()+' or wait','Pick your floor','Where the street splits, hold to jump to the walkway, '+T.toLowerCase()+' to stay on the street, or do nothing and drop downstairs. Every way leads on.'],
+  [T+' on a hat','Spring off',T+' above a chef to land on the hat and bounce. Hold to bounce higher. Gold hats go highest.'],
+  [T+' on a wall','Climb','Run up it, then '+T.toLowerCase()+' again to kick off.'],
+  [touch?'Swipe down':'Press ↓','Slam or tackle','In the air it slams. On the ground it is a slide that knocks chefs over.'],
+  ['Automatic','Hop and slide','The chicken hops crates and slides under signs. '+T+' at the end of a slide to leap out.'],
+  ['Avoid','Spikes, steam and live wires','Jump the green spiky helmets. Never land on them.']
+ ].map(([k,n,d])=>'<div class="move"><b>'+k+'</b><div><strong>'+n+'</strong>'+d+'</div></div>').join('');
+}
 let trial=0,settled=false;
 // Start from what suited this device last time, for a few days.
 const sharpKey='bangkok.sharp.1';
@@ -10198,6 +10619,8 @@ function play1(dt){
  }
  // Claws scrape on the way down a wall.
  if(s.wall&&!s.wall.low&&s.vy>30&&!reduced&&random(0,1)<dt*26)puff(s.wall.x+s.wall.side*22,s.y-14);
+ // A slide throws up dust and sparks from under the feet.
+ if(s.duck>0&&s.ground&&!reduced&&(slideDust+=dt)>.035){slideDust=0;puff(s.x+random(-6,20),s.y-2);if(random(0,1)<.5)scatter(s.x+16,s.y-3,1,'spark',.35)}
  // Small corrections at a landing are absorbed over a few frames.
  lip=clamp(lip+(s.nudge||0),-24,24)*Math.exp(-dt*20);s.nudge=0;
  if(s.ground&&s.state==='run'&&!s.wall&&!s.duck){
@@ -10217,6 +10640,7 @@ function frame(now){
    tune(dt);
    const ko=s.state==='clear'&&s.boss&&ageEnd<.75;
    tempo=mix(tempo,ko?.3:playSpeed(s),1-Math.exp(-dt*13));
+   holdMeter(dt);
    const step=dt*(hold>0?.04:tempo);hold=Math.max(0,hold-dt);
    play1(step);
    if(s.state==='lost'||s.state==='clear'){
@@ -10234,9 +10658,12 @@ function frame(now){
 }
 let pointer=null,keyHeld=null,swipeY=null;
 $('game').addEventListener('pointerdown',e=>{
- if(!e.isPrimary||e.button!==0||overlay()||e.target.closest('.tools button,.panel,#shop,#routes,#extras,#practiceExtras,#home'))return;
+ if(e.button!==0||overlay()||e.target.closest('.tools button,.panel,#shop,#routes,#extras,#practiceExtras,#home,#how'))return;
  if(e.target.closest('#card')&&!e.target.closest('#again'))return;
- touch=e.pointerType!=='mouse';e.preventDefault();pointer=e.pointerId;swipeY=e.clientY;
+ touch=e.pointerType!=='mouse';e.preventDefault();
+ // A second thumb counts as a fresh tap even if the first has not lifted.
+ if(pointer!==null)release(s);
+ pointer=e.pointerId;swipeY=e.clientY;
  $('game').focus({preventScroll:true});$('game').setPointerCapture(pointer);doAction();
 });
 $('game').addEventListener('pointermove',e=>{
