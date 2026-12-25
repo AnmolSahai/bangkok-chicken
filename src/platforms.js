@@ -17,17 +17,8 @@ function platforms7(D) {
  function beam(y,z,h,d,c,inset=0){
    box(M,y,z,w-2*inset,h,d,c);
  }
- function lamp(x,y,z,j,size=1){
-   D.push(x,y,z,0,0,.074*sin(time*2.8+j+i),size);
-   cyl(0,-8,0,5,16,5,ink);
-   ball(0,-32,0,39,42,39,0xf14424);
-   cyl(0,-32,0,40,21,40,0xff7229);
-   cyl(0,-32,0,41,4,41,0xffc029);
-   ball(-7,-26,17,7,10,3,0xffe383);
-   for(const a of [-12,-52])cyl(0,a,0,22,7,22,gold);
-   D.cone(0,-65,0,9,21,9,red);
-   D.pop();
- }
+ // Flower garlands hang from the eaves where another town would have lamps.
+ function lamp(x,y,z,j,size=1){garland7(D,x,y,z,size*.86,.074*sin(time*2.8+j+i))}
  // The pale running surface, thin shadow reveal and continuous front rail
  // distinguish the playable edge even when looking down into a narrow gap.
  function tiles(tone,light,edge,unit=78){
@@ -198,8 +189,8 @@ function platforms7(D) {
  }
  function palace(){
    tiles(0xffbe55,0xffdc82,gold);
-   beam(-557,0,1068,127,0x461328,6);
-   beam(-61,0,85,158,0xad1930,3);
+   beam(-557,0,1068,127,0xe9d6b4,6);
+   beam(-61,0,85,158,0x17705f,3);
    for(const y of [-28,-92]){
      beam(y,0,12,165,0xc87119);
      beam(y+3,83,5,5,gold);
@@ -207,7 +198,7 @@ function platforms7(D) {
    run(169,(x,d,j)=>{
      const c=(i+j)%3===2?0x04b6aa:0xed3b23;
      box(x,-60,83,42,42,8,gold,0,0,.785);
-     box(x,-60,89,30,30,7,0x7f1931,0,0,.785);
+     box(x,-60,89,30,30,7,0xfff3d8,0,0,.785);
      box(x,-60,93,21,21,7,c,0,0,.785);
      ball(x-3,-56,97,6,11,4,pale,0,0,-.5);
      for(const q of [-1,1]){
@@ -215,7 +206,7 @@ function platforms7(D) {
        ball(x+q*d*.24,-52,83,d*.21,9,7,0xffcd50,0,0,q*.62);
        ball(x+q*d*.22,-71,84,d*.2,7,7,0xf68b1d);
      }
-     cyl(x,-497,69,37,798,37,0xb32330);
+     cyl(x,-497,69,37,798,37,0xfff3dc);
      for(const h of [-111,-126,-210,-292])cyl(x,h,69,h===-111?58:45,h===-111?19:10,h===-111?58:45,gold);
      if(j)lamp(x-d*.5,-97,87,j,1.22);
    },7);
@@ -318,10 +309,9 @@ function platforms7(D) {
      }
      D.push(x,-51,69,0,0,.09*sin(2*time+j));
      box(0,-18,0,3,40,3,gold);
-     box(0,-33,0,24,24,10,0xe5443b,0,0,.785);
-     box(0,-33,6,12,12,4,gold,0,0,.785);
-     D.cone(0,-63,0,16,38,16,red);
-     cyl(0,-52,0,13,7,13,gold);
+     // Little brass temple bells, each with a leaf to catch the wind.
+     D.cone(0,-36,0,27,30,27,gold);ball(0,-24,0,17,15,17,0xffd76a);cyl(0,-50,0,29,5,29,0xd89a2a);
+     box(0,-68,0,3,30,3,gold);D.cone(0,-86,0,18,20,4,0xffd76a);D.cone(0,-101,0,18,14,4,0xffd76a,PI);
      D.pop();
    },11);
  }
@@ -395,17 +385,20 @@ function platforms7(D) {
    for(const y of [-15,-28])for(const q of [-1,1])
      box(M+q*6,y,74,17,5,4,y===-15?0xffffcd:gold,0,0,-q*.58);
  }
- function lowBeam(){
+ function lowBeam(p){
+   // Under another floor the sign hangs from that floor.
+   const reach=p.p.clear<1e3?p.p.clear-100:p.p.cap?RISE-122:1e3;
    for(const q of [-1,1]){
      const x=M+q*(M-23);
      // Two cables, nearly straight, extend past the tall portrait viewport.
      for(let j=0;j<4;j++){
        const from=x+q*j*j,to=x+q*(j+1)*(j+1);
-       D.rod(from,j*90,-8,to,(j+1)*90,-8,11,ink);
+       if(j*90>reach)break;
+       D.rod(from,j*90,-8,to,Math.min(reach,(j+1)*90),-8,11,ink);
        cyl(from,j*90+10,-8,17,20,17,steel);
        cyl(from,j*90+16,-8,18,6,18,0xb7966a);
      }
-     D.rod(x+q*16,360,-8,x+q*40,1620,-8,11,ink);
+     if(reach>360)D.rod(x+q*16,360,-8,x+q*40,1620,-8,11,ink);
      box(x,5,0,28,16,43,steel);
    }
    beam(-22,0,44,95,ink);
@@ -430,10 +423,10 @@ function platforms7(D) {
  const inside=[kitchen,dock,teaHouse,carriage,banquet][s.stage];
  for(const list of [s.roofs,s.decks,s.ceilings||[]]){
    for(const p of list){
-     if(p.r<viewX-220||p.l>viewX+W+220)continue;
+     if(p.role||p.r<viewX-220||p.l>viewX+W+220)continue;
      L=p.l;w=p.r-L;M=w/2;i=p.i||0;k=p.kind||0;
      D.push(L,-p.y,0);
-     if(p.ceiling)lowBeam();
+     if(p.ceiling)lowBeam(p);
      else if(p.nest)nest();
      else if(p.gad){D.pop();continue}
      else if(p.deck)floating();

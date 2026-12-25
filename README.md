@@ -31,37 +31,44 @@ The preview checks for new deployments once a minute while the watcher runs. Ref
 
 ## Controls
 
-- Tap, click or press Space to jump. Hold to glide and release to descend.
+- Tap, click or press Space for a small jump. Hold longer to go higher, and keep holding to glide. A meter beside the bird shows this for the first few jumps.
+- The same goes for hats. Tap anywhere above a chef to drop onto the hat and bounce. Hold to bounce higher.
 - Short-hop from a yellow mark. Tap again as you land on a gold hat to spring onto a higher platform.
-- Tap once in midair for a wingbeat. Swipe or drag down to dive, or press the down arrow.
+- Tap in midair for a wingbeat. Further taps only slow the fall. Swipe or drag down to dive, or press the down arrow.
 - The bird vaults cooks and crates by itself and slides under low signs. Tap during a vault to knock the cook out and spring off. Tap under a sign to leap out the far side.
 - Any vertical face is a wall. Tap at its foot to run up it, tap while sliding to kick away. A quick kick becomes a somersault and pays extra. Near the top the bird grabs the ledge and pulls itself up.
 - Swipe down on the ground to tackle. It knocks out cooks and breaks crates.
 - Steam vents burn on a steady beat. Hop them while they burn, or run straight across between bursts.
+- Where the street splits, pick a floor. Hold to jump to the walkway, tap to stay on the street, or do nothing and drop downstairs. Some lower floors are basements with stairs back up; others lead to the next roof. A signpost with arrows marks each split.
 - Every stage runs through four districts, each with its own scenery, enemies and ways to cross a gap.
 - Awnings bounce you, higher if you hold. Jump to catch a zip line and tap to let go. Hold to ride rising wind. Old boards fall just after you step on them.
-- Never land on a durian helmet. Jump over it, or slide into it. Lion dancers take two hits. Stay on the ground under a live wire.
+- Never land on a durian helmet. Jump over it, or slide into it. Ghost festival dancers take two hits. Stay on the ground under a live wire.
 - Dive into the floor to slam. It knocks out chefs and smashes woks just ahead. Tap as you land to spring higher.
 - Stomps, quick kicks, close calls and slams build a chain. Coins keep it alive. Long chains speed up the run.
 - During Chilli Rush, run straight through chefs and thrown food. Gold hats still need a bounce.
 - In the duel, land on a durian to knock it back and force the head chef to charge.
 - The checkpoint restores one lost heart.
 
+The game never explains itself during a run. "How to play" on the title lists every move, and the practice rooms give hints.
+
 ## Where to edit
 
 | Change | Source |
 | --- | --- |
 | Stage layouts and egg positions | `src/core.js` in `course()` |
+| Split levels: which floors a split has, their heights and stairs | `src/core.js` in `split()`; `src/floors.js` for the looks; `src/camera.js` in `levelView()` |
+| Thai ornaments: garlands, lettering, kites, the Giant Swing, Wat Arun, barges, tuk-tuks | `src/thai.js` |
 | Districts, and what fills the roofs in each one | `src/encounters.js` in `districts` and `patterns` |
 | Spacing, difficulty and variety of encounters | `src/encounters.js` in `hopTo()`, `phrase()` and each pattern's `hard` |
 | Awnings, zip lines, wind, ropes, lifts, animals | `src/gadgets.js` for the rules, `src/fixtures.js` and `src/critters.js` for the looks |
 | Light, weather and backdrop of each district | `src/scenery.js` |
 | Walls, ledges, vaults and patrols | `src/moves.js` |
-| Jump, glide and bounce timing | `src/core.js` in `fly()`, `bounceTarget()` and `launch9()` |
+| Jump, glide and bounce timing | `src/core.js` in `fly()`, `trim()`, `hatBelow()`, `bounceTarget()` and `launch9()` |
+| The list of moves, and hints in the practice rooms | `src/app.js` in `renderGuide()` and `help()` |
 | Controls, HUD, and effects | `src/app.js`, `src/game.html`, `src/extras.css` and `src/audio.js` |
 | Chicken and chefs | `src/cast.js` |
 | Frame interpolation, springs and pose blending | `src/motion.js` |
-| Combo, slam and tempo rules | `src/core.js` in `link()`, `shockwave()` and `playSpeed()` |
+| Combo, slam and tempo rules | `src/core.js` in `link()`, `shockwave()`, `pulse()` and `playSpeed()` |
 | Camera and rendering | `src/camera.js`, `src/engine.js`, `src/fallback.js` and `src/world.js` |
 | Roofs, rooms, landmarks and shared buildings | `src/platforms.js`, `src/skins.js`, `src/interiors.js`, `src/exteriors.js`, `src/diorama.js` and `src/objects.js` |
 | Upgrades and saved progress | `src/market.js` |
@@ -72,7 +79,7 @@ Sounds, shaders and every district's scenery are prepared behind the title scree
 
 ## Tests
 
-Run `node tests/run.js` with Node.js 20 or newer. It checks controls, recovery, walls, ledges, vaults, slides, elevated routes, style moves, every district part and creature, that neighbouring districts differ and that no jump can skip a required spring, that rows of hats match the bird's bounce, then replays five recorded sequences of presses and releases and the final duel. If the layouts or physics change, run `node tests/solve.js` to search for new routes with all five eggs and three hearts. Routes that still work are kept. It rewrites `tests/routes.jsonl` and fails to find a route if a stage has become impossible.
+Run `node tests/run.js` with Node.js 20 or newer. It checks controls, that the camera keeps the bird in view when it goes back, recovery, walls, ledges, vaults, slides, elevated routes, that every floor of every split can be chosen, survived and left again, style moves, every district part and creature, that neighbouring districts differ and that no jump can skip a required spring, that rows of hats match the bird's bounce, then replays five recorded sequences of presses and releases and the final duel. If the layouts or physics change, run `node tests/solve.js` to search for new routes with all five eggs and three hearts. Routes that still work are kept. It rewrites `tests/routes.jsonl` and fails to find a route if a stage has become impossible.
 
 ## Included dependencies
 

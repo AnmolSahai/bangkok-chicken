@@ -68,10 +68,10 @@ function scenery7(D,kit){
      const h=250+hash(i+3)*190,c=[0xb8434a,0xe0a052,0x3f8f8a,0xcf6a48,0x7d5a92][mod(i*3,5)];
      D.push(x,base,z+30*cos(i*3));D.box(0,h/2,0,206,h,150,c);D.box(0,h+8,0,218,18,164,0x6a2f3c);
      for(let n=0;n<Math.floor(h/92);n++){const y=h-52-n*88;for(const j of [-1,0,1]){D.box(j*60,y,77,40,54,6,0x4c2a3c);D.box(j*60,y,81,30,44,3,mod(i+n+j,3)?0xffc977:0x8a5a6a)}D.box(0,y-36,84,200,8,16,ivory)}
-     // Blade signs with block "characters".
+     // Blade signs, lettered top to bottom.
      const s1=i%2?-70:66,k=[0xffe04a,0xff5a4a,0x48e6c8][mod(i,3)],sh=150+60*hash(i+8);
      D.box(s1,h*.55,122,50,sh,16,i%3?0x9a1f33:0x174a5e);D.box(s1,h*.55,131,42,sh-10,3,i%3?0xc92a3e:0x1f6a80);
-     for(let n=0;n<4;n++){const y=h*.55+sh*(.36-.24*n);D.box(s1,y,135,26,5,4,k);D.box(s1-6,y-8,135,5,17,4,k);D.box(s1+7,y+7,135,5,14,4,k)}
+     script7(D,s1,h*.55,135,sh/150,k,i,4,true);
      D.pop();
    });
  }
@@ -150,16 +150,9 @@ function scenery7(D,kit){
  function estuary(){
    row(-1800,820,120,420,(x,i,z)=>{const h=90+150*hash(i);D.ball(x,base,z,640+200*hash(i+4),h*2,300,i%2?0x7f8fc0:0x6f9ab8)});
    row(-1150,1900,700,360,(x,i,z)=>{
-     // Lighthouse on its own rock, still sweeping.
-     D.ball(x,base,z,420,130,260,0x7a7f98);for(let n=0;n<6;n++)D.cyl(x,base+90+n*66,z,112-n*9,67,112-n*9,n%2?red:0xfff6e6);
-     D.cyl(x,base+480,z,92,14,92,ink);D.cyl(x,base+512,z,58,56,58,0xffeaa0);D.cone(x,base+566,z,84,54,84,red);
-     const a=t*.9;D.push(x,base+512,z,0,a);for(const q of [-1,1])D.box(q*250,0,0,430,17,17,0xfff3c0);D.pop();
+     prang7(D,x,base,z,1.05);for(const q of [-1,1])for(let n=0;n<3;n++)palm(x+q*(390+n*90),base,z+60*n,.9+.2*n,n+i);
    });
-   row(-820,640,-60,260,(x,i,z)=>{
-     const k=.8+.5*hash(i),c=[0xfff3da,0xffb04a,0xe8504e][mod(i,3)];
-     D.push(x+40*sin(t*.2+i),base,z,0,.2,.04*sin(t*1.3+i),k);D.box(0,20,0,210,34,62,0x7a4236);D.box(0,38,0,226,8,70,gold);D.cyl(0,190,0,9,320,9,0x5a3a3a);
-     for(let n=0;n<6;n++){D.box(44-n*3,96+n*42,0,150-n*17,38,5,n%2?c:0xffe9c0,0,0,.08);D.rod(-30,78+n*42,3,116-n*18,86+n*42,3,3,0x5a3a3a)}D.pop();
-   });
+   row(-760,900,-60-t*26,360,(x,i,z)=>barge7(D,x,base,z,.86+.3*hash(i),[0x9a2f48,0x1f7f6a,0x2f5f9c][mod(i,3)],i,t));
    row(-420,170,20,150,(x,i,z)=>D.ball(x+30*sin(t+i),base+4,z-80*hash(i),120,16+8*sin(t*2+i),40,0xe9fbff));
  }
  function grove(z,pitch,off,k){
@@ -182,10 +175,10 @@ function scenery7(D,kit){
      if(i%2)sala(x+10,base+h+10,z,1.02,i);else chedi(x+10,base+h+4,z,.72);
    });
    row(-720,420,60,260,(x,i,z)=>{D.ball(x,base,z,560,190+hash(i)*160,300,i%2?0x8a5d52:0xa06f58);if(i%2)D.cone(x+60,base+190,z+40,86,190,86,0x55794e)});
-   // Prayer flags from pole to pole.
+   // Temple flags from pole to pole: saffron, and the national colours.
    row(-400,420,-40,220,(x,i,z)=>{
      D.cyl(x,base+250,z,13,500,13,0x7a3440);D.ball(x,base+504,z,26,26,26,gold);
-     for(let j=0;j<7;j++){const u=(j+.5)/7;D.box(x+420*u,base+470-210*u*(1-u)-22,z,34,40,3,[red,0xfff1d0,0x2fa08f,gold,0x4f7fd0][mod(i+j,5)],0,0,.16*sin(t*3+j+i))}
+     for(let j=0;j<7;j++){const u=(j+.5)/7;D.box(x+420*u,base+470-210*u*(1-u)-22,z,34,40,3,[0xffb52e,0xffd35a,0xfff1d0,0xffb52e,0x3f5fb0][mod(i+j,5)],0,0,.16*sin(t*3+j+i))}
      for(let j=0;j<5;j++){const u=j/5,v=(j+1)/5;D.rod(x+420*u,base+470-210*u*(1-u),z,x+420*v,base+470-210*v*(1-v),z,3,ivory)}
    });
  }
@@ -249,10 +242,13 @@ function scenery7(D,kit){
  function harbour(){
    row(-1935,194,237,180,(x,i,z)=>{const h=90+230*hash(i);D.box(x,base+h/2,z,130,h,120,i%2?0x7f78ae:0x9a86b4)});
    row(-1000,1900,500,900,(x,i,z)=>{
-     // One suspension span, tower to tower.
-     for(const q of [-1,1]){D.rod(x+q*70,base,z,x+q*46,base+900,z,42,0xe0553e)}for(let n=0;n<4;n++)D.box(x,base+230+n*200,z,130,26,40,0xe0553e);
-     D.box(x+950,base+176,z,1900,26,120,0xb23c34);D.box(x+950,base+194,z+60,1900,7,10,0xffd08a);
-     for(let j=0;j<16;j++){const u=j/16,v=(j+1)/16,c=q=>base+880-2560*q*(1-q);D.rod(x+1900*u,c(u),z,x+1900*v,c(v),z,15,0xf07a58);D.rod(x+1900*v,c(v),z,x+1900*v,base+186,z,4,0xf6a88a)}
+     // The pylon stands on one bank and holds up the whole span by itself.
+     const top=base+1020,deck=base+176;
+     for(const q of [-1,1]){D.rod(x+q*96,base,z+q*40,x,base+640,z,44,0xe9dcc4);D.rod(x+q*96,base+2,z+q*40+10,x,base+640,z+10,12,0xffc85a)}
+     D.rod(x,base+630,z,x,top,z,46,0xe9dcc4);D.box(x,deck+130,z,170,20,40,0xd9c8a8);
+     D.ball(x,top+16,z,58,70,58,0xffc04a);D.cone(x,top+92,z,34,110,34,0xffd98a);
+     D.box(x+300,deck,z,1900,26,120,0x8c86b8);D.box(x+300,deck+18,z+60,1900,7,10,0xffd08a);
+     for(let j=1;j<=13;j++){for(const q of [-22,22])D.rod(x,top-j*26,z+q,x+90*j,deck+12,z+q*2.4,5,0xffc85a);if(j<8)D.rod(x,top-j*26,z,x-84*j,deck+12,z,6,0xffc85a)}
    });
    row(-640,1150,240,360,(x,i,z)=>{D.push(x-20*t%1150,base,z,0,0,.014*sin(t+i));D.box(0,40,0,520,90,120,i%2?0x34506e:0xe9e4d8);D.box(0,4,0,524,20,124,0xb0433c);D.box(120,130,0,190,96,96,0xfff6e6);D.box(120,140,50,170,18,4,0x2c3a52);D.cyl(170,220,0,48,90,48,0xe0553e);
      for(let n=0;n<3;n++){const f=mod(t*.3+n*.33,1);D.ball(170+f*140,280+f*120,0,50+80*f,44+60*f,40,0xf3e2e2)}D.pop()});
@@ -265,7 +261,7 @@ function scenery7(D,kit){
      if(i%2){const c=i%4===1||i%4===-3?0x2f9a7a:0xd05a3c;D.push(x,base,z);D.box(0,30,0,170,60,120,0xb08a72);D.box(0,64,0,186,12,132,gold);
        for(const q of [-1,1])D.rod(q*34,70,0,q*26,150,0,38,c);D.ball(0,200,0,120,130,90,c);D.ball(0,190,34,84,90,40,gold);for(const q of [-1,1])D.rod(q*56,236,0,q*20,176,56,30,c);
        D.cyl(0,130,62,18,150,18,0x5a2f4a);D.ball(0,290,0,78,78,74,c);for(const q of [-1,1]){D.ball(q*18,298,34,18,18,10,0xffffff);D.ball(q*18,297,39,8,9,6,ink);D.cone(q*14,268,38,9,18,8,0xffffff)}D.cone(0,360,0,66,100,66,gold);D.pop()}
-     else{D.cyl(x,base+210,z,14,420,14,0x7a3440);D.ball(x,base+424,z,28,28,28,gold);for(let n=0;n<7;n++)D.box(x+44+6*sin(t*2-n*.7),base+394-n*44,z,78,45,4,n%3===1?gold:red,0,.1*sin(t*2-n*.7))}
+     else{D.cyl(x,base+210,z,14,420,14,0xffedbb);D.ball(x,base+424,z,28,28,28,gold);for(let n=0;n<5;n++)for(let m=0;m<4;m++)D.box(x+20+m*24,base+400-n*[17,17,30,17,17][n]*(n===2?1.12:1.18)+4*sin(t*3-m*.8),z,25,n===2?33:17,4,i%4?0xffc83a:[red,0xfff6e6,0x2f4a9c,0xfff6e6,red][n],0,.12*sin(t*3-m*.8))}
    });
  }
  function pond(){
@@ -308,7 +304,7 @@ function scenery7(D,kit){
      for(let n=0;n<13;n++)D.ball(x+66*cos(n*.8),base+150+n*62,z+66*sin(n*.8),70,42,60,n%2?gold:0xffe08a);
      D.cyl(x,base+960,z,220,60,220,0x18a08e);D.cyl(x,base+1004,z,260,40,260,gold);
    });
-   row(-600,560,-80,330,(x,i,z)=>{for(let n=0;n<7;n++){const u=n/6-.5;D.box(x+u*520,base+640+330*u*u+7*sin(t+n),z,92,120,8,i%2?0xffcf5a:0xe03a4a,0,0,1.0*u)}D.push(x,base+610,z,0,0,.07*sin(t*1.5+i));D.cyl(0,-40,0,6,80,6,gold);D.ball(0,-120,0,110,120,110,0xffa83a);D.cyl(0,-64,0,64,14,64,gold);D.cyl(0,-178,0,64,14,64,gold);D.cone(0,-214,0,24,60,24,red);D.pop()});
+   row(-600,560,-80,330,(x,i,z)=>{for(let n=0;n<7;n++){const u=n/6-.5;D.box(x+u*520,base+640+330*u*u+7*sin(t+n),z,92,120,8,i%2?0xffcf5a:0xe03a4a,0,0,1.0*u)}D.push(x,base+610,z,0,0,.07*sin(t*1.5+i));D.cyl(0,-40,0,6,80,6,gold);D.ball(0,-120,0,110,120,110,0xffd98a);D.cyl(0,-64,0,64,14,64,gold);D.cyl(0,-178,0,64,14,64,gold);D.cone(0,-214,0,24,60,24,red);D.pop()});
    row(-430,380,30,220,(x,i,z)=>{if(i%2){D.cyl(x,base+60,z,150,120,150,0x8a1f38);D.cyl(x,base+124,z,166,16,166,gold);for(let n=0;n<8;n++)D.ball(x+34*cos(n*.8),base+150+14*sin(n*2),z+30*sin(n*.8),52,48,50,n%2?0xff7fa8:0xffd36a)}
      else{D.cyl(x,base+110,z,17,220,17,gold);D.cyl(x,base+222,z,90,16,90,0xffe08a);D.cone(x,base+262+6*sin(t*9+i),z,46,90+16*sin(t*11+i),46,0xff8a2a);D.cone(x,base+250,z+6,24,56,24,0xfff0a0)}});
  }
@@ -317,7 +313,7 @@ function scenery7(D,kit){
  const boats=()=>{row(-408,820,-t*92+634,321,(x,i,z)=>longtail(x,base,z,i))};
  starfield(s.stage===0?within(3):s.stage===2?within(3):s.stage===4?within(1):0);
  return [
-   [()=>{skyline();temples();houses();palms();parasols()},()=>{skyline();shophouses();row(-560,1100,294,439,(x,i,z)=>lanternGate(x,i,z));strings(-420,300,[red,0xffb52e])},mount,()=>{skyline();temples();shophouses();tents()}],
+   [()=>{skyline();temples();houses();palms();parasols()},()=>{skyline();shophouses();row(-600,2100,1050,520,(x,i,z)=>giantSwing7(D,x,base,z,.92,t));row(-440,520,t*46,200,(x,i,z)=>tuktuk7(D,x,base,z,1.05,[0x2f7fb8,0x2fa06a,0xe0a02c][mod(i,3)],i,t));strings(-380,300,[0xfff1c0,0xffd35a,0xff9ac0,0x8af0e0])},mount,()=>{skyline();temples();shophouses();tents()}],
    [()=>{skyline();temples();houses();palms();boats();row(-353,300,55,124,(x,i,z)=>{D.push(x,base+4*sin(t*2+i),z,0,.2*sin(i));D.box(0,10,0,170,26,54,0x7a4436);D.box(0,24,0,180,6,60,gold);for(let j=0;j<5;j++)D.ball(j*28-56,36,0,30,28,32,[0xf59a2e,0x8ccf4a,0xe9505c,0xf7d84a][mod(i+j,4)]);D.pop()})},stiltHouses,docks,estuary],
    [()=>{karsts();grove(-820,150,20,1.15);bush(-653,136,89,60,0x408764,0x35786b);grove(-440,210,-70,1)},jungle,cliffs,heavens],
    [()=>{skyline();station()},()=>{skyline();neon()},tunnel,harbour],
@@ -337,7 +333,7 @@ function weather7(D){
  }
  if(st===0&&(k=act(3))>.05||st===4&&(k=act(2))>.05)for(let i=0;i<22;i++){
    const x=viewX-200+(i*127.4+viewX*.73+sin(t*2+i)*22)%(W+450);
-   D.push(x,baseY-140+(i*193+31*t)%(H+485),-458-i*89%850,0,0,.11*sin(i+t*2),k);D.cyl(0,0,0,34,48,34,0xff6b26);D.cyl(0,-13,0,35,18,35,0xffcf45);D.cyl(0,-23,0,36,5,36,0xc83e29);D.pop();
+   D.push(x,baseY-140+(i*193+31*t)%(H+485),-458-i*89%850,0,0,.11*sin(i+t*2),k);D.cyl(0,0,0,36,42,36,0xffb45e);D.ball(0,21,0,36,18,36,0xffd99a);D.cyl(0,-14,0,35,16,35,0xffe9a8);D.ball(0,-22,0,15,16,15,0xfff6cf);D.pop();
  }
  if(st===1&&(k=act(1))>.05)glow(16,k,0xfff6a8);
  if(st===1&&(k=act(2))>.05){

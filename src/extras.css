@@ -275,3 +275,10 @@
 #track .act{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#221a30;opacity:.7}
 .paper{animation:arrive .28s cubic-bezier(.2,1.35,.45,1)}
 @keyframes arrive{from{transform:translateY(26px) scale(.9);opacity:0}}
+
+/* The list of moves */
+#how{pointer-events:auto;display:block;width:auto;height:auto;white-space:nowrap;margin:10px auto 0;min-height:44px;padding:4px 18px;font:700 16px Nunito,sans-serif;color:var(--ink);background:#fffbde;border:3px solid var(--ink);border-radius:14px;cursor:pointer}
+.move{display:grid;grid-template-columns:112px 1fr;gap:12px;align-items:center;text-align:left;padding:7px 0;font-size:15px;line-height:1.25}
+.move>b{background:#ffde40;color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:6px;text-align:center;font:400 18px/1.05 Bangers,sans-serif;letter-spacing:.04em}
+.move strong{display:block;font-size:17px}
+@media(max-height:550px){#moves{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}#guide .paper{width:min(97%,740px)}.move{grid-template-columns:86px 1fr;font-size:13px;padding:4px 0}.move>b{font-size:15px}.move strong{font-size:14px}#how,#hint{display:inline-block;vertical-align:middle}#how{margin:5px 0 0 8px;font-size:14px;padding:2px 12px}}

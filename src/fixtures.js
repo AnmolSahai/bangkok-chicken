@@ -77,27 +77,30 @@ function fixtures7(D){
        if(i%4===2)D.box(x,y+33,53,13,17,2,[0xff5a3c,0xffc53a,0x18b6a4,0xf27ab4][(i>>2)%4],0,0,.15*sin(t*4+i));
      }
    }else{
-     // A parade dragon. The running line is the ridge of his back.
+     // A naga, the crested serpent of the temple stairs. The running line is the
+     // ridge of its back.
      const n=Math.round((q.r-q.l)/30),d=(q.r-q.l)/n;
      for(let i=0;i<n;i++){
        const x=q.l+d*(i+.5),u=(i+.5)/n;if(!seen(x-60,x+60))continue;
        const y=h(x),a=Math.atan((h(x+8)-h(x-8))/16),r=Math.min(1,.45+u*6,.55+(1-u)*5);
        D.push(x,y,0,0,0,a);
-       D.cyl(0,-44*r,0,78*r,d+3,96*r,i%2?0xe8313c:0xf4582f,0,0,PI/2);
+       D.cyl(0,-44*r,0,78*r,d+3,96*r,i%2?0x149a78:0x1fb58c,0,0,PI/2);
        D.box(0,-3,0,d+1,6,64*r,i%2?0xffd24a:0xffe58a);
        D.ball(0,-66*r,0,d+8,38*r,84*r,0xffe9b8);
-       for(const j of [-1,1]){D.ball(0,-34*r,j*47*r,d*.9,28*r,8,0xffb52e);if(i%2)D.cone(0,-12*r,j*46*r,17,26,7,0x18b6a4,j*1.0)}
+       for(const j of [-1,1]){D.ball(0,-34*r,j*47*r,d*.9,30*r,8,i%2?0x7fe0b0:0xffc233);D.ball(d*.5,-52*r,j*43*r,d*.8,24*r,8,0x0f7f68);if(i%2)D.cone(0,-10*r,j*46*r,15,30,6,0xffc233,j*1.0)}
        D.pop();
-       if(i%7===3)for(const j of [-1,1])D.rod(x,y-60*r,j*20,x,y-1500,j*26,10,j>0?0x8a2f3c:0xc98a3a);
+       if(i%7===3)for(const j of [-1,1])D.rod(x,y-60*r,j*20,x,y-1500,j*26,10,j>0?0x2f5f8c:0xc98a3a);
      }
      const hx=q.r+34,hy=h(q.r-40)+14+7*sin(t*3);
      D.push(hx+26,hy+58,-150,0,0,.10*sin(t*3-.6),1.3);
-     D.ball(0,-22,0,96,78,92,0xe8313c);D.ball(44,-32,0,72,44,70,0xffb52e);D.ball(42,-52-7*sin(t*5),0,64,18,60,0xf4582f);D.box(44,-44,0,58,9,58,0x7a1530);
-     for(let i=0;i<4;i++)for(const j of [-1,1])D.cone(26+i*15,-41,j*29,8,13,7,0xffffff,PI);
-     for(const j of [-1,1]){D.ball(24,-2,j*30,31,33,20,0xffffff);D.ball(33,-2,j*36,14,16,10,ink);D.ball(19,17,j*30,42,13,17,0x18b6a4,0,0,.35);
-       D.rod(-6,14,j*20,-46,62,j*34,12,0xffd24a);D.rod(-28,40,j*27,-22,66,j*34,8,0xffd24a);
-       for(let k=0;k<4;k++)D.ball(76+k*13,-24-4*k+8*sin(t*4+k),j*(20+4*k),17,7,7,0xffd24a)}
-     for(let i=0;i<6;i++)D.ball(-34-7*i,6-i*14,0,36,28,78-6*i,i%2?0x18b6a4:0x5fe0c0);
+     // Smooth long jaw, painted eyes and one tall gilded flame for a crown.
+     D.ball(0,-20,0,92,76,82,0x1fb58c);D.ball(46,-28,0,88,38,56,0x2fc79a);D.ball(44,-50-7*sin(t*5),0,76,17,48,0x149a78);D.box(46,-41,0,72,9,44,0xc92f4a);
+     D.ball(84,-16,0,22,24,30,0xffc233);
+     for(const j of [-1,1]){D.cone(74,-41,j*19,8,18,7,0xffffff,PI);D.cone(56,-41,j*21,7,12,6,0xffffff,PI);
+       D.ball(22,0,j*30,33,30,18,0xffffff);D.ball(31,0,j*35,14,17,9,ink);D.ball(18,18,j*29,46,10,14,0xffc233,0,0,.25);
+       D.cone(-30,6,j*34,26,74,10,0xffc233,j*.25,0,.95);D.cone(-34,-18,j*36,20,56,9,0xe8485a,j*.25,0,1.35)}
+     for(let i=0;i<5;i++)D.cone(14-i*13,48+[30,14,4,-6,-14][i],0,32-i*3,[118,92,72,54,38][i],16,i%2?0xe8485a:0xffc233,0,0,.18+.22*i);
+     garland7(D,-22,-50,34,1.25,.1*sin(t*3));
      D.pop();
    }
  }
@@ -118,8 +121,10 @@ function fixtures7(D){
  }
  for(const z of s.zaps)if(seen(z.l,z.r)){
    const y=-z.p.y+ZAP+34,q=ventHeat(s,z),on=q>.5;
+   // The lamps hang from whatever is overhead.
+   const rise=(z.p.role==='low'?DROP-SLAB:z.p.role==='street'&&z.p.cap?RISE-20:360)-ZAP-34;
    for(const x of [z.l,z.r]){
-     D.rod(x,y+250,-70,x,y,-8,9,ink);D.cyl(x,y+10,0,22,9,22,0xe6ecff);D.cyl(x,y+20,0,17,9,17,0x8ea0d8);D.ball(x,y,0,20,20,20,on?0xffffff:q>0?0xffd23a:0x4b566f);
+     D.rod(x,y+rise,rise<250?-8:-70,x,y,-8,9,ink);D.cyl(x,y+10,0,22,9,22,0xe6ecff);D.cyl(x,y+20,0,17,9,17,0x8ea0d8);D.ball(x,y,0,20,20,20,on?0xffffff:q>0?0xffd23a:0x4b566f);
      D.box(x,y+42,4,34,28,5,0xffcf2e);D.box(x+2,y+45,8,5,13,2,ink,0,0,-.5);D.box(x-2,y+38,8,5,13,2,ink,0,0,-.5);
    }
    if(!on)D.rod(z.l,y,0,z.r,y,0,q>0?5+2*sin(t*60):4,q>0?0xffd23a:0x5d6aa0);

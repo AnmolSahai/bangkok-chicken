@@ -43,7 +43,7 @@ function run(s,done,limit=4,emit=quiet){const end=s.age+limit;while(!done()&&s.a
 }
 { // Low steps are walked up. A near miss on a taller one catches the ledge.
  const s=flat();block(s,300,200,46);run(s,()=>s.y===-46&&s.ground);
- const b=flat();block(b,300,200,130);run(b,()=>b.x>190);press(b,quiet);b.lift=0;release(b);
+ const b=flat();block(b,300,200,130);run(b,()=>b.x>190);press(b,quiet);wait(b,.115);release(b);
  const seen=[];run(b,()=>b.ground&&b.y===-130,3,t=>seen.push(t));assert(seen.includes('ledge'));
 }
 { // Standing at a wall, a tap runs up it. On the wall, a tap kicks away.
@@ -55,7 +55,7 @@ function run(s,done,limit=4,emit=quiet){const end=s.age+limit;while(!done()&&s.a
 }
 { // Falling into a pit is recoverable: the side of the next roof is a wall.
  const s=level(0);s.state='run';s.chefs=[];s.shots=[];
- const a=s.roofs[1],b=s.roofs[2];s.lastFloor=a;s.x=b.l-60;s.y=a.y+40;s.vy=200;s.ground=false;
+ const a=s.roofs[2],b=s.roofs[3];s.lastFloor=a;s.x=b.l-60;s.y=a.y+40;s.vy=200;s.ground=false;
  let up=0;
  while(!s.ground&&s.age<8){
    if(s.held&&s.age>up)release(s);

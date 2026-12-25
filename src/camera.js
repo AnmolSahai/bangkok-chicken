@@ -11,23 +11,42 @@ function shaftNear(){
  if(!m)return 0;
  return smooth7((s.x-m.left+420)/400)*(1-smooth7((s.x-m.lip)/(m.bottom-m.lip)));
 }
+// On split levels the view follows the floor the bird is on, and dips on the
+// way in so that every floor can be seen before one has to be chosen.
+function levelView(y){
+ if(s.ground||s.mantle||lens.lane===undefined)lens.lane=s.y;
+ else if(s.y>lens.lane+60)lens.lane=s.y-60;
+ for(const q of s.splits){
+   if(s.x<q.l-560||s.x>q.r+300)continue;
+   // Once the bird is below the street there is only one place it can land.
+   if(q.low!==null&&!s.ground&&s.vy>0&&s.y>q.y+12&&s.x<q.r)lens.lane=Math.max(lens.lane,q.low);
+   const near=smooth7((s.x-q.l+560)/360),past=1-smooth7((s.x-q.r+90)/330),k=near*past;
+   const inside=smooth7((s.x-q.l+40)/160);
+   const peek=q.low===null?0:Math.max(0,q.low-y+Y-H+30)*mix(1,.4,inside);
+   const lane=clamp(lens.lane-y,-RISE-60,DROP)*.7*inside;
+   return y+k*(lane>0?Math.max(lane,peek):lane+peek);
+ }
+ return y;
+}
 function camTarget(){
  if(s.boss)return {x:-anchor,y:0,k:0};
  let y=0;
  for(const j of s.jumps){
-   const a=j.edge-(j.launch?40:115),b=j.land.l+(j.launch?180:67);
+   const a=(j.via==='levels'?j.land.l-420:j.edge)-(j.launch?40:115),b=j.land.l+(j.launch?180:67);
    if(s.x<a)break;
    const f=clamp((s.x-a)/(b-a),0,1);
    y=mix(j.y,j.land.y,f*f*(3-2*f));
  }
+ y=levelView(y);
  const k=shaftNear();
- // The view follows the run and ignores short trips back the other way, so
- // bouncing between two walls never drags the whole city from side to side.
+ // Inside a shaft both walls are already in frame, so bouncing between them
+ // never drags the city from side to side. Anywhere else the view goes back
+ // with the bird, and opens up space on the side it is heading for.
  let fx=s.x;
- if(lens.fx!==undefined&&fx<lens.fx)fx=Math.max(fx,Math.min(lens.fx,fx+190));
+ if(lens.fx!==undefined&&fx<lens.fx)fx=Math.max(fx,Math.min(lens.fx,fx+mix(24,190,s.rewind>0?0:k)));
  lens.fx=fx;
  // Both faces of a shaft stay in frame, even on a narrow phone.
- const x=fx-anchor-k*Math.max(0,360-anchor);
+ const x=fx-anchor-Math.max(k*Math.max(0,360-anchor),(lens.back||0)*Math.max(0,Math.min(300,W*.4)-anchor));
  const bound=mix(Math.min(232,H*.32),Math.min(150,H*.2),k);
  const aim=s.exitRamp&&s.ground?slopeY(s.exitRamp,s.x+51):s.y;
  const extra=Math.max(0,y-aim-bound);
@@ -45,18 +64,20 @@ function camTarget(){
  return {x,k,y:y-Math.max(look*(1-k),extra*mix(.72,1,k))};
 }
 function centerCam(){
- lens.fx=undefined;
+ lens.fx=lens.lane=undefined;lens.back=lens.b=0;
  const a=camTarget();
  viewX=a.x;cameraY=a.y;
  farX=s.boss?s.finish:s.x;
- lens.fx=undefined;
+ lens.fx=lens.lane=undefined;
  startCam=s.state==='ready'?1:0;cameraDepth=routeZ(s.x);
  climbCam=shaftNear();
  lens.x=lens.y=lens.z=lens.p=punch=0;
 }
 function chase(dt){
+ const back=s.state==='run'&&!s.boss&&(s.dir<0||s.rewind>0);
+ lens.back=follow(lens,'b',lens.back||0,back?1:0,back?11:4.5,dt);
  const a=camTarget();
- viewX=s.boss?a.x:follow(lens,'x',viewX,a.x,mix(24,9,a.k),dt);
+ viewX=s.boss?a.x:follow(lens,'x',viewX,a.x,s.rewind>0?24:mix(24,9,a.k),dt);
  cameraY=follow(lens,'y',cameraY,a.y,s.exitRamp&&s.ground?17:mix(10.5,8,a.k),dt);
  if(s.state==='run'&&cameraY>s.y+Y-155){cameraY=s.y+Y-155;lens.y=Math.min(lens.y,s.vy)}
  // The lens widens with speed and tightens on the winning blow.

@@ -3,9 +3,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
 const core = ['core', 'moves', 'gadgets', 'encounters'].map(n => read(`../src/${n}.js`)).join('\n');
-for (const suite of ['controls.js', 'courses.js', 'moves.js', 'contact.js', 'gadgets.js', 'flow.js']) {
+for (const suite of ['controls.js', 'courses.js', 'moves.js', 'contact.js', 'gadgets.js', 'flow.js', 'levels.js']) {
   Function('require', core + '\n' + read(suite))(require);
 }
+// The camera needs a stand-in for the renderer's depth lookup.
+const view = ['camera', 'motion'].map(n => read(`../src/${n}.js`)).join('\n');
+Function('require', core + '\nconst routeZ=()=>0,smooth7=x=>(x=clamp(x,0,1),x*x*(3-2*x));let reduced=false;\n' + view + '\n' + read('camera.js'))(require);
 const api = Function(core + '\n' + read('duel.js') +
   '\nreturn {level, advance, press, release, crown, STEP}')();
 const assert = require('node:assert/strict');

@@ -12,7 +12,7 @@ OUT = ROOT / 'dist' / 'index.html'
 # These classic scripts share a scope. Load configuration before booting the game.
 MODULES = (
     'core', 'moves', 'gadgets', 'encounters', 'ink', 'audio', 'motion', 'camera', 'fallback', 'scenery', 'engine',
-    'critters', 'cast', 'skins', 'platforms', 'fixtures', 'diorama', 'objects', 'exteriors', 'interiors',
+    'thai', 'critters', 'cast', 'skins', 'platforms', 'floors', 'fixtures', 'diorama', 'objects', 'exteriors', 'interiors',
     'world', 'market', 'app',
 )
 EFFECTS = ('pop', 'bounce', 'launch', 'coin', 'hit', 'spice')

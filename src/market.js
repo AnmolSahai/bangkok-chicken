@@ -69,20 +69,21 @@ function renderRoutes(){
    return '<button data-go="'+i+'"><span>'+(i+1)+' · '+street+'</span>'+tray(i)+'<span class="badges">'+badges+'</span></button>';
  }).join('');
 }
-function overlay(){return !$('market').hidden||!$('map').hidden}
+function overlay(){return !$('market').hidden||!$('map').hidden||!$('guide').hidden}
 function openPanel(id){
  if(s.state==='run'&&!paused)return;
  initSound();$('note').textContent='Every coin counts, even if you fall.';
- if(id==='market')renderMarket();else renderRoutes();
+ if(id==='market')renderMarket();else if(id==='map')renderRoutes();else renderGuide();
  $(id).hidden=false;$(id).querySelector('.close').focus({preventScroll:true});
 }
 function closePanel(){
- $('market').hidden=$('map').hidden=true;
+ $('market').hidden=$('map').hidden=$('guide').hidden=true;
  $('game').focus({preventScroll:true});
 }
 for(const b of document.querySelectorAll('.close'))b.onclick=closePanel;
 for(const b of document.querySelectorAll('.openStore'))b.onclick=()=>openPanel('market');
 for(const b of document.querySelectorAll('.openMap'))b.onclick=()=>openPanel('map');
+for(const b of document.querySelectorAll('.openGuide'))b.onclick=()=>openPanel('guide');
 for(const p of document.querySelectorAll('.panel'))p.addEventListener('click',e=>{if(e.target===p)closePanel()});
 $('catalog').onclick=e=>{
  const button=e.target.closest('button[data-gear]');

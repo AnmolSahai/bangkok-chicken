@@ -17,6 +17,7 @@ function copy(s){
  if(s.vault)c.vault={...s.vault,e:own(s.vault.e),b:own(s.vault.b)};
  if(s.mantle)c.mantle={...s.mantle,o:own(s.mantle.o)};
  if(s.kick)c.kick={...s.kick};
+ c.strike=own(s.strike);
  c.shots=s.shots.map(o=>({...o}));c.missiles=s.missiles.map(o=>({...o}));
  return c;
 }
@@ -40,7 +41,7 @@ function solve(stage,beam=260,every=5){
      if(q.boss||q.state==='clear'){if(q.boss||q.found===31)return finish(c)}
      const missed=q.eggs.filter(e=>!e.taken&&!e.duel&&q.x>e.x+320).length;
      if(missed)continue;
-     const key=[Math.round(q.x/14),Math.round(q.y/16),Math.round(q.vy/90),q.dir,q.held?1:0,q.wall?1:0,q.spent?1:0,q.rush>0?1:0,q.found].join();
+     const key=[Math.round(q.x/14),Math.round(q.y/16),Math.round(q.vy/90),q.dir,q.held?1:0,q.wall?1:0,q.spent?1:0,q.free?1:0,q.rush>0?1:0,q.found].join();
      c.score=q.x+q.found.toString(2).split('1').length*600-c.taps*5;
      const old=next.get(key);
      if(!old||old.score<c.score)next.set(key,c);

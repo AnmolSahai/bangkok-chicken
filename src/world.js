@@ -38,7 +38,9 @@ function groundBelow(){
  const below=p=>p.l-5<=s.x&&p.r+5>=s.x&&s.y<=p.y+20;
  const q=ribbonAt(s,s.x);
  if(q)return {...q,y:ribbonY(q,s.x,s.age)};
- return s.blocks.filter(p=>!p.broken).find(below)||s.ceilings.find(below)||s.decks.find(d=>!d.broken&&below(d))||s.roofs.find(below);
+ let best;
+ for(const list of [s.blocks,s.ceilings,s.decks,s.roofs])for(const p of list)if(!p.broken&&below(p)&&(!best||p.y<best.y))best=p;
+ return best;
 }
 function floorShadows7(D){
  for(const e of s.chefs)if(!e.dead&&e.p.home!==undefined&&D.near(e.x))D.shadow(e.x,-e.p.y,0,e.type==='boss'?120:88,56);
@@ -98,10 +100,6 @@ function overlay7(D){
    const [x,y]=D.project(s.x,-s.y+37);
    oval(x,y,49,49,'#5cffe41a','#93ffec',3.8);
  }
- for(const j of s.jumps)if(j.high&&D.near(j.edge)){
-   const [x,y]=D.project(j.edge-52,-s.roofs[j.land.i-1].y-28,90);
-   box(x-41,y-14,82,28,7,SUN,INK,3);text('HOLD',x,y+1,'Bangers',22,INK);
- }
  // A yellow takeoff mark and a ring at the second input.
  for(const e of s.chefs){
    if(!e.gold||e.dead||!D.near(e.mark,460))continue;
@@ -109,7 +107,7 @@ function overlay7(D){
    const [x,y]=D.project(e.mark,-e.y+1,50);
    if(e.mark>90&&d>-131){
      box(x-51,y-5,102,12,5,lit?'#4cf7ac':SUN,INK,3);
-     if(d>-74){
+     if(s.lesson&&d>-74){
        box(x-36,y+12,72,29,9,lit?'#4cf7ac':SUN,INK,3);
        text('HOP',x,y+28,'Bangers',22,INK);
      }
@@ -157,6 +155,7 @@ function overlay7(D){
    dot(x,y,17,RED,INK,3);text('!',x,y+2,'Bangers',29,CREAM);
  }
  title7();
+ drawMeter(D);
  for(const q of labels){
    const t=(time-q.t)/q.life;
    const [x,y]=D.project(q.x,-q.y+52*t);
@@ -196,7 +195,7 @@ function draw(){
  const D=world7;
  const colors=D.begin();land7(D,colors);exteriors9(D);interiors9(D);
  D.course();
- if(s.boss)palaceRun(D);else platforms7(D);for(const m of s.walls)tower7(D,m);
+ if(s.boss)palaceRun(D);else{platforms7(D);floors7(D)}for(const m of s.walls)tower7(D,m);
  D.layer?.(2);floorShadows7(D);
  D.layer?.(3);fixtures7(D);prop7(D);flags7(D);
  D.layer?.(4);cast7(D);

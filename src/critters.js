@@ -84,43 +84,42 @@ function critter7(D,e,dead=false){
    }
    for(const j of [-1,1]){D.ball(20,14,j*19,19,20,17,d);D.ball(13,17,j*24,12,13,9,0xffe04a);D.ball(9,17,j*27,5,10,5,ink)}
  }else if(e.type==='lantern'){
-   const sky=s.stage===2,sway=.09*sin(t*1.9+n),pulse=.5+.5*sin(t*3+n);
-   const c=sky?0xffc65a:s.stage===3?0x37d9ff:[0xe8323e,0xf0a21d,0xd8388a][n%3];
+   // A khom loi, the paper sky lantern, lit from underneath.
+   const sway=.09*sin(t*1.9+n),pulse=.5+.5*sin(t*3+n),c=[[0xffd98a,0xffe9b8],[0xffb45e,0xffd08a],[0xffc4d0,0xffe2e6],[0x9fe6f0,0xd2f8fa]][s.stage===3?3:s.stage===2?0:n%3];
    D.push(0,0,0,0,0,sway,1.14);
-   if(sky){
-     D.cyl(0,20,0,54,34,54,c);D.ball(0,37,0,54,24,54,0xffdf8e);D.cone(0,-1,0,48,18,48,0xe88a34,PI);D.ball(0,1,0,22,18+7*pulse,22,0xfff2a8);
-     for(let i=0;i<6;i++)D.box(27*cos(i*PI/3),20,27*sin(i*PI/3),4,34,4,0xd97b2c);
-   }else{
-     D.ball(0,20,0,62,46,62,c);D.ball(0,20,0,64,30+3*pulse,64,s.stage===3?0x8af4ff:0xff8a3a);
-     D.cyl(0,42,0,31,7,31,0xffc53a);D.cyl(0,-3,0,31,7,31,0xffc53a);
-     for(let i=0;i<8;i++){const a=i*PI/4;D.ball(31*cos(a)*.93,20,31*sin(a)*.93,3.5,38,3.5,0xffd76a)}
-     D.cyl(0,-13,0,4,14,4,0xffc53a);D.cone(0,-26,0,12,20,12,c);
-   }
+   D.cyl(0,20,0,54,34,54,c[0]);D.ball(0,37,0,54,24,54,c[1]);D.cone(0,-1,0,48,18,48,dim7(c[0],.86),PI);D.ball(0,1,0,22,18+7*pulse,22,0xfff2a8);
+   for(let i=0;i<6;i++)D.box(27*cos(i*PI/3),20,27*sin(i*PI/3),4,34,4,dim7(c[0],.8));
+   D.cyl(0,4,0,51,5,51,0xff9a3c);
    D.pop();
  }else if(e.type==='lion'){
-   // Two dancers under one cloth. The second one is always half a step late.
-   const a=leg,b=dead?0:3*sin(a*2),hurt=flash?1:0,c=e.hp<2||dead?0xffa52e:0xe22c3e,trim=0xffd84a;
+   // Two dancers under one patchwork cloth, led by a Phi Ta Khon ghost mask.
+   // The second one is always half a step late.
+   const a=leg,b=dead?0:3*sin(a*2),hurt=flash?1:0,weak=e.hp<2||dead,patch=weak?[0xffb84a,0xffd98a,0xf08a5a,0xfff0c8,0xe8c04a]:[0xe8325a,0x2fa0c8,0xffc233,0x8a55d0,0x2fae78],cream=0xfff4d8;
    for(const [x,ph] of [[-20,0],[34,1.4]])for(const j of [-1,1]){
      const w=12*sin(a+ph+(j>0?PI:0)),u=6*Math.max(0,cos(a+ph+(j>0?PI:0)));
-     D.rod(x,28,j*11,x+w,6+u,j*12,13,c);D.cyl(x+w,11+u,j*12,17,6,17,0xfff4d8);D.ball(x+w-3,4+u,j*12,20,9,13,ink);
+     D.rod(x,28,j*11,x+w,6+u,j*12,13,patch[j>0?3:1]);D.cyl(x+w,11+u,j*12,17,6,17,0xffc233);D.ball(x+w-3,4+u,j*12,20,9,13,ink);
    }
    for(let i=0;i<5;i++){
      const x=50-i*17,y=43+b+4*sin(a*2-i*.9);
-     D.ball(x,y,0,37,43,56,i%2?trim:c);D.ball(x,y-18,0,34,12,59,0xfff4d8);
+     D.ball(x,y,0,37,43,56,patch[i]);D.ball(x,y+16,0,30,16,42,patch[(i+2)%5]);
+     for(const j of [-1,1])D.box(x,y-1,j*27,15,15,5,patch[(i+3)%5],0,0,.3*(i%2?1:-1));
+     for(const j of [-1,1])D.cone(x,y-26,j*20,13,16,9,patch[(i+1)%5],PI);
    }
-   D.rod(62,48,0,78,72+6*sin(t*8),0,10,trim);D.ball(80,76+6*sin(t*8),0,20,18,20,0xfff4d8);
-   D.push(-32,56+b+(dead?0:4*sin(a*2+1)),0,0,0,.09*sin(a)-.18*hurt);
-   D.ball(0,0,0,62,60,66,c);D.ball(-7,-17,0,57,24,62,0xfff4d8);
-   const jaw=.5+.5*sin(a*2);
-   D.box(-22,-12,0,34,8,52,0x7a1530);D.ball(-20,-19-8*jaw,0,38,13,50,trim);
-   for(let i=-2;i<=2;i++)D.box(-37,-8,i*9,5,7,7,0xffffff);
-   D.ball(-31,3,0,17,16,22,0x19a994);
+   // Cowbells on the belt announce them from down the street.
+   for(let i=0;i<3;i++)D.cone(44-i*26,25+b+2*sin(a*3+i),29,11,13,11,0xffd24a);
+   D.push(-32,58+b+(dead?0:4*sin(a*2+1)),0,0,0,.09*sin(a)-.18*hurt);
+   D.ball(0,0,0,44,66,58,cream);D.ball(-6,-2,0,42,60,54,weak?0xffe0a0:0xfff8e8);
+   // Long curved nose, wide painted eyes and a grin from ear to ear.
+   for(let i=0;i<5;i++)D.ball(-24-i*8,3+i*i*1.3,0,17-i*2,17-i*2,15-i*2,i%2?0xffc233:0xe8325a);
+   D.ball(-19,-17,0,22,17,42,0x7a1530);for(let i=-2;i<=2;i++)D.box(-28,-15,i*7,5,8,5,0xffffff);
    for(const j of [-1,1]){
-     D.ball(-20,17,j*18,27,29,20,trim);D.ball(-25,17,j*22,20,hurt?5:21,15,0xffffff);if(!hurt)D.ball(-32,17,j*24,10,12,8,ink);
-     D.ball(-13,33,j*18,34,10,16,0x19a994,0,0,-.3);D.ball(14,16,j*33,20,26,9,0xfff4d8,j*.4);
+     D.ball(-17,14,j*16,18,25,18,0x2fae78);D.ball(-21,14,j*17,15,hurt?5:19,14,0xffffff);if(!hurt)D.ball(-27,14,j*18,8,11,7,ink);
+     D.rod(-19,30,j*7,-13,31,j*25,5,0xe8325a);D.ball(-16,-5,j*22,13,13,9,0xe8325a);D.ball(3,2,j*29,16,27,8,0xffc233,j*.4);
    }
-   D.cone(2,41,0,19,26,19,0x19a994);D.ball(2,53,0,12,12,12,trim);
-   for(let i=0;i<5;i++)D.ball(20+4*i,28-i*10,0,17,16,48-i*4,i%2?trim:0xfff4d8);
+   // The tall hat is a bamboo steamer for sticky rice, worn upside down.
+   D.cone(4,60,0,38,74,38,0xd9a55c);D.cone(4,57,0,41,60,41,0xe8bd78,0,0,0);D.cyl(3,31,0,46,8,46,0xe8325a);
+   for(let i=0;i<3;i++)D.cyl(4,44+i*13,0,31-i*8,4,31-i*8,i%2?0x2fa0c8:0xb87a3a);
+   D.ball(4,97,0,10,10,10,0xffc233);
    D.pop();
  }
 }

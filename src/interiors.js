@@ -25,14 +25,14 @@ function interiors9(D){
    push(x,y,z,0,0,.072*sin(t*1.8+id),k);
    C(0,-28,0,4,52,4,ink);
    C(0,-49,0,28,10,28,trim);
-   S(0,-85,0,73,84,73,mode?0xffad5a:lamp);
-   C(0,-85,0,74,30,74,mode?0xffc976:0xffaa66);
+   // A Lanna lantern: a paper drum with a pointed foot and long tails.
+   C(0,-85,0,62,58,62,mode?0xffe2a8:0xffefc4);K(0,-128,0,60,28,60,mode?0xffc98a:0xffd9a0,PI);K(0,-46,0,60,24,60,mode?0xffc98a:0xffd9a0);
    for(const v of sides){
      C(0,-85+v*18,0,67,3,67,0xe3714d);
-     C(0,-85+v*39,0,32,9,32,gold);
+     C(0,-85+v*27,0,65,6,65,gold);S(0,-85,v*31,30,30,5,gold);
    }
    C(0,-143,0,6,33,6,trim);
-   K(0,-164,0,13,26,13,0xd9513b);pop();
+   for(let q=-1;q<=1;q++)B(q*13,-176,0,8,54,3,q?0xfff1cf:gold,0,0,.08*sin(t*2+q));pop();
  }
  function shade(x,y,z,c,k=1){
    push(x,y,z,0,0,.035*sin(t*1.3+x),k);
@@ -201,13 +201,10 @@ function interiors9(D){
    plant(-w*.3,26,80,1.39,0xad6655);
    if(open)plant(w*.31,25,94,.85,0x637c83);
    else{
-     // Glazed teapot and its matching cups.
+     // A glazed water jar and two dippers, set out for anyone passing.
      push(34,25,93);
-     S(0,42,0,112,87,79,0x237572);
-     C(0,77,0,82,9,58,0x518c77);S(0,90,0,24,19,24,trim);
-     R(38,37,0,76,73,0,21,0x237572);
-     R(-41,36,0,-65,70,0,13,0x237572);
-     R(-65,70,0,-39,72,0,12,0x237572);
+     S(0,46,0,104,92,79,0x9c5a34);C(0,88,0,66,14,54,0x7a4028);C(0,96,0,74,7,60,0xc98a4e);
+     for(let j=0;j<7;j++)S(-42+j*14,52+5*sin(j*1.6),36-abs(j-3)*5,10,10,8,gold);C(0,102,0,60,6,48,0x6fb0a8);
      for(let j=0;j<2;j++)C(92+44*j,17,0,36,34,36,0x458878);
      steam(75,69,4,id);pop();
    }

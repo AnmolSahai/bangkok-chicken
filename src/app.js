@@ -3,7 +3,6 @@ let touch=matchMedia('(pointer:coarse)').matches,paused=false,ageEnd=0;
 let tempo=1,hold=0,stride=0,sharp=1,slowFrames=0,frames=0,frameMean=.016;
 let last=performance.now(),f=0,titleBottom=0;
 const tap=()=>touch?'Tap':'Click';
-function diveHint(){return touch?'Swipe down':'Drag down or press ↓'}
 let view=null;
 // Render resolution only. The layout has not moved, so nothing is read back.
 function resolve(){
@@ -40,13 +39,7 @@ function prompt(){
  $('runUI').hidden=s.state==='ready';
  $('bottom').hidden=s.state!=='ready';
  $('cta').textContent=s.boss?'Start duel':tap()+' to jump';
- $('hint').innerHTML=[
-   'Short hop &nbsp;·&nbsp; '+tap()+' again on the <b>gold hat</b>',
-   'Jump the <b>durians</b> &nbsp;·&nbsp; Hold over open water',
-   '<b>Hold</b> to climb &nbsp;·&nbsp; Hold through <b>blue lids</b>',
-   'Run under <b>cleavers</b> &nbsp;·&nbsp; Jump the <b>durians</b>',
-   'Storm the palace &nbsp;·&nbsp; Defeat the <b>head chef</b>'
-  ][s.stage];
+ $('hint').hidden=!s.spar;
  if(s.spar)$('hint').innerHTML='Jump the fruit &nbsp;·&nbsp; Land on the <b>crown</b>';
  $('bossBar').hidden=!s.boss;$('heat').hidden=!!s.boss;$('track').hidden=!!s.boss;
  $('points').hidden=s.state==='ready';
@@ -132,6 +125,8 @@ function effect(type,b){
    learned.vault++;scatter(s.x,s.y-6,8,'star',.75);play('bounce',.6,1.24);setHUD();break;
   case 'slidejump':
    ring(s.x,s.y,7,90);label(s.x+30,s.y-100,'SLIDE JUMP!',CREAM,25,.5);setHUD();break;
+  case 'duck':
+   scatter(s.x+8,s.y-3,8,'dust',.8);play('launch',.28,1.9);break;
   case 'tackle':
    ring(s.x,s.y,6,70);play('launch',.25,1.4);break;
   case 'turn':
@@ -154,6 +149,10 @@ function effect(type,b){
     label(s.x-10,s.y-65,'SKY HIGH!',SUN,29,.54);setHUD();break;
   case 'flutter':
    scatter(s.x-10,s.y-21,6,'feather',.48);play('launch',.21,1.45);break;
+  case 'twirl':
+   scatter(s.x-6,s.y-25,3,'feather',.36);play('launch',.13,1.75);break;
+  case 'strike':
+   scatter(s.x,s.y-20,5,'star',.5);play('launch',.24,1.6);break;
   case 'toss':
    play('launch',.26,.94);scatter(b.x-32,b.y-54,4,'dust',.28);break;
   case 'charge':
@@ -161,7 +160,7 @@ function effect(type,b){
   case 'skid':
    scatter(b.x+9,b.y-7,11,'dust',.65);break;
   case 'jump':
-   play('bounce',.42,1.45);scatter(s.x,s.y-5,5,'dust',.37);break;
+   hops++;play('bounce',.42,1.45);scatter(s.x,s.y-5,5,'dust',.37);break;
   case 'gate':
   case 'arena':
     s.saveAt={...bankRun(s),found:s.found,perfects:s.perfects};
@@ -280,7 +279,7 @@ function setPause(value){
  if(s.training){trainingPanel(false);return}
  if(s.spar){sparPanel(true);return}
  $('result').textContent='Paused';$('scoreNest').innerHTML=tray(s.stage,s.found);
- $('stats').innerHTML='<b>'+streets[s.stage]+'</b><br>'+(s.stage===4&&!s.boss?'Reach the palace, then fight the head chef.':stageTip[s.stage])+'<br><small>The bird hops small things by itself. '+tap()+' as it does to spring off them.<br>'+ (s.boss?'Stay low for cleavers. Jump when he rushes.':''+diveHint()+' to dive. On the ground the same move is a slide tackle.')+'</small>';
+ $('stats').innerHTML='<b>'+streets[s.stage]+'</b>';
  $('medals').hidden=true;
  $('again').textContent='Resume';$('card').hidden=false;
 }
@@ -313,10 +312,6 @@ function showEnd(){
  $('stats').innerHTML=title+'  ·  '+icon('money')+'+'+s.credited+' coins<br>'+s.perfects+' perfect hits · '+s.max+'× best combo<br><small>'+s.points.toLocaleString()+' pts · Best '+best.toLocaleString()+'</small>';
  $('scoreNest').innerHTML=tray(s.stage,s.found)+'<span>'+eggCount(profile.nests[s.stage])+'/5 eggs</span>';
  $('medals').hidden=!won;
- if(!won){
-  const tip={loft:'Hop on the yellow mark, then '+tap().toLowerCase()+' again on the hat.',fall:'Slipped? '+tap()+' against the side of a building to kick back up.',wok:'Stay grounded and the bird vaults chefs. Or land on a hat.',rider:'Run under a flying wok, or land on the hat.',steam:'Hop the grate while it burns.',high:'Stay low until the cleaver flies past.',roll:'Wait for the durian, then hop over it.',lid:'Hold through a landing on a blue lid.',spike:'Never land on a durian helmet. Jump right over, or slide into him.',dog:'Dogs wake up and charge. Jump early, or land on their backs.',monkey:'Watch the bounce. Run under a monkey while it is up.',crow:'Birds hold their height. Stay low, or land on one for a boost.',croc:'Wait for the jaws to drop, or bounce off the snout.',lion:'The lion takes two hits. His back is a great springboard.',zap:'Stay on the ground while the wire is live.',boss:'Jump as he charges. Land on his crown.',hot:'Jump over the hot wok.'};
-  $('stats').innerHTML+='<br><small>'+(tip[s.cause]||stageTip[s.stage])+'</small>';
- }
  if(won){
    const marks=markStage();
    $('medals').innerHTML=['Finish','3 perfects','All hearts'].map((t,i)=>'<span class="'+(marks&(1<<i)?'earned':'')+'"><b>★</b>'+t+'</span>').join('');
@@ -325,7 +320,7 @@ function showEnd(){
 }
 // Practice keeps the street but none of its moving parts.
 function bare(s){
- s.ribbons=[];s.zips=[];s.gusts=[];s.zaps=[];s.belts=[];s.decks=s.decks.filter(d=>!d.gad&&!d.floor);
+ s.ribbons=[];s.zips=[];s.gusts=[];s.zaps=[];s.belts=[];s.floors=[];s.splits=[];s.ceilings=s.ceilings.filter(c=>!c.role);s.blocks=s.blocks.filter(b=>!b.stair);s.decks=s.decks.filter(d=>!d.gad&&!d.floor);
 }
 function prepare(index=0,bank,wallCount=0){
  banner={k:-1,t:-9};
@@ -366,7 +361,9 @@ function prepare(index=0,bank,wallCount=0){
 // before the bird gets there. The real frame is drawn over it straight after.
 let ahead=[];
 function warmUp(){
- ahead=s.boss||s.training?[]:[...s.acts.slice(1).map(a=>a.l+W*.5),...s.rooms.map(r=>r.l+W*.3),...s.walls.map(m=>m.left)];
+ ahead=s.boss||s.training?[]:[...s.acts.slice(1).map(a=>a.l+W*.5),...s.rooms.map(r=>r.l+W*.3),...s.walls.map(m=>m.left),
+   // Each kind of split level once, then the first street the bird will see.
+   ...s.splits.filter((q,i,all)=>all.findIndex(p=>p.theme===q.theme)===i).map(q=>q.l+W*.4),...[900,600,300].map(x=>s.x+x)];
 }
 function warm(){
  const at=ahead.pop(),keep=[s.x,s.y,viewX,cameraY,farX,cameraDepth,startCam,climbCam,punch],eye={...lens};
@@ -430,19 +427,19 @@ function doReset(){
 // Quiet stretches let the coin arcs do the teaching. Give short contextual
 // hints for the first spring, new dangers, and the three-part duel.
 // Hints for contact moves show only until the player has done each a few times.
-const learned={kick:0,vault:0,spike:0};
+const learned={kick:0,vault:0};
 function help(){
- const label=$('live'),e=nearest(s),b=s.boss;
+ const label=$('live'),b=s.boss;
  let msg='',style='';
- const drum=s.drums.find(d=>d.x>s.x&&d.x-s.x<405);
- if(s.wall){
+ // The full game never explains itself. Only the practice rooms do.
+ if(!s.training&&!s.spar){if(s.state==='run'&&s.rush>.18){msg='Chilli Rush!';style='gold hot'}}
+ else if(s.wall){
    if(learned.kick<4&&s.wall.wait>.25){msg=tap()+(s.wall.low?' to run up the wall':' to kick off the wall');style='gold go'}
  }else if(s.vault){
    if(learned.vault<4&&s.vault.e){msg=tap()+' now to spring off';style='gold go'}
  }
  else if(s.state==='run'&&!s.rewind&&!s.dive&&!b?.recoil){
    const shot=s.shots.find(v=>v.x>s.x-24);
-   const gap=s.jumps.find(j=>j.edge-s.x>=-10&&j.edge-s.x<202);
    const hat=s.chefs.find(q=>q.gold&&!q.dead&&q.x>=s.x-54&&q.x-s.x<521);
    if(b){
      if(b.mode==='brace'){msg='Get ready for the rush'}
@@ -461,21 +458,6 @@ function help(){
      msg='Hop on the yellow mark'
    }else if(hat&&!s.ground&&hat.x-s.x>16&&hat.x-s.x<282&&s.x>hat.mark-70){
      msg=s.held?'Release for a short hop':tap()+' again on the hat'
-   }else if(drum){msg='Hold for a high bounce'}
-   else if(s.upper&&s.decks.some(q=>q.nest&&q.l>s.x&&q.l-s.x<276&&q.y<s.y)){
-     msg='Jump to the next shelf';style='gold'
-   }else if(!s.upper&&!incomingHit(s,e)){
-     if(shot?.type==='high'&&s.ground){msg='Stay low';style='gold warn'}
-     else if(shot?.type==='roll'&&shot.x>s.x){msg=s.ground?'Jump the durian':'Land on fruit to send it back'}
-     else if(s.gusts.some(q=>s.x>q.l-150&&s.x<q.r)&&!s.held){msg='Hold to ride the wind';style='gold'}
-     else if(e?.type==='spike'&&e.x-s.x>0&&e.x-s.x<330&&(e.n===learned.last||learned.spike<3)){if(e.n!==learned.last){learned.last=e.n;learned.spike++}msg=s.ground?'Jump right over the spikes':'Clear the spikes';style='gold warn'}
-     else if(s.zaps.some(q=>q.l-s.x<190&&q.r>s.x&&ventHeat(s,q)>0)){msg='Stay low';style='gold warn'}
-     else if(gap?.via==='cloth'&&s.ground){msg='Hold as you land to bounce higher';style='gold'}
-     else if(gap?.via==='zip'){msg='Jump for the line';style='gold'}
-     else if(gap?.crossing&&s.ground){msg='Hold to glide across';style='gold'}
-     else if(s.ground&&gap?.alt){msg='Hold for the high route'}
-     else if(e?.type==='lid'&&e.x-s.x>45&&!onHighPath(s)){msg='Hold on a blue lid to launch it'}
-     else if(s.rush>.18){msg='Chilli Rush!  Smash through chefs';style='gold hot'}
    }
  }
  if(label.textContent!==msg){
@@ -488,6 +470,35 @@ function help(){
 // Hold a steady frame rate by trading resolution for it. If a step down buys
 // nothing the display itself is slow (battery saver, a throttled tab), so
 // the sharper picture comes back and stays.
+let slideDust=0;
+// A little meter beside the bird shows how the hold turns into height. It
+// goes away once the player has had enough jumps to feel it.
+let hops=0,meter=0;
+function holdMeter(dt){
+ const on=s.state==='run'&&!s.boss&&hops<=14&&!s.ground&&!s.wall&&!s.vault&&s.hopY!==null&&s.airTime<.62;
+ meter=mix(meter,on?1:0,1-Math.exp(-dt*(on?30:9)));
+}
+function drawMeter(D){
+ if(meter<.03||s.hopY===null)return;
+ const [x,y]=D.project(s.x-46,-s.y+38),h=62,w=13,fill=clamp((s.hopY-s.y)/222,.04,1);
+ g.save();g.globalAlpha=meter;g.lineJoin='round';
+ g.fillStyle='#fffbe6';g.strokeStyle=INK;g.lineWidth=4;g.beginPath();g.roundRect(x-w/2,y-h/2,w,h,6);g.stroke();g.fill();
+ g.fillStyle=s.held?'#ff6a2c':'#ffc72b';g.beginPath();g.roundRect(x-w/2+2,y+h/2-2-(h-4)*fill,w-4,(h-4)*fill,4);g.fill();
+ g.restore();
+}
+function renderGuide(){
+ const T=tap();
+ $('moves').innerHTML=[
+  [T,'Small jump','Enough for most gaps. '+T+' again in the air to flap.'],
+  ['Hold','Jump higher','The longer you hold, the higher. Keep holding to glide.'],
+  ['Hold, '+T.toLowerCase()+' or wait','Pick your floor','Where the street splits, hold to jump to the walkway, '+T.toLowerCase()+' to stay on the street, or do nothing and drop downstairs. Every way leads on.'],
+  [T+' on a hat','Spring off',T+' above a chef to land on the hat and bounce. Hold to bounce higher. Gold hats go highest.'],
+  [T+' on a wall','Climb','Run up it, then '+T.toLowerCase()+' again to kick off.'],
+  [touch?'Swipe down':'Press ↓','Slam or tackle','In the air it slams. On the ground it is a slide that knocks chefs over.'],
+  ['Automatic','Hop and slide','The chicken hops crates and slides under signs. '+T+' at the end of a slide to leap out.'],
+  ['Avoid','Spikes, steam and live wires','Jump the green spiky helmets. Never land on them.']
+ ].map(([k,n,d])=>'<div class="move"><b>'+k+'</b><div><strong>'+n+'</strong>'+d+'</div></div>').join('');
+}
 let trial=0,settled=false;
 // Start from what suited this device last time, for a few days.
 const sharpKey='bangkok.sharp.1';
@@ -522,6 +533,8 @@ function play1(dt){
  }
  // Claws scrape on the way down a wall.
  if(s.wall&&!s.wall.low&&s.vy>30&&!reduced&&random(0,1)<dt*26)puff(s.wall.x+s.wall.side*22,s.y-14);
+ // A slide throws up dust and sparks from under the feet.
+ if(s.duck>0&&s.ground&&!reduced&&(slideDust+=dt)>.035){slideDust=0;puff(s.x+random(-6,20),s.y-2);if(random(0,1)<.5)scatter(s.x+16,s.y-3,1,'spark',.35)}
  // Small corrections at a landing are absorbed over a few frames.
  lip=clamp(lip+(s.nudge||0),-24,24)*Math.exp(-dt*20);s.nudge=0;
  if(s.ground&&s.state==='run'&&!s.wall&&!s.duck){
@@ -541,6 +554,7 @@ function frame(now){
    tune(dt);
    const ko=s.state==='clear'&&s.boss&&ageEnd<.75;
    tempo=mix(tempo,ko?.3:playSpeed(s),1-Math.exp(-dt*13));
+   holdMeter(dt);
    const step=dt*(hold>0?.04:tempo);hold=Math.max(0,hold-dt);
    play1(step);
    if(s.state==='lost'||s.state==='clear'){
@@ -558,9 +572,12 @@ function frame(now){
 }
 let pointer=null,keyHeld=null,swipeY=null;
 $('game').addEventListener('pointerdown',e=>{
- if(!e.isPrimary||e.button!==0||overlay()||e.target.closest('.tools button,.panel,#shop,#routes,#extras,#practiceExtras,#home'))return;
+ if(e.button!==0||overlay()||e.target.closest('.tools button,.panel,#shop,#routes,#extras,#practiceExtras,#home,#how'))return;
  if(e.target.closest('#card')&&!e.target.closest('#again'))return;
- touch=e.pointerType!=='mouse';e.preventDefault();pointer=e.pointerId;swipeY=e.clientY;
+ touch=e.pointerType!=='mouse';e.preventDefault();
+ // A second thumb counts as a fresh tap even if the first has not lifted.
+ if(pointer!==null)release(s);
+ pointer=e.pointerId;swipeY=e.clientY;
  $('game').focus({preventScroll:true});$('game').setPointerCapture(pointer);doAction();
 });
 $('game').addEventListener('pointermove',e=>{
