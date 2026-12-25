@@ -4437,7 +4437,7 @@ function course(s){
      for(let j=1;j<5;j++)coin(x+j*60,y-36-223*(1-(j/4-1)**2));
      for(let j=0;j<4;j++)coin(x+167+j*43,y-332);
      spice(x+334,y-342);
-     p.r=x+810;
+     p.r=x+Math.round(367+1.15*s.speed);
    }
    base=y;edge=p.r;
    return p;
@@ -5550,101 +5550,139 @@ function restoreGap(s){
  for(const e of s.chefs)if(e.type==='lantern'&&e.dead&&e.x>s.lastFloor.l){e.dead=false;e.finisher=undefined}
 }
 
+// ---- The bird's own measurements ----
+// The course is laid out in seconds of running, never in pixels, so every
+// stage keeps the same rhythm at its own speed. These follow from the jump,
+// stomp and spring in fly() and hit(). tests/flow.js checks they still agree.
+const PULL=1370;
+const fallFor=h=>Math.sqrt(2*Math.max(0,h)/PULL);
+// Time from one hat to the next, `rise` higher. A stomp leaves at 513 and tops
+// out 96 up. The little extra lets a spring out of a vault reach it as well.
+// A blue lid only gives a glancing bounce, at 438.
+const hopTo=(rise=0,up=513)=>up/PULL+fallFor(Math.max(6,up*up/2/PULL-rise))+.025;
+const BEAT=hopTo();
+// From a tap on the ground to a landing `h` up, and to the top of the jump.
+const TAP=610/PULL,tapTo=h=>TAP+fallFor(136-h);
+// The same for the stronger leap out of a slide or off a vault.
+const LEAP=640/PULL,leapTo=(h,from=0)=>LEAP+fallFor(from+149-h);
+// Where the next thing goes after a last hat: one bounce away if it can be
+// bounced on or vaulted, a landing and a breath later if it has to be read.
+const LINK=.82,READ=1.25;
+const hatTop=(type,h=0)=>h+({rider:72,wok:72,lid:76,monkey:118}[type]||FOES[type].h);
+// How far a creature comes to meet the bird before they touch.
+function meets(type,v,pace=0){
+ if(type==='dog')return 215*(430-.28*v)/(v+215);
+ if(type==='lion')return 46*520/(v+46);
+ return pace*(type==='crow'?760:660)/(v+pace);
+}
+
 // Encounter patterns. Each one is a small question with an easy answer and a
-// better one. Stages introduce a pattern alone, then lean two together.
+// better one. `hard` runs from 1, a breather, to 3, a real test. `x` is where the bird meets the first part, `v` one second of
+// running. Each returns where the last part is met. `read` marks the ones that
+// open with something to dodge, `rest` the ones that do not end on a bounce, and
+// `low` the ones that work under a ceiling.
 const patterns={
  // One crate. Do nothing and the bird hops it, tap to spring off it.
- crate:{len:52,make(k,x){k.crate(x);k.arc(x+26,150,3)}},
- // Crates spaced so one spring clears the next, and a high line for a chain.
- hurdles:{len:420,make(k,x){for(let i=0;i<3;i++){k.crate(x+i*184);k.arc(x+26+i*184,150,2)}}},
+ crate:{hard:1,low:1,rest:1,make(k,x){k.crate(x);k.over(x);return x}},
+ // The small change between big ideas: a hat, a blue lid, a ledge with a prize.
+ cook:{hard:1,make(k,x){k.into(x);return k.row(x,['wok'])}},
+ guard:{hard:1,make(k,x){k.into(x,76);return k.row(x,['lid'])}},
+ ledge:{hard:1,tall:true,rest:1,make(k,x,v){k.step(x,.5*v,64);for(let i=0;i<3;i++)k.coin(x+.12*v+i*46,108);k.spice(x+.25*v,270);return x+.5*v}},
+ // Crates a spring apart. Land, touch, go again.
+ hurdles:{hard:1,low:1,rest:1,make(k,x,v){for(let i=0;i<3;i++){k.crate(x+i*1.2*v);k.over(x+i*1.2*v)}return x+2.4*v}},
  // Cooks in a row: vault them all, or bounce down the line.
- trio:{len:330,make(k,x){for(let i=0;i<3;i++)k.cook(x+i*150,i===2?'lid':'wok');for(let i=0;i<5;i++)k.coin(x+45+i*60,i%2?178:142)}},
+ duo:{hard:1,make(k,x){k.into(x);return k.row(x,['wok','wok'])}},
+ trio:{hard:2,make(k,x){k.into(x);return k.row(x,['wok','wok','lid'])}},
  // Two cooks walking in. The gap closes while you decide.
- march:{len:420,make(k,x){k.cook(x+210,'wok',58);k.cook(x+400,'wok',58);for(let i=0;i<4;i++)k.coin(x+40+i*70,46)}},
- // Steps up, a drop, and a hat waiting at the bottom.
- stairs:{len:520,tall:true,make(k,x){
-   k.step(x,84,46);k.step(x+84,84,92);k.step(x+168,120,138);
-   k.coin(x+42,92);k.coin(x+126,138);k.coin(x+200,184);k.coin(x+250,184);k.arc(x+350,218,3);
-   k.cook(x+430,'wok')}},
+ march:{hard:2,make(k,x){k.into(x);return k.row(x,[['wok',0,58],['wok',0,58]])}},
+ // Steps up, then run off the top straight onto a hat.
+ stairs:{hard:2,tall:true,make(k,x,v){
+   const w=Math.round(.36*v);k.step(x,w,46);k.step(x+w,w,92);k.step(x+2*w,w,138);
+   for(let i=0;i<3;i++)k.coin(x+w*(i+.5),92+46*i);
+   return k.row(x+3*w+v*fallFor(138-72)+14,['wok','wok'])}},
  // Too tall to vault. Jump it, grab the lip, or kick off its face.
- stack:{len:120,tall:true,make(k,x){k.step(x,104,122);for(let i=0;i<3;i++)k.coin(x+20+i*32,168);k.spice(x+52,262)}},
- // Two stacks with a gap: over the top, or down for the cook and a wall kick out.
- notch:{len:430,tall:true,make(k,x){
-   k.step(x,96,96);k.step(x+300,120,184);k.cook(x+196,'wok');
-   for(let i=0;i<4;i++)k.coin(x+196,130+i*46);k.spice(x+360,250)}},
+ stack:{hard:2,tall:true,rest:1,make(k,x){k.step(x,112,122);for(let i=0;i<3;i++)k.coin(x+24+i*32,168);k.spice(x+56,262);return x+112}},
+ // Two stacks with a cook in the gap. Drop on his hat and bounce up the far side.
+ notch:{hard:3,tall:true,rest:1,make(k,x,v){
+   const w=104,hat=x+w+v*fallFor(96-72)+16,far=hat+.42*v;
+   k.step(x,w,96);k.cook(hat,'wok');k.step(far,130,184);
+   for(let i=0;i<4;i++)k.coin(mix(hat,far,(i+.6)/4),130+i*32);k.spice(far+70,250);return far+130}},
  // Low sign. The bird slides under it, or runs along the top.
- duck:{len:230,make(k,x){k.bar(x,230);for(let i=0;i<4;i++)k.coin(x+30+i*56,22);for(let i=0;i<3;i++)k.coin(x+60+i*54,136)}},
+ duck:{hard:1,rest:1,make(k,x,v){const w=.75*v;k.bar(x,w);for(let i=0;i<4;i++)k.coin(x+30+i*(w-60)/3,22);for(let i=0;i<3;i++)k.coin(x+50+i*54,136);return x+w}},
  // A cook right behind a low sign. A tap held through the slide lands on him.
- ambush:{len:400,make(k,x){k.bar(x,170);k.cook(x+330,'wok');for(let i=0;i<3;i++)k.coin(x+30+i*52,22);k.arc(x+290,150,3)}},
+ ambush:{hard:2,make(k,x,v){const out=k.slide(x,.55*v);k.leap(out,72);return k.row(out+v*leapTo(72),['wok','wok'])}},
  // Steam that keeps time. Run through when it is off, hop it when it is on.
- vent:{len:60,make(k,x){k.vent(x+30,0);k.arc(x+30,146,3)}},
- vents:{len:460,make(k,x){k.vent(x+30,0);k.vent(x+230,1);k.vent(x+430,0);for(let i=0;i<3;i++)k.arc(x+30+i*200,146,2)}},
+ vent:{hard:1,low:1,read:1,rest:1,make(k,x){k.vent(x,0);k.over(x);return x}},
+ // A second apart and half a cycle out of step, so they always agree: either
+ // the whole street is clear, or it is hop, hop, hop.
+ vents:{hard:2,read:1,rest:1,make(k,x,v){for(let i=0;i<3;i++){k.vent(x+i*v,i%2);k.over(x+i*v)}return x+2*v}},
  // A vault drops you in the steam. Spring off the crate instead.
- trap:{len:210,make(k,x){k.crate(x);k.vent(x+134,.35);k.arc(x+120,190,4)}},
+ trap:{hard:2,low:1,rest:1,make(k,x,v){k.crate(x);k.vent(x+.62*v,.35);k.leap(x,0,60);return x+.62*v}},
  // Cooks on flying woks. Safe underneath, a staircase from above.
- riders:{len:560,tall:true,make(k,x){
-   k.crate(x);
-   [[190,128],[370,168],[550,128]].forEach(([d,h],i)=>{k.rider(x+d,h);k.coin(x+d+60,h+142);k.coin(x+d+110,h+122)});
-   k.spice(x+480,350)}},
- // A cloth stall roof on the street. Run past, or hop on and fly.
- stall:{len:330,tall:true,make(k,x){k.cloth(x+70,64,120);k.cook(x+300,'wok');for(let i=0;i<4;i++)k.coin(x+150+i*44,250+i*24-i*i*9);k.spice(x+330,300)}},
- // Two floors: a quiet street with a cook on it, coins on the balcony.
- gallery:{len:480,tall:true,make(k,x){k.step(x,70,58);k.shelf(x+110,300,150);k.cook(x+230,'wok');k.cook(x+360,'lid');for(let i=0;i<3;i++)k.coin(x+150+i*52,22)}},
+ riders:{hard:2,tall:true,make(k,x,v){
+   k.crate(x);k.leap(x,182,60);const end=k.row(x+v*leapTo(182,60),[['rider',110],['rider',146],['rider',110]]);
+   k.spice(end-.3*v,330);return end}},
+ // A cloth stall roof on the street. Run past, or hop on and fly to the cook.
+ stall:{hard:1,tall:true,make(k,x,v){k.cloth(x,64,132);k.into(x,64);k.flight(x,64,612,.88);k.spice(x+.5*v,300);return k.row(x+.88*v,['wok','wok'])}},
+ // Two floors: a quiet street with cooks on it, coins on the balcony.
+ gallery:{hard:1,tall:true,make(k,x,v){k.step(x,80,58);k.shelf(x+120,1.15*v,150);return k.row(x+80+.42*v,['wok','lid'])}},
  // ---- Dogs ---- asleep until you get close, then straight at you.
- dog:{len:200,make(k,x){k.foe(x+180,'dog');k.arc(x+60,150,3)}},
- pack:{len:480,make(k,x){for(let i=0;i<3;i++)k.foe(x+180+i*140,'dog');for(let i=0;i<4;i++)k.coin(x+60+i*70,i%2?170:140)}},
- doghop:{len:360,make(k,x){k.crate(x);k.foe(x+320,'dog');k.arc(x+130,196,4)}},
- dogbar:{len:430,make(k,x){k.bar(x,190);k.foe(x+410,'dog');for(let i=0;i<3;i++)k.coin(x+40+i*52,22);k.arc(x+270,150,3)}},
+ dog:{hard:1,make(k,x){k.into(x,46);return k.row(x,['dog'])}},
+ pack:{hard:2,make(k,x){k.into(x,46);return k.row(x,['dog','dog','dog'])}},
+ doghop:{hard:2,make(k,x,v){k.crate(x);k.leap(x,46,60);return k.row(x+v*leapTo(46,60),['dog','wok'])}},
+ dogbar:{hard:2,make(k,x,v){const out=k.slide(x,.6*v);k.leap(out,46);return k.row(out+v*leapTo(46),['dog'])}},
  // ---- Low things in a row ---- slide, hop, slide.
- limbo:{len:560,make(k,x){for(let i=0;i<3;i++){k.bar(x+i*215,130);k.coin(x+34+i*215,22);k.coin(x+86+i*215,22);if(i<2)k.arc(x+172+i*215,136,2)}}},
- laundry:{len:470,tall:true,make(k,x){k.bar(x,150);k.shelf(x+40,250,214);k.crate(x+300);k.bar(x+400,70)}},
+ limbo:{hard:2,rest:1,make(k,x,v){const w=.45*v,b=x+w+.95*v;k.slide(x,w);k.crate((x+w+b)/2);k.over((x+w+b)/2);return k.slide(b,w)}},
+ laundry:{hard:1,tall:true,make(k,x,v){const out=k.slide(x,.5*v);k.shelf(x+40,.85*v,214);k.leap(out,72);return k.row(out+v*leapTo(72),['wok'])}},
  // ---- Birds ---- a moving staircase if you keep bouncing.
- flock:{len:420,tall:true,make(k,x){[[150,104],[300,150],[450,196]].forEach(([d,h],i)=>{k.crow(x+d,h,70);k.coin(x+d-40,h+130)});k.crate(x);k.spice(x+400,330)}},
- kites:{len:360,tall:true,make(k,x){k.step(x,80,70);k.crow(x+230,150,40);k.crow(x+390,150,40);for(let i=0;i<4;i++)k.coin(x+90+i*70,250)}},
- bats:{len:480,make(k,x){for(let i=0;i<4;i++)k.crow(x+130+i*130,i%2?150:98,150);for(let i=0;i<5;i++)k.coin(x+i*90,22)}},
- drones:{len:430,tall:true,make(k,x){k.crow(x+150,120,20);k.crow(x+310,170,20);k.crow(x+450,120,20);for(let i=0;i<4;i++)k.coin(x+120+i*90,250)}},
+ flock:{hard:2,tall:true,make(k,x,v){k.crate(x);k.leap(x,138,60);const end=k.row(x+v*leapTo(138,60),[['crow',104,70],['crow',146,70],['crow',188,70]]);k.spice(end-.2*v,340);return end}},
+ kites:{hard:2,tall:true,make(k,x,v){k.step(x,.5*v,70);return k.row(x+.42*v+v*tapTo(114),[['crow',150,40],['crow',150,40]])}},
+ bats:{hard:1,read:1,make(k,x){for(let i=0;i<5;i++)k.coin(x-60+i*90,22);return k.row(x,[['crow',98,150],['crow',138,150],['crow',98,150]])}},
+ drones:{hard:2,tall:true,make(k,x){return k.row(x,[['crow',96,20],['crow',140,20],['crow',96,20]])}},
  // ---- Temple steps ----
- terrace:{len:560,tall:true,make(k,x){k.step(x,110,52);k.step(x+110,110,104);k.step(x+220,170,156);k.step(x+390,110,104);k.foe(x+305,'crow',206);
-   for(let i=0;i<5;i++)k.coin(x+50+i*96,[96,150,204,204,150][i])}},
- shrine:{len:420,tall:true,make(k,x){k.step(x,90,96);k.step(x+300,90,96);k.shelf(x+70,250,196);k.cook(x+200,'lid');for(let i=0;i<3;i++)k.coin(x+130+i*40,22)}},
+ terrace:{hard:2,tall:true,make(k,x,v){const w=Math.round(.38*v);k.step(x,w,52);k.step(x+w,w,104);k.step(x+2*w,w*1.3,156);
+   for(let i=0;i<3;i++)k.coin(x+w*(i+.5),[96,150,204][i]);
+   const hat=x+3.3*w+v*fallFor(156-72)+14;return k.row(hat,['lid','wok'])}},
+ shrine:{hard:2,tall:true,rest:1,make(k,x,v){const hat=x+90+v*fallFor(96-72)+16,far=hat+.45*v;k.step(x,90,96);k.cook(hat,'lid');k.step(far,.4*v,96);k.shelf(x+70,far-x,214);return far+.4*v}},
  // ---- Durian helmets ---- never land on one. Jump him, slide him, or slam.
- spike:{len:120,make(k,x){k.foe(x+60,'spike');k.arc(x+60,166,3)}},
- spikes:{len:480,make(k,x){k.foe(x+60,'spike');k.foe(x+400,'spike');k.arc(x+60,166,3);k.arc(x+400,166,3)}},
+ spike:{hard:1,read:1,rest:1,make(k,x){k.foe(x,'spike');k.over(x);return x}},
+ spikes:{hard:2,read:1,rest:1,make(k,x,v){k.foe(x,'spike');k.over(x);k.foe(x+1.15*v,'spike');k.over(x+1.15*v);return x+1.15*v}},
  // The cook is a springboard over the man behind him.
- thorns:{len:330,make(k,x){k.cook(x+30,'wok');k.foe(x+190,'spike');k.arc(x+130,214,4)}},
- spiketrio:{len:620,make(k,x){k.cook(x+30,'wok');k.foe(x+190,'spike');k.cook(x+410,'wok');k.foe(x+570,'spike');k.arc(x+130,214,3);k.arc(x+510,214,3)}},
- stallspike:{len:420,tall:true,make(k,x){k.cloth(x+40,64,120);k.foe(x+220,'spike');k.foe(x+300,'spike');for(let i=0;i<4;i++)k.coin(x+130+i*60,[220,262,262,220][i])}},
- spikestack:{len:400,tall:true,make(k,x){k.step(x,150,92);k.foe(x+250,'spike');k.step(x+340,60,46);k.arc(x+240,220,4)}},
- spikebar:{len:470,make(k,x){k.bar(x,180);k.foe(x+330,'spike');for(let i=0;i<3;i++)k.coin(x+34+i*52,22);k.arc(x+320,170,3)}},
- bells:{len:430,tall:true,make(k,x){k.step(x,70,58);k.shelf(x+100,130,160);k.foe(x+250,'spike');k.shelf(x+290,130,210);for(let i=0;i<2;i++)k.coin(x+380+i*36,300)}},
+ thorns:{hard:3,make(k,x,v){k.into(x);k.cook(x,'wok');k.foe(x+.62*v,'spike');k.flight(x,72,513,.88);return k.row(x+1.68*v,['wok'])}},
+ spiketrio:{hard:3,rest:1,make(k,x,v){for(const at of [x,x+1.6*v]){k.into(at);k.cook(at,'wok');k.foe(at+.62*v,'spike');k.flight(at,72,513,.88)}return x+2.22*v}},
+ stallspike:{hard:2,read:1,tall:true,make(k,x,v){k.cloth(x,64,132);k.into(x,64);k.foe(x+.45*v,'spike');k.flight(x,64,612,.95);return k.row(x+.45*v+BEAT*v,['wok'])}},
+ spikestack:{hard:3,tall:true,rest:1,make(k,x,v){const w=.5*v,e=x+w;k.step(x,w,92);k.foe(e+.42*v,'spike');k.flight(e-20,92,610,1);k.step(e+1.0*v,.4*v,46);return e+1.4*v}},
+ spikebar:{hard:3,rest:1,make(k,x,v){const out=k.slide(x,.55*v);k.foe(out+LEAP*v,'spike');k.leap(out,0);return out+LEAP*v}},
+ bells:{hard:1,tall:true,rest:1,make(k,x,v){k.step(x,80,58);k.shelf(x+.36*v,.5*v,160);k.foe(x+1.02*v,'spike');k.shelf(x+1.2*v,.5*v,210);return x+1.02*v}},
  // ---- Monkeys ---- they bounce on a beat. Run under or hop their heads.
- monkey:{len:160,make(k,x){k.foe(x+90,'monkey',0);k.arc(x+90,224,3)}},
- monkeys:{len:470,tall:true,make(k,x){for(let i=0;i<3;i++){k.foe(x+80+i*165,'monkey',i*.33);k.coin(x+80+i*165,236)}k.spice(x+470,300)}},
- monkeybar:{len:420,make(k,x){k.bar(x,170);k.foe(x+330,'monkey',.2);for(let i=0;i<3;i++)k.coin(x+34+i*50,22)}},
- canopy:{len:460,tall:true,make(k,x){k.step(x,80,110);k.shelf(x+120,300,168);k.foe(x+230,'monkey',.5);k.foe(x+390,'monkey',.1)}},
- // ---- Cargo ---- stacks to climb with a rider to steal height from.
- cargo:{len:560,tall:true,make(k,x){k.step(x,130,92);k.step(x+130,110,184);k.step(x+440,120,92);k.cook(x+330,'lid');k.rider(x+330,236);for(let i=0;i<4;i++)k.coin(x+30+i*56,i<2?138:230)}},
+ monkey:{hard:1,read:1,make(k,x){k.coin(x,224);return k.row(x,[['monkey',0]])}},
+ monkeys:{hard:2,read:1,tall:true,make(k,x,v){const end=k.row(x,[['monkey',0],['monkey',.33],['monkey',.66]]);for(let i=0;i<3;i++)k.coin(x+i*BEAT*v,236);k.spice(x+BEAT*v,300);return end}},
+ monkeybar:{hard:2,make(k,x,v){const out=k.slide(x,.55*v);k.leap(out,118);return k.row(out+v*leapTo(118),[['monkey',.2]])}},
+ canopy:{hard:3,tall:true,make(k,x,v){k.step(x,90,110);k.shelf(x+120,1.1*v,178);return k.row(x+90+.5*v,[['monkey',.5],['monkey',.1]])}},
+ // ---- Cargo ---- stacks to climb, and a cook to land on at the far end.
+ cargo:{hard:2,tall:true,rest:1,make(k,x,v){const w=.44*v,hat=x+2*w+v*fallFor(184-76)+14;k.step(x,w,92);k.step(x+w,w,184);k.cook(hat,'lid');k.step(hat+.5*v,.42*v,92);
+   for(let i=0;i<4;i++)k.coin(x+w*(i+.5)/2,i<2?138:230);return hat+.92*v}},
  // ---- Live wires ---- the opposite of a vent: stay down while they burn.
- zap:{len:210,make(k,x){k.zap(x,210,0);for(let i=0;i<4;i++)k.coin(x+24+i*54,i%2?22:120)}},
- zaps:{len:560,make(k,x){k.zap(x,150,0);k.zap(x+205,150,1);k.zap(x+410,150,0);k.crate(x+330);for(let i=0;i<5;i++)k.coin(x+30+i*110,22)}},
+ zap:{hard:1,low:1,read:1,rest:1,make(k,x,v){k.zap(x,.65*v,0);for(let i=0;i<4;i++)k.coin(x+20+i*54,i%2?22:120);return x+.65*v}},
+ zaps:{hard:2,read:1,rest:1,make(k,x,v){for(let i=0;i<3;i++){k.zap(x+i*v,.46*v,i%2);k.coin(x+i*v+30,22);k.coin(x+i*v+90,22)}k.crate(x+.73*v);k.crate(x+1.73*v);return x+2.46*v}},
  // Hop the flame, then get back down before the wire.
- crossfire:{len:520,make(k,x){k.vent(x+30,0);k.zap(x+300,190,1);k.arc(x+30,146,3);for(let i=0;i<3;i++)k.coin(x+330+i*56,22)}},
- zapcrate:{len:330,make(k,x){k.zap(x,300,.5);k.crate(x+120);k.cook(x+250,'wok')}},
+ crossfire:{hard:3,read:1,rest:1,make(k,x,v){k.vent(x,0);k.over(x);k.zap(x+v,.55*v,1);for(let i=0;i<3;i++)k.coin(x+v+20+i*56,22);return x+1.55*v}},
+ zapcrate:{hard:3,read:1,make(k,x,v){k.zap(x,.6*v,.5);for(let i=0;i<3;i++)k.coin(x+24+i*56,22);k.crate(x+.95*v);k.leap(x+.95*v,72,60);return k.row(x+.95*v+v*leapTo(72,60),['wok'])}},
  // ---- Speed strips ----
- dash:{len:560,make(k,x){k.dash(x,130);k.crate(x+330);for(let i=0;i<8;i++)k.coin(x+30+i*70,i<3?22:22+130*sin(PI*(i-2)/6))}},
- dashspike:{len:620,make(k,x){k.dash(x,130);k.foe(x+360,'spike');k.foe(x+430,'spike');k.foe(x+500,'spike');for(let i=0;i<6;i++)k.coin(x+250+i*62,80+130*sin(PI*(i+.5)/6))}},
+ dash:{hard:1,low:1,rest:1,make(k,x,v){k.dash(x,130);k.crate(x+1.15*v);for(let i=0;i<8;i++)k.coin(x+30+i*.24*v,i<3?22:22+130*sin(PI*(i-2)/6));return x+1.15*v}},
+ dashspike:{hard:3,rest:1,make(k,x,v){k.dash(x,130);for(const d of [1.09,1.3,1.51])k.foe(x+d*v,'spike');for(let i=0;i<6;i++)k.coin(x+(.75+.2*i)*v,80+130*sin(PI*(i+.5)/6));return x+1.51*v}},
  // ---- Spray ---- run past, or jump in with wings out and ride it up.
- spray:{len:420,tall:true,make(k,x){k.gust(x+60,230,270);for(let i=0;i<4;i++)k.coin(x+120+i*8,90+i*62);for(let i=0;i<4;i++)k.coin(x+230+i*52,290-i*i*16)}},
- sprayhop:{len:520,tall:true,make(k,x){k.gust(x+40,200,300);k.step(x+300,150,110);k.cook(x+500,'wok');k.shelf(x+290,190,262)}},
- sprayflock:{len:560,tall:true,make(k,x){k.gust(x+20,190,250);k.crow(x+330,210,30);k.crow(x+470,250,30);k.crate(x+400);k.spice(x+560,380);for(let i=0;i<3;i++)k.coin(x+90+i*10,110+i*62)}},
+ spray:{hard:2,tall:true,make(k,x,v){k.gust(x,.8*v,270);for(let i=0;i<4;i++)k.coin(x+60+i*8,90+i*62);for(let i=0;i<4;i++)k.coin(x+170+i*52,290-i*i*16);return k.row(x+1.35*v,['wok'])}},
+ sprayhop:{hard:3,tall:true,rest:1,make(k,x,v){k.gust(x,.7*v,300);k.step(x+.95*v,.45*v,110);k.shelf(x+.9*v,.65*v,262);const hat=x+1.4*v+v*fallFor(110-72)+14;k.cook(hat,'wok');return hat}},
+ sprayflock:{hard:3,tall:true,make(k,x,v){k.gust(x,.66*v,250);for(let i=0;i<3;i++)k.coin(x+70+i*10,110+i*62);k.crate(x+.95*v);k.spice(x+1.5*v,340);return k.row(x+.95*v+v*leapTo(144,60),[['crow',110,30],['crow',150,30]])}},
  // ---- Lanterns ---- soft to touch. Each one is a single bounce.
- lanterns:{len:560,tall:true,make(k,x){k.crate(x);[[170,110],[330,164],[490,218]].forEach(([d,h])=>{k.foe(x+d,'lantern',h);k.coin(x+d+70,h+140)});k.spice(x+590,350)}},
+ lanterns:{hard:3,tall:true,make(k,x,v){k.crate(x);k.leap(x,158,60);const end=k.row(x+v*leapTo(158,60),[['lantern',110],['lantern',160],['lantern',210]]);k.spice(end+.2*v,350);return end}},
  // ---- Lion dancers ---- two hits, and his back is a trampoline.
- lion:{len:260,make(k,x){k.foe(x+200,'lion');k.arc(x+180,250,3)}},
- lions:{len:560,make(k,x){k.foe(x+180,'lion');k.foe(x+470,'lion');k.arc(x+320,270,4)}},
- lionbar:{len:520,make(k,x){k.bar(x,180);k.foe(x+450,'lion');for(let i=0;i<3;i++)k.coin(x+36+i*52,22);k.arc(x+400,250,3)}},
+ lion:{hard:1,make(k,x){k.into(x,92);return k.row(x,['lion'])}},
+ lions:{hard:3,make(k,x){k.into(x,92);return k.row(x,['lion','wok','lion'])}},
+ lionbar:{hard:2,make(k,x,v){const out=k.slide(x,.6*v);k.leap(out,92);return k.row(out+v*leapTo(92),['lion'])}},
  // Vault cook, rider above. The kick off the first reaches the second.
- lift:{len:330,tall:true,make(k,x){k.cook(x,'wok');k.rider(x+185,150);k.arc(x+90,250,3);k.spice(x+320,330)}}
+ lift:{hard:3,tall:true,make(k,x,v){k.cook(x,'wok');k.into(x);k.leap(x,176,72);const end=k.row(x+v*leapTo(176,72),[['rider',104],['rider',104]]);k.spice(end-.35*v,330);return end}}
 };
 // Each district runs on its own short list. The order matters: the new idea
 // arrives alone, comes back with company, then turns up where it hurts.
@@ -5670,52 +5708,108 @@ const districts=[
   {name:'Dragon Parade',tint:2,verse:['lion','stall','lanterns','lionbar','gallery','lions','stall']},
   {name:'Golden Hall',tint:0,verse:['lion','crossfire','spikebar','riders','lions','thorns','zapcrate','bells']}]
 ];
+// Lay a district's patterns on every roof. Each district is a small story:
+// its idea is shown safely, built on, twisted, and then the bird gets to
+// breathe. The coins mark the greedier line.
 function dress(s){
- const turns={};
- for(const p of s.roofs){
-   if(!p.i||p.i===s.roofs.length-1)continue;
-   // Every district keeps its own place in its own list.
-   const list=districts[s.stage][p.act].verse;let turn=turns[p.act]||0;
-   // Room to land, room to take off, and nothing on top of a set piece.
-   const busy=[[-1e9,p.l+(p.loft?290:150)],[p.r-(s.jumps[p.i]?.via?205:s.jumps[p.i]?.crossing?250:165),1e9]];
-   for(const e of s.chefs)if(e.p===p)busy.push(e.gold?[e.mark-250,e.x+130]:['roll','high'].includes(e.type)?[e.x-500,e.x+150]:[e.x-190,e.x+150]);
-   for(const q of s.pots)if(q.p===p)busy.push([q.x-220,q.x+160]);
-   for(const c of s.ceilings)if(c.l>=p.l&&c.l<p.r)busy.push([c.l-150,c.r+120]);
-   for(const m of s.walls)if(m.i===p.i)busy.push([m.left-270,1e9]);
-   for(const z of s.drums)if(z.i===p.i)busy.push([z.x-330,z.x+440]);
-   if(s.flag?.p===p)busy.push([s.flag.x-130,s.flag.x+110]);
-   busy.sort((a,b)=>a[0]-b[0]);
-   let at=busy[0][1];
-   for(const [from,to] of busy.slice(1)){
-     while(from-at>60){
-       // The next pattern in the verse that fits here, but never far ahead.
-       let pick=null,skip=0;
-       for(;skip<list.length;skip++){
-         const q=patterns[list[(turn+skip)%list.length]];
-         if(q.len>from-at)continue;
-         if(q.tall&&s.decks.some(d=>d.l<at+q.len+90&&d.r>at-90&&d.y>p.y-460&&d.y<p.y))continue;
-         pick=q;break;
-       }
-       if(!pick)break;
-       pick.make(kit(s,p),at);
-       turn+=skip+1;at+=pick.len+140;
+ const v=s.speed;s.plan=[];
+ for(const [act,here] of districts[s.stage].entries()){
+   const roofs=s.roofs.filter(p=>p.i&&p.i<s.roofs.length-1&&p.act===act);
+   const tale={list:here.verse,used:{},count:0,last:0};
+   roofs.forEach((p,k)=>{
+     // Later roofs and later stages ask for more. A checkpoint is a rest.
+     tale.heat=s.flag?.p===p?1:1+1.7*k/Math.max(1,roofs.length-1)+.16*s.stage;
+     // Room to land, room to take off, and nothing on top of a set piece.
+     const via=s.jumps[p.i]?.via;
+     const busy=[[-1e9,p.l+(p.loft?.95:.5)*v],[p.r-(via?.2:.08)*v,1e9]];
+     for(const e of s.chefs)if(e.p===p)busy.push(e.gold?[e.mark-.3*v,e.x+.45*v]:['roll','high'].includes(e.type)?[e.x-500,e.x]:[e.x-.35*v,e.x]);
+     for(const q of s.pots)if(q.p===p)busy.push([q.x-.35*v,q.x]);
+     for(const m of s.walls)if(m.i===p.i)busy.push([m.left-.35*v,1e9]);
+     for(const z of s.drums)if(z.i===p.i)busy.push([z.x-.35*v,1e9]);
+     if(s.flag?.p===p)busy.push([s.flag.x-30,1e9]);
+     busy.sort((a,b)=>a[0]-b[0]);
+     let at=busy[0][1],first=true;
+     for(const [from,to] of busy.slice(1)){
+       if(from>at)phrase(s,p,tale,at+(first?0:.75*v),from,to>=1e9&&from>p.r-.3*v);
+       if(to>at){at=to;first=false}
      }
-     at=Math.max(at,to);
-   }
-   turns[p.act]=turn;
+   });
  }
  // Nothing collectible sits inside something solid.
  const inside=c=>s.blocks.some(b=>c.x>b.l-16&&c.x<b.r+16&&c.y>b.y-16&&c.y<b.b+4)
    ||s.ceilings.some(b=>b.low&&c.x>b.l-16&&c.x<b.r+16&&c.y>b.y-14&&c.y<b.y+58&&c.y<b.p.y-30);
  s.coinsList=s.coinsList.filter(c=>!inside(c));s.peppers=s.peppers.filter(c=>!inside(c));
 }
-function kit(s,p){
+// Fill one open stretch with patterns joined by a bounce. It tries every short
+// phrase that fits and keeps the best: ideas not seen lately, about as hard as
+// the moment asks for, tension followed by release, and no long jog left over.
+// `edge`: the stretch runs to a gap.
+const FILLER=['cook','guard','ledge','crate'];
+function phrase(s,p,tale,from,to,edge){
+ const v=s.speed,dry=kit(s,p,true),names=[...tale.list,...FILLER.filter(n=>!tale.list.includes(n))];
+ const lids=s.ceilings.filter(c=>!c.low&&c.p===p);
+ const fits=(name,end,last)=>{
+   const q=patterns[name],x=last?end+(q.read?READ:last.q.rest?LINK+.1:LINK)*v:end;
+   const stop=q.make(dry,x,v),tail=(q.rest?edge?.6:.3:edge?.92:.5)*v;
+   if(stop+tail>to)return;
+   if(!q.low&&lids.some(c=>c.l<stop+.4*v&&c.r>x-.4*v))return;
+   if(q.tall&&s.decks.some(d=>d.l<stop+.3*v&&d.r>x-.3*v&&d.y>p.y-460&&d.y<p.y))return;
+   return {name,q,x,stop,tail};
+ };
+ let best=[],most=-1e9;
+ (function extend(parts,end,last,worth){
+   const n=parts.length,idle=(to-end-(last?.tail||0))/v;
+   const total=worth-1.2*Math.max(0,idle-.45)**1.6;
+   if(total>most){most=total;best=parts}
+   if(n===4)return;
+   const before=last?last.q.hard:tale.last,want=before===3?1:clamp(tale.heat+(n%2?.4:0),1,3);
+   let any=false;
+   for(const [i,name] of names.entries()){
+     const pick=fits(name,end,last);if(!pick)continue;any=true;
+     const seen=parts.findLastIndex(q=>q.name===name);
+     const ago=seen>=0?n-seen:n+tale.count-(tale.used[name]??-99);
+     // A district's own ideas first, each once before any comes round again,
+     // and valued by how long they play. Filler only plugs a hole.
+     const own=i<tale.list.length,fresh=ago>50?2.6:ago===1?-3:1.2-2.4/ago;
+     const value=own?fresh*(.5+.5*((pick.stop-pick.x)/v+.6))-.8*Math.abs(pick.q.hard-want)+(want>2.4&&pick.q.hard===3?1.2:0):-.35-(ago>50?0:1.6/ago);
+     extend([...parts,pick],pick.stop,pick,worth+value);
+   }
+   // Nothing suits the space under this ceiling. Carry on beyond it.
+   const lid=!any&&lids.find(c=>c.r>end-.4*v&&end<c.r+.4*v);
+   if(lid&&lid.r+.41*v<to)extend(parts,lid.r+.41*v,null,worth);
+ })([],from,null,0);
+ if(!best.length)return;
+ for(const q of best){tale.used[q.name]=tale.count++;tale.last=q.q.hard;s.plan.push({name:q.name,hard:q.q.hard,roof:p.i,act:p.act})}
+ // Under a ceiling the parts keep their places. Elsewhere they spread out.
+ const last=best.at(-1),share=lids.length?0:Math.min((to-last.stop-last.tail)/(best.length+1),.3*v);
+ best.forEach((q,i)=>q.q.make(kit(s,p),q.x+share*(i+1),v));
+}
+// The parts a pattern is made of. A dry kit only measures.
+function kit(s,p,dry=false){
+ const v=s.speed;
  const block=(x,w,h,kind)=>{p.fixed=true;s.blocks.push({l:x,r:x+w,y:p.y-h,b:p.y,p,kind,n:s.blocks.length})};
  const k={
    coin(x,h){s.coinsList.push({x,y:p.y-h,id:s.coinsList.length})},
-   arc(x,h,n){for(let i=0;i<n;i++){const a=i-(n-1)/2;k.coin(x+a*46,h-a*a*13)}},
+   // Coins hang on the path the bird really takes, so following them works.
+   flight(x,h,up,t,n=3){for(let i=1;i<=n;i++){const u=t*(i+.35)/(n+1.2);k.coin(x+u*v,h+35+up*u-PULL/2*u*u)}},
+   over(x){k.flight(x-TAP*v,0,610,2*TAP)},
+   into(x,h=72){k.flight(x-tapTo(h)*v,0,610,tapTo(h))},
+   leap(x,h,from=0){k.flight(x,from,640,leapTo(h,from))},
+   // A low sign. Returns where a jump buffered underneath leaves the ground.
+   slide(x,w){k.bar(x,w);for(let q=x+30;q<x+w-10;q+=52)k.coin(q,22);return x+w+12},
+   // Hats one bounce apart at any height, with coins along each bounce.
+   row(x,list){
+     list.forEach((item,i)=>{
+       const [type,h=0,pace=0]=Array.isArray(item)?item:[item],top=hatTop(type,type==='monkey'?0:h);
+       if(i){const [was,h0=0]=Array.isArray(list[i-1])?list[i-1]:[list[i-1]],low=hatTop(was,was==='monkey'?0:h0),up=was==='lid'?438:513,t=hopTo(top-low,up);k.flight(x,low,up,t,2);x+=t*v}
+       const at=x+meets(type,v,pace);
+       if(type==='rider')k.rider(at,h);else if(type==='crow')k.crow(at,h,pace);
+       else if(type==='wok'||type==='lid')k.cook(at,type,pace);else k.foe(at,type,h);
+     });
+     return x;
+   },
    spice(x,h){s.peppers.push({x,y:p.y-h})},
-   crate(x){block(x,52,46,'crate')},
+   crate(x){block(x-26,52,46,'crate')},
    step(x,w,h){block(x,w,h,'step')},
    cook(x,type,walk=0){const e={x,y:p.y,n:s.chefs.length,type,p,dead:false};if(walk){e.walk=walk;e.lo=x-150}s.chefs.push(e)},
    rider(x,h){s.chefs.push({x,y:p.y-h,n:s.chefs.length,type:'wok',p,dead:false,fly:h})},
@@ -5736,8 +5830,9 @@ function kit(s,p){
    zap(x,w,phase){p.fixed=true;s.zaps.push({l:x,r:x+w,p,phase})},
    dash(x,w){p.fixed=true;s.belts.push({l:x,r:x+w,y:p.y})},
    shelf(x,w,h){p.fixed=true;s.decks.push({l:x,r:x+w,y:p.y-h,deck:true,floor:true});for(let q=x+34;q<x+w-20;q+=52)k.coin(q,h+44)},
-   cloth(x,h,w){p.fixed=true;s.decks.push({l:x,r:x+w,y:p.y-h,deck:true,floor:true,live:true,gad:'cloth',stall:h})}
+   cloth(x,h,w){p.fixed=true;s.decks.push({l:x-w/2,r:x+w/2,y:p.y-h,deck:true,floor:true,live:true,gad:'cloth',stall:h})}
  };
+ if(dry)for(const n of ['coin','spice','crate','step','cook','rider','bar','vent','foe','crow','gust','zap','dash','shelf','cloth'])k[n]=()=>{};
  return k;
 }
 
@@ -5810,18 +5905,22 @@ function stamp(img,x=0,y=0,k=1){g.drawImage(img,x-img.width*k/4,y-img.height*k/4
 let audio=null,muted=false,samples={},soundTimes={},best=0;
 const recordKey='kick.high.1';
 try{best=Number(localStorage.getItem(recordKey))||0;muted=localStorage.getItem('kick.quiet')==='true'}catch{}
+// Decoding happens behind the title screen, so the first jump has nothing to
+// wait for. Browsers only let the sound start on a tap.
+function loadSound(){
+  if(audio||muted)return;
+  try{
+    audio=new (window.AudioContext||window.webkitAudioContext)();
+    for(const [name,base] of Object.entries(audioData)){
+      const data=Uint8Array.from(atob(base),n=>n.charCodeAt(0));
+      audio.decodeAudioData(data.buffer,buffer=>samples[name]=buffer,()=>{});
+    }
+  }catch{}
+}
 function initSound(){
   if(muted)return;
-  try{
-    if(!audio){
-      audio=new (window.AudioContext||window.webkitAudioContext)();
-      for(const [name,base] of Object.entries(audioData)){
-        const data=Uint8Array.from(atob(base),n=>n.charCodeAt(0));
-        audio.decodeAudioData(data.buffer,buffer=>samples[name]=buffer,()=>{});
-      }
-    }
-    if(audio.state==='suspended')audio.resume().catch(()=>{});
-  }catch{}
+  loadSound();
+  try{if(audio.state!=='running')audio.resume().catch(()=>{})}catch{}
 }
 function play(kind,gain=1,speed=1){
   if(muted||!samples[kind]||audio.state!=='running')return;
@@ -6524,18 +6623,18 @@ function title7(){
 // follow that same curve, including the return trip after missing a gap.
 function routeZ(x){
  if(s.boss)return 0;
- let prev=0;
- for(const p of s.roofs){
-   const z=p.i?53*sin(1.64*p.i+s.stage):0;
-   if(x<=p.r){
-     if(!p.i||x>=p.l)return z;
-     const a=clamp((x-s.roofs[p.i-1].r)/(p.l-s.roofs[p.i-1].r),0,1);
-     return mix(prev,z,a*a*(3-2*a));
-   }
-   prev=z;
- }
- return prev;
+ // Asked for every part drawn, so start from the roof the last one stood on.
+ const all=s.roofs;let i=Math.min(railAt,all.length-1);
+ while(i&&x<=all[i-1].r)i--;
+ while(i<all.length-1&&x>all[i].r)i++;
+ railAt=i;
+ const p=all[i],z=railZ(p);
+ if(!i||x>=p.l)return z;
+ const q=all[i-1],a=clamp((x-q.r)/(p.l-q.r),0,1);
+ return mix(railZ(q),z,a*a*(3-2*a));
 }
+let railAt=0;
+const railZ=p=>p.rail??=p.i?53*sin(1.64*p.i+s.stage):0;
 const smooth7=t=>clamp(t,0,1)**2*(3-2*clamp(t,0,1));
 // Software WebGL benefits more from fewer samples than fewer draws.
 function softwareGL(){
@@ -6745,7 +6844,14 @@ function createWorld(){
    quat.setFromUnitVectors(up,dir.normalize());
    draw(rod,(x+x2)/2,(y+y2)/2,(z+z2)/2,w,len,w,c,0,0,0,true);
  }
- return {begin,end,push,lite,layer(v){layer=v},rod:beam,pop(){index--},tint(c,a){stain=c;blend=a},
+ // Compile every shader and allocate every buffer now. Left alone, the driver
+ // does both the first time a shape appears, in the middle of a run.
+ function warm(){
+   begin();tmp.makeScale(1e-4,1e-4,1e-4);tmp.setPosition(0,-1e5,0);
+   for(const m of batches){m.setMatrixAt(0,tmp);m.count=1}
+   renderer.compile(scene,camera);end();
+ }
+ return {begin,end,push,lite,warm,layer(v){layer=v},rod:beam,pop(){index--},tint(c,a){stain=c;blend=a},
    cast(p){ground=p&&casts?[-p.y,p.l,p.r,routeZ(s.boss?0:clamp(s.x,p.l,p.r))*(p.deck?1:0)+(p.deck?1000:routeZ(p.l+1))]:null},
    course(){lane=true;distant=false},
    box:draw.bind(null,box),cyl:draw.bind(null,rod),cone:draw.bind(null,cone),
@@ -9478,10 +9584,16 @@ try{
  if(Array.isArray(data.marks))profile.marks=data.marks.slice(0,streets.length).map(x=>x&7);
  for(const item of gearList)profile.gear[item.id]=clamp(Math.floor(data.gear?.[item.id])||0,0,item.cost.length);
 }catch{}
-function save(){try{localStorage.setItem(saveKey,JSON.stringify(profile))}catch{}}
+// Storage writes block the page, so coins picked up on the run are saved
+// together: at a pause, at the end, or when the page is left.
+let unsaved=false;
+function saveSoon(){unsaved=true}
+function flushSave(){if(unsaved)save()}
+function save(){unsaved=false;try{localStorage.setItem(saveKey,JSON.stringify(profile));localStorage.setItem(recordKey,String(best))}catch{}}
+const plain=new Intl.NumberFormat('en-US');
 function updateWallet(){
  const affordable=gearList.some(({id,cost})=>cost[profile.gear[id]||0]<=profile.wallet);
- for(const el of document.querySelectorAll('.balance'))el.textContent=profile.wallet.toLocaleString('en-US');
+ for(const el of document.querySelectorAll('.balance'))el.textContent=plain.format(profile.wallet);
  for(const el of document.querySelectorAll('.openStore'))el.classList.toggle('canBuy',affordable);
  $('routes').hidden=s.state!=='ready';
 }
@@ -9489,7 +9601,7 @@ function deposit(){
  const collected=s.coins-s.bank.coins;
  if(collected>s.credited){
    profile.wallet+=collected-s.credited;
-   s.credited=collected;save();updateWallet();
+   s.credited=collected;saveSoon();updateWallet();
  }
 }
 function markStage(){
@@ -9568,10 +9680,18 @@ let tempo=1,hold=0,stride=0,sharp=1,slowFrames=0,frames=0,frameMean=.016;
 let last=performance.now(),f=0,titleBottom=0;
 const tap=()=>touch?'Tap':'Click';
 function diveHint(){return touch?'Swipe down':'Drag down or press ↓'}
+let view=null;
+// Render resolution only. The layout has not moved, so nothing is read back.
+function resolve(){
+ const r=view,dpr=Math.max(.75,sharp*Math.min(devicePixelRatio||1,2.5,Math.sqrt((!world7.renderer||world7.lite?1250000:touch?2900000:6200000)/(r.width*r.height))));
+ const w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+}
 function measure(){
  const r=canvas.getBoundingClientRect();
  if(!r.height||!r.width)return;
- const ratio=r.width/r.height,dpr=Math.max(.75,sharp*Math.min(devicePixelRatio||1,2.5,Math.sqrt((!world7.renderer||world7.lite?1250000:touch?2900000:6200000)/(r.width*r.height))));
+ view={width:r.width,height:r.height};
+ const ratio=r.width/r.height;
  W=s.boss?Math.max(602,565*ratio):Math.max(637,662*ratio);H=W/ratio;
  anchor=s.boss?W/2-177:clamp(W*.238,120,390);
  Y=Math.min(.71*H,H-130);
@@ -9579,17 +9699,16 @@ function measure(){
  if(H<640)Y=.73*H;
  titleBottom=($('title').getBoundingClientRect().bottom-r.y)*H/r.height;
  centerCam();
- canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);
- draw();
+ resolve();draw();
 }
 function setHUD(){
  if(s.training)return;
  if(!s.spar)deposit();
- $('points').textContent=s.points.toLocaleString('en-US')+' pts';
+ $('points').textContent=plain.format(s.points)+' pts';
  $('hearts').setAttribute('aria-label',s.hearts+' hearts');
  [...$('hearts').children].forEach((a,i)=>a.classList.toggle('empty',i>=s.hearts));
  if(!s.spar&&s.points>best){
-  best=s.points;try{localStorage.setItem(recordKey,String(best))}catch{}
+  best=s.points;saveSoon();
  }
 }
 function prompt(){
@@ -9829,7 +9948,7 @@ function trainingPanel(won){
  $('card').hidden=false;
 }
 function setPause(value){
- paused=value;
+ paused=value;if(value)flushSave();
  $('pause').setAttribute('aria-pressed',String(value));$('pause').setAttribute('aria-label',value?'Resume':'Pause');
  $('pause').title=(value?'Resume':'Pause')+' (P)';
  if(!value){$('card').hidden=true;return}
@@ -9860,6 +9979,7 @@ function sparPanel(pause){
  $('card').hidden=false;
 }
 function showEnd(){
+ flushSave();
  if(s.spar){sparPanel(false);return}
  if(s.training){trainingPanel(true);return}
  const won=s.state==='clear',final=s.stage===streets.length-1;
@@ -9915,7 +10035,23 @@ function prepare(index=0,bank,wallCount=0){
    s.jumps=s.jumps.filter(j=>j.edge<s.finish);
  }
 
- $('live').hidden=true;setHUD();prompt();measure();
+ $('live').hidden=true;setHUD();prompt();measure();warmUp();
+}
+// Look at the whole stage before it starts. Each district is drawn once behind
+// the title, one a frame, so its scenery, code and buffers are ready long
+// before the bird gets there. The real frame is drawn over it straight after.
+let ahead=[];
+function warmUp(){
+ ahead=s.boss||s.training?[]:[...s.acts.slice(1).map(a=>a.l+W*.5),...s.rooms.map(r=>r.l+W*.3),...s.walls.map(m=>m.left)];
+}
+function warm(){
+ const at=ahead.pop(),keep=[s.x,s.y,viewX,cameraY,farX,cameraDepth,startCam,climbCam,punch],eye={...lens};
+ s.x=at;s.y=(s.roofs.find(p=>p.r>at)||s.lastFloor).y;
+ try{centerCam();draw()}finally{
+   [s.x,s.y,viewX,cameraY,farX,cameraDepth,startCam,climbCam,punch]=keep;
+   for(const k in lens)delete lens[k];
+   Object.assign(lens,eye);
+ }
 }
 function practice(n=2){prepare(n===2?0:2,undefined,n);$('game').focus({preventScroll:true})}
 function lesson(start=false){
@@ -10029,18 +10165,26 @@ function help(){
 // nothing the display itself is slow (battery saver, a throttled tab), so
 // the sharper picture comes back and stays.
 let trial=0,settled=false;
+// Start from what suited this device last time, for a few days.
+const sharpKey='bangkok.sharp.1';
+try{const [v,at]=(localStorage.getItem(sharpKey)||'').split(' ').map(Number);if(v>=.4&&v<1&&Date.now()-at<3*864e5)sharp=v}catch{}
 function tune(dt){
  if(settled||dt>=.06)return;
+ // Changing resolution costs a frame. On a run it waits for the freeze of an
+ // impact, where nobody can tell, unless none comes for a while.
+ const wait=s.state==='run'&&hold<=0;
+ if(ahead.length)return;
  frameMean=mix(frameMean,dt,.06);
  if(++frames<60)return;
  if(trial){
-   if(frameMean>trial*.9){sharp/=.8;settled=true;measure()}
+   if(frameMean>trial*.9){sharp/=.8;settled=true;resolve()}
+   try{localStorage.setItem(sharpKey,sharp+' '+Date.now())}catch{}
    trial=0;frames=0;return;
  }
  slowFrames=frameMean>.0215?slowFrames+1:0;
- if(slowFrames<30)return;
+ if(slowFrames<(wait?150:30))return;
  if(sharp<.5){settled=true;return}
- trial=frameMean;sharp*=.8;slowFrames=frames=0;measure();
+ trial=frameMean;sharp*=.8;slowFrames=frames=0;resolve();
 }
 // Advance everything by one slice of presentation time.
 function play1(dt){
@@ -10069,6 +10213,7 @@ function present(){
 function frame(now){
  let dt=clamp((now-last)/1000,0,.06);last=now;
  if(!document.hidden&&!paused&&$('card').hidden&&!overlay()){
+   if(s.state==='ready'&&ahead.length)warm();
    tune(dt);
    const ko=s.state==='clear'&&s.boss&&ageEnd<.75;
    tempo=mix(tempo,ko?.3:playSpeed(s),1-Math.exp(-dt*13));
@@ -10131,11 +10276,14 @@ window.addEventListener('resize',measure);
 document.addEventListener('contextmenu',e=>e.preventDefault());
 function onBlur(){pointer=keyHeld=null;release(s);if(s.state==='run'&&!paused)setPause(true)}
 window.addEventListener('blur',onBlur);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)onBlur()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){onBlur();flushSave()}});
+window.addEventListener('pagehide',flushSave);
 const testMode=new URLSearchParams(location.search).get('practice');
 if(testMode==='bounce')lesson();else if(testMode==='wall')practice();else if(testMode==='boss')spar();else prepare();
 soundLabel();
-document.fonts.ready.then(measure);requestAnimationFrame(frame);
+document.fonts.ready.then(measure);world7.warm?.();requestAnimationFrame(frame);
+// Idle time never comes while the title is animating, so just let it paint first.
+setTimeout(loadSound,250);
 
 </script>
 </body>
