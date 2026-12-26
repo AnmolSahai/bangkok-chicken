@@ -3,6 +3,11 @@ let W=1000,H=620,Y=420,anchor=210,viewX=0,time=0,s,shake=0,particles=[],tossed=[
 // framed while the character changes direction on a wall push.
 let cameraY=0,farX=0,cameraDepth=0,startCam=0,climbCam=0,punch=0;
 const lens={};
+// Where the eye sits: how far back, how high and how far round the street.
+// `soft` veils whatever stands behind the course.
+function aim7(){
+ return {D:1310,tilt:.131+.024*startCam+.026*s.slide,yaw:-.083-.143*startCam+.045*climbCam+.052*sin(farX*.0021),soft:0};
+}
 function floorLine(){return cameraY}
 // How much the view belongs to a wall shaft: eases in on the approach, holds
 // through the climb, and lets go on the way down the far side.

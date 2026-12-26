@@ -423,7 +423,7 @@ function cast7(D){
      D.cone(0,-24-7*f,0,27,30+14*f,24,0xff6a1c,PI);D.cone(0,-20-4*f,3,15,18+8*f,14,lemon,PI);
      D.pop();
    }
-   cook(e,e.x,-e.y+35*(e.type==='boss'?1.5:1),0,0,1,false);
+   cook(e,e.x,-e.y+35*(e.size||(e.type==='boss'?1.5:1)),0,0,e.size||1,false);
  }
    D.cast?.(null);
  for(const q of tossed){

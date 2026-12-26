@@ -31,14 +31,14 @@ function createWorld(){
  if(!gl)return null;
  const renderer=new T.WebGLRenderer({canvas:element,context:gl,alpha:false,stencil:true,antialias:!lite});
  const camera=new T.PerspectiveCamera(40,1,240,7000),scene=new T.Scene();
- const uni={mist:{value:new T.Color()},sun:{value:new T.Color()},haze:{value:new T.Color()},sky:{value:new T.Color()},
+ const uni={soft:{value:0},mist:{value:new T.Color()},sun:{value:new T.Color()},haze:{value:new T.Color()},sky:{value:new T.Color()},
    aspect:{value:1},orb:{value:new T.Vector3()},fogZ:{value:0},light:{value:1}};
  // Color attributes are authored in display space. All solid primitives use
  // the same soft key, lavender bounce and warm edge light, batched per shape.
  // Lighting runs per pixel. Software renderers fall back to per vertex.
  const paintGL=`
  uniform vec3 mist, sun;
- uniform float fogZ,light;
+ uniform float fogZ,light,soft;
  vec3 paint(vec3 n,vec3 wp,vec3 base){
    vec3 toEye=normalize(cameraPosition-wp);
    vec3 key=normalize(vec3(-.55,.77,.52));
@@ -55,7 +55,7 @@ function createWorld(){
    c*=mix(vec3(.84,.84,1.),vec3(1.),light);
    float fog=smoothstep(160.,2460.,z)*.32+.44*smoothstep(155.,630.,z);
    vec3 veil=mix(mist,mix(mist,vec3(.69,.82,.99),.42*light),smoothstep(970.,1800.,z));
-   return mix(c,veil,fog);
+   return mix(c,veil,min(.9,fog+soft*smoothstep(150.,420.,z)));
  }`;
  const place=`
    vec4 wp=instanceMatrix*vec4(position,1.);
@@ -167,10 +167,8 @@ function createWorld(){
    const factor=lite?Math.min(1,Math.sqrt(543000/(canvas.width*canvas.height))):1;
    const rw=Math.round(canvas.width*factor),rh=Math.round(canvas.height*factor);
    if(element.width!==rw||element.height!==rh)renderer.setSize(rw,rh,false);
-   const D=1310;
+   const {D,tilt,yaw,soft}=aim7();uni.soft.value=soft;
    const centerX=viewX+W*.5+shake*sin(time*81),centerY=Y-H*.5-cameraY+shake*sin(time*104)*.52;
-   const tilt=.131+.024*startCam+.026*s.slide;
-   const yaw=-.083-.143*startCam+.045*climbCam+.052*sin(farX*.0021);
    const z=cameraDepth;uni.fogZ.value=z;
    camera.aspect=W/H;camera.fov=Math.atan(H*(1+punch+(!s.boss&&H<920?startCam*.166:0))/(2*D))*360/PI;
    camera.position.set(centerX+sin(yaw)*cos(tilt)*D,centerY+sin(tilt)*D,z+cos(yaw)*cos(tilt)*D);

@@ -24,10 +24,8 @@ function fallback7(){
    const sun=ctx.createRadialGradient(sx,sy,r*.98,sx,sy,r*4.5);
    sun.addColorStop(0,'#fffbd1');sun.addColorStop(.01,'#ffdf7755');sun.addColorStop(1,'#ffdf7700');
    ctx.fillStyle=sun;ctx.fillRect(0,0,W,H);
-   const D=1310;
+   const {D,tilt,yaw}=aim7();
    const centerX=viewX+W*.5+shake*sin(time*81),centerY=Y-H*.5-cameraY+shake*sin(time*104)*.52;
-   const tilt=.131+.024*startCam+.026*s.slide;
-   const yaw=-.083-.143*startCam+.045*climbCam+.052*sin(farX*.0021);
    const z=cameraDepth;
    cam.aspect=W/H;cam.fov=Math.atan(H/(2*D))*360/PI;
    cam.position.set(centerX+sin(yaw)*cos(tilt)*D,centerY+sin(tilt)*D,z+cos(yaw)*cos(tilt)*D);

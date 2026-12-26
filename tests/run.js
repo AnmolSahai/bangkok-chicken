@@ -9,6 +9,7 @@ for (const suite of ['controls.js', 'courses.js', 'moves.js', 'contact.js', 'gad
 // The camera needs a stand-in for the renderer's depth lookup.
 const view = ['camera', 'motion'].map(n => read(`../src/${n}.js`)).join('\n');
 Function('require', core + '\nconst routeZ=()=>0,smooth7=x=>(x=clamp(x,0,1),x*x*(3-2*x));let reduced=false;\n' + view + '\n' + read('camera.js'))(require);
+require('./flat.js');
 const api = Function(core + '\n' + read('duel.js') +
   '\nreturn {level, advance, press, release, crown, STEP}')();
 const assert = require('node:assert/strict');

@@ -8,6 +8,7 @@ SOURCE = ROOT / 'src'
 ASSETS = ROOT / 'assets'
 VENDOR = ROOT / 'vendor'
 OUT = ROOT / 'dist' / 'index.html'
+RUN = ROOT / 'run'
 
 # These classic scripts share a scope. Load configuration before booting the game.
 MODULES = (
@@ -37,7 +38,18 @@ def font_face(name, weight):
     )
 
 
-def build():
+# The flat one-button prototype shares the art and nothing else.
+RUN_MODULES = (
+    'run/sim', 'run/stage', 'ink', 'audio', 'motion', 'fallback', 'scenery', 'engine', 'thai', 'cast', 'skins', 'diorama',
+    'run/view', 'run/play',
+)
+
+
+def source(module):
+    return ROOT / (module + '.js') if '/' in module else SOURCE / (module + '.js')
+
+
+def build(modules=MODULES, page=SOURCE / 'game.html', extras=SOURCE / 'extras.css', out=OUT):
     styles = font_face('Bangers', '400') + font_face('Nunito', '700 900')
     sounds = {key: encode(ASSETS / 'sounds' / (key + '.mp3')) for key in EFFECTS}
     notice = read(VENDOR / 'three-LICENSE.txt')
@@ -46,17 +58,18 @@ def build():
         f"'use strict';\n/*{notice}*/\n{library};\n"
         f"const audioData={json.dumps(sounds)};\n"
     )
-    code += '\n'.join(read(SOURCE / (module + '.js')) for module in MODULES)
-    page = read(SOURCE / 'game.html')
-    for key, data in [('FONTS', styles), ('UPGRADES', read(SOURCE / 'extras.css')), ('ENGINE', code)]:
+    code += '\n'.join(read(source(module)) for module in modules)
+    page = read(page)
+    for key, data in [('FONTS', styles), ('UPGRADES', read(extras)), ('ENGINE', code)]:
         marker = f'/*{key}*/'
         if page.count(marker) != 1:
-            raise ValueError(f'Expected exactly one {marker} in game.html')
+            raise ValueError(f'Expected exactly one {marker} in the page')
         page = page.replace(marker, data)
-    OUT.parent.mkdir(exist_ok=True)
-    OUT.write_bytes(page.encode('utf-8'))
-    print(f'Built {OUT.relative_to(ROOT)} ({OUT.stat().st_size:,} bytes)')
+    out.parent.mkdir(exist_ok=True)
+    out.write_bytes(page.encode('utf-8'))
+    print(f'Built {out.relative_to(ROOT)} ({out.stat().st_size:,} bytes)')
 
 
 if __name__ == '__main__':
     build()
+    build(RUN_MODULES, RUN / 'page.html', RUN / 'page.css', ROOT / 'dist' / 'run.html')

@@ -51,6 +51,19 @@ The preview checks for new deployments once a minute while the watcher runs. Ref
 
 The game never explains itself during a run. "How to play" on the title lists every move, and the practice rooms give hints.
 
+## The flat run (prototype)
+
+`python3 build.py` also writes `dist/run.html`, a one-stage rebuild on a flat, side-on plane. It shares the art in `src/` and nothing else.
+
+| Change | Source |
+| --- | --- |
+| Jump, fall, bounce, wall kick, and the old moves behind switches | `run/sim.js` |
+| The stage, laid out by hand in tiles, with the ideal run the coins follow | `run/stage.js` in `hats()` |
+| Camera and drawing | `run/view.js` |
+| Input, clock, sounds and screens | `run/play.js`, `run/page.html` and `run/page.css` |
+
+`tests/flat.js` plays the ideal run, checks that every press has room for error, and mashes at random to look for dead ends.
+
 ## Where to edit
 
 | Change | Source |
