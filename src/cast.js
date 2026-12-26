@@ -12,7 +12,7 @@ function cast7(D){
  const brisk=s.rush>0;
  const aim=wall?-wall.side:s.dir;
  const rig=rigOf(s);
- const mode=s.zip?'zip':wall?'wall':climb?'climb':vault?'vault':s.duck>0&&s.ground&&!hold?'duck':s.state==='clear'&&(s.outro||0)>.55?'cheer':
+ const mode=s.zip?'zip':hold?.still?'idle':wall?'wall':climb?'climb':vault?'vault':s.duck>0&&s.ground&&!hold?'duck':s.state==='clear'&&(s.outro||0)>.55?'cheer':
    airborne?kick?'kick':'air':slip>.45?'slip':moving?'run':'idle';
  const slump=injured?Math.max(0,1-age/.36):0;
  const slant=s.exitRamp&&s.ground?Math.atan((slopeY(s.exitRamp,s.x-5)-slopeY(s.exitRamp,s.x+5))/10):0;

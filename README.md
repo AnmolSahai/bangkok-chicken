@@ -57,12 +57,13 @@ The game never explains itself during a run. "How to play" on the title lists ev
 
 | Change | Source |
 | --- | --- |
-| Jump, fall, bounce, wall kick, and the old moves behind switches | `run/sim.js` |
+| Jump, glide, flap, auto-hop, bounce and wall kick | `run/sim.js` |
+| Awnings, planks, tuk-tuks, steam, lucky crates and flags | `run/sim.js` for the rules, `run/view.js` for the looks |
 | The stage, laid out by hand in tiles, with the ideal run the coins follow | `run/stage.js` in `hats()` |
 | Camera and drawing | `run/view.js` |
 | Input, clock, sounds and screens | `run/play.js`, `run/page.html` and `run/page.css` |
 
-`tests/flat.js` plays the ideal run, checks that every press has room for error, and mashes at random to look for dead ends.
+`tests/flat.js` plays the ideal run, checks that every press has room for error, sends a clumsy player through all four districts, and mashes at random to look for dead ends.
 
 ## Where to edit
 

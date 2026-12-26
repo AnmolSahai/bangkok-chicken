@@ -11,9 +11,12 @@ function measure(){
  W=ratio<1?Math.max(630,680*ratio):680*ratio;H=W/ratio;anchor=clamp(W*.27,170,390);Y=H<900?H*.72:H*.62;
  centerCam();resolve();draw();
 }
-function prepare(){
- s=begin(course0);particles=[];labels=[];tossed=[];shake=ended=owed=0;paused=false;lens.at=undefined;
- $('card').hidden=true;$('title').hidden=$('bottom').hidden=false;$('runUI').hidden=true;$('pause').setAttribute('aria-pressed','false');hud();measure();
+// Past the flag, a lost run starts again from there with what it had.
+let kept=null;
+function prepare(from=null){
+ s=begin(course0);if(from){Object.assign(s,{x:from.x,y:from.y,coins:from.coins,found:from.found,safe:{x:from.x,y:from.y}});for(const f of s.flags)f.done=f.x<=s.x;for(const e of s.eggs)if(s.found>>e.i&1)e.taken=true}else kept=null;
+ particles=[];labels=[];tossed=[];shake=ended=owed=0;paused=false;lens.at=undefined;
+ $('card').hidden=true;$('title').hidden=$('bottom').hidden=!!from;$('runUI').hidden=!from;$('pause').setAttribute('aria-pressed','false');hud();measure();
 }
 function hud(){
  $('coins').textContent=s.coins;$('hearts').setAttribute('aria-label',s.hearts+' hearts');
@@ -34,13 +37,17 @@ function effect(kind,b){
  if(kind==='start'){$('title').hidden=$('bottom').hidden=true;$('runUI').hidden=false}
  else if(kind==='jump'){play('bounce',.4,1.45);ring(x,y,4,50)}
  else if(kind==='leap'){play('bounce',.75,1.2);scatter(x,y,8,'star',.9)}
- else if(kind==='hop')play('pop',.25,1.5);
+ else if(kind==='hop')play('pop',.22,1.5);
+ else if(kind==='step')ring(x,y,3,40);
+ else if(kind==='boing'){play('bounce',.8,b?1.05:.85);ring(x,y,6,90);if(b)scatter(x,y,9,'star',1)}
+ else if(kind==='lucky'){play('coin',.6,1.3);play('pop',.3,1.2);for(let i=0;i<2;i++)scatter((b.l+b.r)/2,b.y-20,5,'spark',1);label((b.l+b.r)/2,b.y-34,'+5',SUN,30,.5);hud()}
+ else if(kind==='creak')play('pop',.16,.6);
+ else if(kind==='flag'){kept={x:b.x,y:b.y,coins:s.coins,found:s.found};play('spice',.8,1.2);label(b.x+50,b.y-190,'CHECKPOINT',CREAM,32,.9);hud()}
  else if(kind==='flap'){play('launch',.2,1.5);scatter(x-10,y-20,5,'feather',.5)}
  else if(kind==='land'){if(b>520)ring(x,y,b>900?8:5,b>900?95:60);if(b>900)play('pop',.18,.7)}
  else if(kind==='grab')scatter(x+s.dir*18,y-28,4,'dust',.4);
  else if(kind==='push'){play('bounce',.55,1.17);scatter(x+b.side*18,y-14,7,'dust',.7)}
  else if(kind==='bump')play('pop',.35,.8);
- else if(kind==='dive')play('launch',.34,1.5);
  else if(kind==='hit'){
    play('hit',.55,1);play('coin',.5,scale[Math.min(s.combo,8)-1]);buzz(8);
    tossed.push({t:time,x:b.x,y:b.y,kind:b.type,finish:'stomp',from:b});scatter(b.x,b.y-50,6,'star',.8);
@@ -55,12 +62,12 @@ function finishCard(){
  const won=s.state==='clear',eggs=s.found.toString(2).split('1').length-1;
  $('result').textContent=won?'Ding!':'Caught!';
  $('stats').textContent=won?`${s.coins} coins · ${eggs}/5 eggs · best chain ×${s.best}`:Math.floor(100*s.x/s.finish)+'% of the way';
- $('again').textContent='Again';$('card').hidden=false;
+ $('again').textContent=won||!kept?'Again':'From the flag';$('card').hidden=false;
 }
 function advance1(dt){
  frameDt=dt;time+=dt;shake*=Math.exp(-dt*9);if(shake<.12)shake=0;
- // The whole game at one speed, unless the old pace is switched on.
- owed+=dt*(mods.rush&&s.state==='run'?1.06+.16*clamp(s.x/s.finish,0,1):1);
+ // The whole game at one speed.
+ owed+=dt;
  while(owed>=STEP){
    if(owed<2*STEP)remember();
    if(s.state==='run')step(s,STEP,effect);else if(s.state!=='ready')finishing(s,STEP);
@@ -90,7 +97,7 @@ function tune(dt){
 }
 function frame(now){
  const raw=clamp((now-last)/1000,0,.05);last=now;
- if(!document.hidden&&!paused&&$('moves').hidden&&$('card').hidden){
+ if(!document.hidden&&!paused&&$('card').hidden){
    const dt=even(raw);tune(raw);advance1(dt);
    if(s.state==='lost'||s.state==='clear'){ended+=dt;if(ended>(s.state==='lost'?.9:2.1))finishCard()}
    $('progress').style.width=clamp(100*s.x/s.finish,0,100)+'%';
@@ -101,9 +108,8 @@ function frame(now){
 // ---- Input ----
 function down(){
  initSound();
- if(!$('moves').hidden)return;
  if(paused){pause(false);return}
- if(!$('card').hidden){prepare();press(s,effect);return}
+ if(!$('card').hidden){prepare(s.state==='lost'?kept:null);press(s,effect);return}
  press(s,effect);
 }
 function pause(on){
@@ -111,19 +117,18 @@ function pause(on){
  paused=on;release(s);$('pause').setAttribute('aria-pressed',String(on));
  if(on){$('result').textContent='Paused';$('stats').textContent='';$('again').textContent='Resume'}$('card').hidden=!on;
 }
-let finger=null,startY=0,key=null;
+let finger=null,key=null;
 $('game').addEventListener('pointerdown',e=>{
- if(e.button||e.target.closest('.tools,#open,#open2,#moves'))return;
+ if(e.button||e.target.closest('.tools'))return;
  if(e.target.closest('#card')&&!e.target.closest('#again'))return;
  touch=e.pointerType!=='mouse';e.preventDefault();if(finger!==null)release(s);
- finger=e.pointerId;startY=e.clientY;$('game').focus({preventScroll:true});down();
+ finger=e.pointerId;$('game').focus({preventScroll:true});down();
 });
-$('game').addEventListener('pointermove',e=>{if(finger===e.pointerId&&e.clientY-startY>34){swipe(s,effect);startY=1e9}});
 for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerId===finger){finger=null;release(s)}});
 addEventListener('keydown',e=>{
- if(e.altKey||e.metaKey||e.ctrlKey||!$('moves').hidden)return;const k=e.key.toLowerCase();
+ if(e.altKey||e.metaKey||e.ctrlKey)return;const k=e.key.toLowerCase();
  if([' ','arrowup','w','enter','x'].includes(k)){if(document.activeElement.tagName==='BUTTON')return;e.preventDefault();if(!e.repeat){key=k;down()}}
- else if(!e.repeat){if(k==='arrowdown'||k==='s')swipe(s,effect);if(k==='r')prepare();if(k==='p'||k==='escape')pause(!paused);if(k==='m')$('sound').click()}
+ else if(!e.repeat){if(k==='r')prepare();if(k==='p'||k==='escape')pause(!paused);if(k==='m')$('sound').click()}
 });
 addEventListener('keyup',e=>{if(e.key.toLowerCase()===key){key=null;release(s)}});
 for(const id of ['action','again'])$(id).onclick=e=>{if(!e.detail){$('game').focus();down();release(s)}};
@@ -131,22 +136,5 @@ $('reset').onclick=()=>{prepare();$('game').focus()};$('pause').onclick=()=>{pau
 addEventListener('resize',measure);document.addEventListener('contextmenu',e=>e.preventDefault());
 function away(){finger=key=null;release(s);pause(true)}
 addEventListener('blur',away);document.addEventListener('visibilitychange',()=>{if(document.hidden)away()});
-// ---- The review ----
-const about={
- hop:['Auto-hop','The bird hops chefs and crates by itself.'],
- glide:['Glide','Keep holding to float down slowly.'],
- flap:['Flap','Tap once in midair for a little lift.'],
- slam:['Slam','Swipe down in the air to drop hard.'],
- rush:['Speed-up','The game gets faster as the stage goes on.']
-};
-try{Object.assign(mods,JSON.parse(localStorage.getItem('flat.moves'))||{})}catch{}
-for(const [id,[name,what]] of Object.entries(about)){
- const row=document.createElement('label');row.className='move';row.innerHTML=`<span><strong>${name}</strong>${what}</span><button role="switch" aria-label="${name}"></button>`;
- const b=row.querySelector('button'),set=()=>b.setAttribute('aria-checked',String(!!mods[id]));set();
- b.onclick=e=>{e.preventDefault();mods[id]=!mods[id];set();try{localStorage.setItem('flat.moves',JSON.stringify(mods))}catch{}};
- $('list').append(row);
-}
-for(const id of ['open','open2'])$(id).onclick=()=>{$('moves').hidden=false};
-$('done').onclick=()=>{$('moves').hidden=true;prepare();$('game').focus()};
 prepare();soundLabel();document.fonts.ready.then(measure);world7.warm?.();
 requestAnimationFrame(t=>{last=t;requestAnimationFrame(frame)});setTimeout(loadSound,250);

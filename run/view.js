@@ -17,7 +17,9 @@ function wanted(){
  // A wall climb or a tall chain carries the view along instead.
  const top=H*(s.wall||s.kick?.42:.50);
  if(s.y<lens.lane-top)lens.lane=s.y+top;
- return Math.min(lens.lane,s.floorAt(s.x+W*.2)+150);
+ // On the way down a long glide, look at where it is going.
+ if(s.glide>.5&&s.y>lens.lane-H*.24)lens.lane=s.y+H*.24;
+ return Math.min(lens.lane,Math.max(s.floorAt(s.x+W*.2)+150,s.y+(s.wall||s.kick?H*.16:0)));
 }
 function chase(dt){
  // It goes back with the bird, with some slack so a wall kick stays put.
@@ -58,6 +60,8 @@ function course(D){
  const seen=(a,b)=>b>viewX-120&&a<viewX+W+120,ink=0x2b2040,deep=104;
  for(const q of s.solids){
    if(!seen(q.l,q.r))continue;
+   // Fronts run down past the bottom of the screen, however high the roof is.
+   const reach=Math.max(300,H*1.05,cameraY+H-Y+90-q.y);
    const f=faces[actAt((q.l+Math.min(q.r,q.l+400))/2)],y=-q.y,w=q.r-q.l,x=(q.l+q.r)/2;
    if(q.kind==='shelf'){
      // A cloth awning: soft from below, solid from above.
@@ -77,15 +81,53 @@ function course(D){
      D.box(x,y-2,0,w,5,94,0xffe6a0);
      continue;
    }
+   if(q.kind==='pier'){
+     for(const e of [q.l+16,q.r-16])D.cyl(e,y-reach/2,0,20,reach,20,0x7a4a30);
+     const n=Math.round(w/40),d=w/n;for(let i=0;i<n;i++)D.box(q.l+d*(i+.5),y-6,0,d-1.5,12,deep,i%2?0xd99a56:0xe6ab66);
+     D.box(x,y-15,deep/2,w,8,6,0x9c5f36);continue;
+   }
+   if(q.kind==='plank'){
+     if(q.y>9e5)continue;
+     const k=q.t===undefined?0:q.t>.3?.5*(q.t-.3):.03*sin(time*60);
+     D.push(x,y-7+(q.fall?0:q.t!==undefined?-2:0),0,0,0,k*(q.i%2?1:-1));D.box(0,0,0,w,14,deep-10,0xb9743f);D.box(0,5,0,w-2,5,deep-8,0xe9b06c);for(const e of [-1,1])D.ball(e*(w/2-9),2,deep/2-5,7,7,5,0x5a3a34);D.pop();
+     // The cord they hang from stays where it was.
+     D.rod(q.x0,-q.y0-16,-30,q.x0+TILE*1.6,-q.y0-16,-30,4,0x6b4632);continue;
+   }
+   if(q.kind==='tuk'){tuktuk7(D,x-18,y-171,0,1.05,[0x2f7fb8,0x2fa06a,0xe0a02c,0xd4508a][q.i%4],q.i,time);continue}
+   if(q.kind==='cloth'){
+     // A frame with a cloth stretched over it. It dips when landed on.
+     const a=q.hit===undefined?9:s.age-q.hit,dip=a<.5?26*Math.exp(-a*7)*cos(a*24):0,n=8,d=w/n;
+     for(const e of [q.l+5,q.r-5]){D.rod(e,y-4,-34,e,y-TILE,-34,9,0x5a3a34);D.rod(e,y-4,34,e,y-TILE,34,9,0x5a3a34)}
+     for(let i=0;i<n;i++){const u=(i+.5)/n,g=dip*4*u*(1-u);D.box(q.l+d*(i+.5),y-5-g,0,d+1,9,deep-14,i%2?0xfff3d8:0xf0503c)}
+     D.rod(q.l,y-3,deep/2-8,q.r,y-3,deep/2-8,8,0xffc04a);
+     for(let i=0;i<2;i++)for(const e of [-1,1])D.rod(x,y-22-i*11+8,deep/2-4,x+e*14,y-30-i*11+8,deep/2-4,5,0xffe36a);
+     continue;
+   }
+   if(q.kind==='lucky'){
+     const a=q.hit===undefined?9:s.age-q.hit,hop=a<.25?14*sin(PI*a/.25):0,v=y-w/2+hop;
+     D.box(x,v,0,w,w,w,q.used?0x8a6a52:0xc9622c);D.box(x,v,2,w-9,w-9,w,q.used?0xa98a6c:0xffc23a);
+     if(!q.used){for(let i=0;i<5;i++)D.ball(x+10*sin(i*2*PI/5),v+10*cos(i*2*PI/5),w/2+5,10,14,6,0xfffbe8,0,0,-i*2*PI/5);D.ball(x,v,w/2+8,10,10,6,0xf0503c)}
+     for(const e of [-1,1])for(const f of [-1,1])D.ball(x+e*(w/2-7),v+f*(w/2-7),w/2+1,6,6,4,0x7a3a24);
+     continue;
+   }
+   if(q.kind==='quay'){
+     // Below the street: old stone, a little darker, with the water at its foot.
+     const foot=reach;
+     D.box(x,y-foot/2,0,w,foot,deep,dim7(f.trim,.8));
+     const n=Math.max(1,Math.round(w/70)),d=w/n;
+     for(let i=0;i<n;i++)for(let r=0;r<4;r++){const u=q.l+d*(i+.5+(r%2?.18:-.18));if(seen(u-d,u+d))D.box(clamp(u,q.l+d*.42,q.r-d*.42),y-40-r*44,3,d*.8,36,deep,dim7(f.trim,1.02+.1*((i+r)%3)))}
+     D.box(x,y-7,0,w,14,deep+4,0xd8cdb8);D.box(x,y-2,deep/2+2,w,5,5,0xf6eedc);
+     continue;
+   }
    if(q.kind==='post'){
      // A mooring post with a landing on top.
-     D.cyl(x,y-420,0,w*.56,820,w*.56,f.trim);
-     for(let i=0;i<5;i++)D.cyl(x,y-60-i*92,0,w*.62,12,w*.62,f.edge);
+     D.cyl(x,y-reach/2,0,w*.56,reach,w*.56,f.trim);
+     for(let i=0;i<reach/92-1;i++)D.cyl(x,y-60-i*92,0,w*.62,12,w*.62,f.edge);
      D.cyl(x,y-9,0,w,18,w,f.edge);D.cyl(x,y-3,0,w-4,7,w-4,f.top);
      garland7(D,x,y-16,w*.45,.9,.06*sin(time*2+q.i));
      continue;
    }
-   const tower=q.kind==='tower',foot=tower?q.b-q.y:Math.max(300,H*1.05),z=deep/2;
+   const tower=q.kind==='tower',foot=tower?q.b-q.y:reach,z=deep/2;
    D.box(x,y-foot/2,0,w,foot,deep,f.trim);
    if(tower){
      D.box(x,y-foot/2,3,w-14,foot-14,deep,f.wall[0]);
@@ -127,10 +169,29 @@ function pickups(D){
    for(let j=0;j<3;j++){const a=t*2+j*PI*2/3;D.ball(31*cos(a),34*sin(a),0,5,13,4,0xffffad,0,0,-a);D.ball(31*cos(a),34*sin(a),0,13,4,4,0xffeb59,0,0,-a)}
    D.pop();
  }
- bell(D,t);
+ flagpole(D,t);bell(D,t);
 }
 // The bell at the end hangs from a tall frame. The higher the bird meets the
 // rope, the more it pays, so the last bounce is worth holding.
+function steamy(D,t){
+ for(const q of s.steams)if(D.near((q.l+q.r)/2,q.r-q.l+80)){
+   const x=(q.l+q.r)/2,w=q.r-q.l,lo=-q.foot,h=q.foot-q.top;
+   // A noodle pot the size of a boat, simmering far below.
+   D.ball(x,lo-10,-20,w*1.1,90,90,0x3a3450);D.cyl(x,lo+22,-20,w*1.14,12,96,0x8a90a8);
+   for(let i=0;i<40;i++){
+     // Three loose strands, each puff keeping its own place across the column.
+     const u=(t*(.42+.05*(i%3))+i*.618034)%1,k=sin(PI*Math.min(1,u*1.06))**.7,at=sin(i*12.9898)*.5;
+     D.ball(x+w*(.86*at+.07*sin(t*2+i)),lo+30+u*(h+50),-40-14*(i%4),(62+44*u)*k,(48+34*u)*k,16*k,[0xfff1de,0xffe2c6,0xf7d3c4][i%3]);
+   }
+   for(let i=0;i<3;i++){const u=(t*.9+i/3)%1,k=sin(PI*u);for(const e of [-1,1])D.box(x+e*13,lo+h*.3+u*h*.7,-8,34*k+2,9,5,0xffffff,0,0,-e*.62)}
+ }
+}
+function flagpole(D,t){
+ for(const f of s.flags)if(D.near(f.x,120)){
+ D.push(f.x,-f.y,-46);D.cyl(0,88,0,9,176,9,0x7a3a34);D.ball(0,182,0,18,18,18,0xffc04a);
+ const c=f.done?0x2fc08a:0xf0503c;for(let i=0;i<6;i++)D.box(9+i*12,150,5*sin(i*.8-t*5),12.6,48-i*5,4,i%2?dim7(c,.9):c);D.pop();
+ }
+}
 function bell(D,t){
  const x=s.finish,y=-s.bellFoot;if(!D.near(x,320))return;
  const red=0xc93a2c,gold=0xffc04a,sway=s.state==='clear'?.42*Math.exp(-s.outro*.9)*sin(s.outro*9):.03*sin(t*1.4);
@@ -142,8 +203,8 @@ function bell(D,t){
  D.pop();
 }
 function sparks(D){
- if(s.dive||s.kick?.fast){
-   const a=s.dive?-PI/2:atan2(-s.vy,s.dir*SPEED);
+ if(s.kick?.fast){
+   const a=atan2(-s.vy,s.dir*SPEED);
    D.push(s.x,-s.y+30,-17,0,0,a);for(let j=-1;j<=1;j++)D.ball(-58,j*13,0,60-18*j*j,4,4,j?0xfff2b0:0xff8721);D.pop();
  }
  for(const p of particles){
@@ -168,6 +229,7 @@ function draw(){
  const D=world7,colors=D.begin();backdrop(D,colors);
  D.course();course(D);
  D.layer?.(2);const p=groundBelow();if(p&&!s.ground)D.shadow(s.x,-p.y,0,Math.max(40,86-(p.y-s.y)*.12),46);
+ steamy(D,reduced?0:time);
  D.layer?.(3);pickups(D);
  D.layer?.(4);cast7(D);
  D.layer?.(5);sparks(D);
