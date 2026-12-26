@@ -8,6 +8,6 @@
 #levels button{width:58px;height:54px;border-radius:15px;flex-direction:column;gap:4px;font:400 25px/1 Bangers,sans-serif}
 #levels button[aria-pressed=true]{background:#ffdb35;transform:translateY(-4px)}
 #levels i{display:flex;gap:2px}#levels u{width:6px;height:8px;border-radius:50%;background:#cdbfa6}#levels u.on{background:#ff5a3c}
-#menu{width:auto;height:auto;min-height:44px;margin:12px auto 0;padding:4px 20px;border-radius:14px;font:700 16px Nunito,sans-serif}
+#menu,#look{width:auto;height:auto;min-height:44px;margin:12px auto 0;padding:4px 20px;border-radius:14px;font:700 16px Nunito,sans-serif}
 #stage{font-size:clamp(15px,1.9vw,22px);white-space:nowrap}
 @media(max-height:550px){#levels{gap:7px}#levels button{width:46px;height:42px;font-size:19px;border-radius:12px;gap:3px}#levels u{width:5px;height:6px}#stage{font-size:15px}#runUI{top:6px}}

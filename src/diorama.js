@@ -76,6 +76,7 @@ function diorama7(D){
    D.pop();
  }
  function palm(x,y,z,k,id){
+   if(D.leaf){palm9(D,x,y,z,k,id);return}
    D.push(x,y,z,0,0,.11*sin(id*11.03)+.026*sin(t*.8+id),k);
    D.rod(0,0,0,14,112,4,21,0x957269);
    D.rod(14,105,4,9,210,6,16,0xb07e68);

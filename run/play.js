@@ -19,8 +19,9 @@ try{done=JSON.parse(localStorage.getItem(saveKey))||{};now=clamp(done.last|0,0,l
 const keep=()=>{done.last=now;try{localStorage.setItem(saveKey,JSON.stringify(done))}catch{}};
 const count=n=>(n||0).toString(2).split('1').length-1;
 function resolve(){
- const r=view,dpr=Math.max(.75,sharp*Math.min(devicePixelRatio||1,2.5,Math.sqrt((!world7.renderer||world7.lite?1250000:touch?2900000:6200000)/(r.width*r.height))));
+ const r=view,dpr=Math.max(.5,sharp*Math.min(devicePixelRatio||1,2.5,Math.sqrt((world7.budget||1250000)/(r.width*r.height))));
  const w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ world7.resize?.(w,h);
 }
 function measure(){
  const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;
@@ -93,7 +94,7 @@ function finishCard(){
  $('result').textContent=won?more?'Ding!':'You did it!':'Caught!';
  $('stats').textContent=won?`${s.coins} coins · ${eggs}/5 eggs · best chain ×${s.best}`:Math.floor(100*s.x/s.finish)+'% of '+levels[now].name;
  $('again').textContent=won?more?'Next level':'Play again':kept?'From the flag':'Again';
- $('menu').hidden=false;$('menu').textContent='Levels';$('card').hidden=false;
+ $('menu').hidden=false;$('menu').textContent='Levels';$('look').hidden=true;$('card').hidden=false;
 }
 function advance1(dt){
  frameDt=dt;time+=dt;shake*=Math.exp(-dt*9);if(shake<.12)shake=0;
@@ -120,12 +121,28 @@ function even(raw){
  if(raw<beat*.7&&raw>.003)beat=mix(beat,raw,.08);else if(raw<.03)beat=mix(beat,raw,.03);
  return raw;
 }
-let slow=0,seen=0;
+// ---- Picture quality ----
+// Left alone, it starts from what suited this device last time and gives way
+// in small steps when frames come late: a softer picture first, then fewer
+// effects. Anyone can fix it by hand from the pause card.
+let slow=0,seen=0,fixed=false;
+const lookKey='flat.look.1',saveLook=()=>{try{localStorage.setItem(lookKey,JSON.stringify({tier:world7.tier,sharp,fixed}))}catch{}};
+try{const v=JSON.parse(localStorage.getItem(lookKey));if(v&&world7.fancy){world7.tier=v.tier;sharp=clamp(v.sharp||1,.6,1);fixed=!!v.fixed}}catch{}
 function tune(dt){
- // Too slow for a while: draw fewer pixels.
- if(++seen<40)return;slow=mix(slow||dt,dt,.05);
- if(slow>.0215&&sharp>.5&&seen%45===0){sharp*=.82;resolve();slow=0}
+ if(++seen<50)return;slow=mix(slow||dt,dt,.045);
+ if(fixed||slow<.0208||seen%50)return;
+ if(sharp>.72)sharp*=.85;else if(world7.tier>0){world7.tier--;sharp=1}else if(sharp>.5)sharp*=.85;else return;
+ resolve();slow=0;seen=0;saveLook();
 }
+function lookLabel(){$('look').hidden=!world7.fancy;$('look').textContent='Graphics: '+(fixed?['Low','Medium','High'][world7.tier]:'Auto')}
+$('look').onclick=()=>{
+ // Auto, High, Medium, Low, and round again.
+ if(!fixed){fixed=true;world7.tier=2}else if(world7.tier>0)world7.tier--;else{fixed=false;world7.tier=touch?1:2}
+ sharp=1;slow=seen=0;saveLook();lookLabel();resolve();draw();
+};
+// A phone may take the graphics back while the page is in the background.
+$('world').addEventListener('webglcontextlost',e=>{e.preventDefault();lostAt=1});$('world').addEventListener('webglcontextrestored',()=>location.reload());
+let lostAt=0;
 function frame(now){
  const raw=clamp((now-last)/1000,0,.05);last=now;
  if(!document.hidden&&!paused&&$('card').hidden){
@@ -149,11 +166,11 @@ function down(){
 function pause(on){
  if(s.state!=='run')return;
  paused=on;release(s);$('pause').setAttribute('aria-pressed',String(on));
- if(on){$('result').textContent='Paused';$('stats').textContent='';$('again').textContent='Resume';$('menu').hidden=false;$('menu').textContent='Levels'}$('card').hidden=!on;
+ if(on){$('result').textContent='Paused';$('stats').textContent='';$('again').textContent='Resume';$('menu').hidden=false;$('menu').textContent='Levels'}$('look').hidden=!on;if(on)lookLabel();$('card').hidden=!on;
 }
 let finger=null,key=null;
 $('game').addEventListener('pointerdown',e=>{
- if(e.button||e.target.closest('.tools,#levels,#menu'))return;
+ if(e.button||e.target.closest('.tools,#levels,#menu,#look'))return;
  if(e.target.closest('#card')&&!e.target.closest('#again'))return;
  touch=e.pointerType!=='mouse';e.preventDefault();if(finger!==null)release(s);
  finger=e.pointerId;$('game').focus({preventScroll:true});down();

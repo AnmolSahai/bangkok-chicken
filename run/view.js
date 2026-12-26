@@ -42,8 +42,25 @@ function groundBelow(){
  return best&&{...best,deck:false};
 }
 // ---- Scenery ----
+// Behind the course: land where the district is dry, open water where it is not.
+const seas=[0,[0x0b5a78,0x49c8c0],[0x0f5a52,0x4fc09a],[0x12305c,0x4a7ab0],[0x0c3f56,0x3fa8a0]];
+function far7th(D,cx,tone){
+ const y=-cameraY-210,set=scenes[s.stage];
+ for(const [k,a] of s.acts.entries()){
+   const l=k?a.l:-9e3,r=k<3?s.acts[k+1].l:s.finish+9e3;if(r<cx-W*1.6-400||l>cx+W*1.6+400)continue;
+   const x0=Math.max(l,cx-W*1.7-500),x1=Math.min(r,cx+W*1.7+500);
+   if(set[k].wet)D.water({x0,x1,z0:-2500,z1:-190,y,chop:s.stage===1&&k===2?1.5:.8,deep:seas[s.stage][0],shallow:seas[s.stage][1]});
+   else{
+     D.box((x0+x1)/2,y-750,-1420,x1-x0,1500,2460,tone);
+     // Undergrowth along the near edge of the land.
+     const step=s.stage===2?120:250;if(set[k].skin!=='express'&&set[k].skin!=='freight'&&set[k].skin!=='island')for(let i=Math.ceil(x0/step);i*step<x1;i++){const x=i*step+60*rand7(i);if(D.near(x,120))bush9(D,x,y,-225-60*rand7(i+9),70+60*rand7(i+4),i&1023,s.stage===2?undefined:[0x4f8f52,0x73ab5a,0x3c7a50])}
+     if(s.stage===2&&k<2)for(let i=Math.ceil(x0/520);i*520<x1;i++)if(D.near(i*520,200))tree9(D,i*520+120*rand7(i),y,-520-160*rand7(i+2),1.25+.5*rand7(i+5),i&1023);
+   }
+ }
+}
 function backdrop(D,colors){
  const cx=viewX+W*.5,t=reduced?0:time,c=colors[2],tone=Math.round(c.r*255)*65536+Math.round(c.g*255)*256+Math.round(c.b*255);
+ if(D.fancy){far7th(D,cx,tone);diorama7(D);weather7(D);return}
  D.box(cx,-cameraY-960,-1420,W*5+5500,1500,2460,tone);
  const h=H*.58;
  for(let j=0;j<9;j++){
@@ -139,9 +156,11 @@ const parts={
  flip(D,q){
    // On: a lit neon block. Off: only its outline, waiting for the next jump.
    const on=there(s,q),w=q.r-q.l,x=(q.l+q.r)/2,y=-q.y,c=q.flip?0x35c8ff:0xff4f8a,pop=on?1:.9;
+   D.shine?.(on?.34:.05);
    if(on){D.box(x,y-14,0,w,28,96,dim7(c,.55));D.box(x,y-4,0,w-4,9,98,c);D.box(x,y-15,49,w-10,14,3,0xffffff);D.box(x,y-15,51,w-16,9,3,c)}
    else for(const [a,b,u,v] of [[0,-3,w,4],[0,-26,w,4],[-w/2+2,-14,4,26],[w/2-2,-14,4,26]])D.box(x+a,y+b,40,u*pop,v,4,dim7(c,.75));
    for(let i=0;i<Math.floor(w/44);i++)D.box(q.l+28+i*44,y-15,on?53:42,q.flip?16:7,q.flip?5:12,3,on?0xffffff:dim7(c,.6));
+   D.shine?.(0);
  },
  naga(D,q){
    // One drawing for the whole animal, from its first piece.
@@ -199,6 +218,11 @@ function wires(D){
 }
 // Water stands in front of whatever is in it, up to its own level.
 function water(D,colors){
+ if(D.fancy){
+   const c=s.stage===4?[0x0a3a50,0x46b8a8]:[0x0a5570,0x4fcfc4];
+   for(const p of s.pools){const x0=Math.max(p.l,viewX-260),x1=Math.min(p.r,viewX+W+260);if(x1>x0)D.water({x0,x1,z0:-200,z1:62,y:-p.y,drop:H*1.4,chop:.62,deep:c[0],shallow:c[1]})}
+   return;
+ }
  const c=colors[2],tone=k=>Math.round(c.r*255*k)*65536+Math.round(c.g*255*k)*256+Math.round(c.b*255*k),t=reduced?0:time;
  for(const p of s.pools){
    const a=Math.max(p.l,viewX-200),b=Math.min(p.r,viewX+W+200);if(b<=a)continue;
@@ -308,6 +332,7 @@ function course(D){
      }
    }
    for(const e of [q.l+3,q.r-3])D.box(e,y-foot/2,2,7,foot,deep+2,f.trim);
+   if(D.leaf&&!tower)clutter9(D,q.l,q.r,y,z,q.i);
    const n=Math.max(1,Math.round(w/TILE)),d=w/n;
    for(let i=0;i<n;i++){const u=q.l+d*(i+.5);if(seen(u-d,u+d))D.box(u,y-7,0,d+.4,14,deep+6,i%2?f.top:dim7(f.top,.95))}
    D.box(x,y-22,2,w+2,15,deep+6,f.edge);D.box(x,y-2.2,z+4,w,5,5,f.lip);
@@ -333,7 +358,19 @@ function pickups(D){
 }
 // The bell at the end hangs from a tall frame. The higher the bird meets the
 // rope, the more it pays, so the last bounce is worth holding.
+// Steam, wind and spray as soft sprites: slow round puffs with a faster core.
+function vapour(D,t){
+ const st=s.stage,warm=st===0,c=[0xfff1de,0xe8fbff,0xf2fff4,0xbfe8ff,0xe2fff8][st],spark=[0,0x9fe0ff,0x9fdc5a,0x5fb0ff,0xffa6cf][st];
+ for(const q of s.steams){
+   const x=(q.l+q.r)/2,w=q.r-q.l,lo=-q.foot,h=q.foot-q.top;if(!D.near(x,w+80))continue;
+   if(warm){D.ball(x,lo-10,-20,w*1.1,90,90,0x3a3450);D.cyl(x,lo+22,-20,w*1.14,12,96,0x8a90a8)}
+   for(let i=0;i<34;i++){const u=(t*(.30+.10*(i%3))+i*.618034)%1,k=sin(PI*Math.min(1,u*1.04))**.6,at=sin(i*12.9898)*.5;D.puff(x+w*(.8*at+.10*sin(t*1.6+i)),lo+20+u*(h+60),-46+24*(i%4),(warm?64:52)*(.55+.75*u),c,(warm?.34:.17)*k,0,i+t*.35*(i%2?1:-1))}
+   for(let i=0;i<22;i++){const u=(t*(.9+.3*sin(i*7))+i*.381)%1,k=sin(PI*u);D.puff(q.l+(i*.618%1)*w,lo+u*(h+40),20*sin(i),3.2,0xffffff,.5*k,2,0,16,1.3);if(!warm&&i%2)D.puff(q.l+(i*.377%1)*w+14*sin(u*9),lo+u*(h+30),10,st===2?8:5,spark,.95*k,st===2?3:1,t*4+i,1,st===2?1:2)}
+   for(const e of [q.l+24,q.r-24])for(let i=0;i<2;i++){const u=(t*.7+i*.5)%1;D.shine(.12);for(const a of [-1,1])D.box(e+a*12,lo+h*.25+u*h*.75,-6,30*sin(PI*u)+2,8,5,0xffffff,0,0,-a*.62);D.shine(0)}
+ }
+}
 function steamy(D,t){
+ if(D.fancy){vapour(D,t);return}
  if(s.stage){
    // Wind through leaves, tunnel fans, or a fountain: streaks that all go up.
    const c=[0,0xe4fff8,0xf4fffb,0x9fe8ff,0xd8fff4][s.stage],d=[0,0x8fd8f0,0x8bd35f,0x5fa8ff,0xff9fcb][s.stage];
@@ -372,7 +409,24 @@ function bell(D,t){
  D.rod(0,0,0,0,-34,0,8,0x5a3a34);D.cone(0,-74,0,96,96,84,gold);D.ball(0,-44,0,56,46,52,0xffd76a);D.cyl(0,-118,0,104,14,92,0xd89a2a);D.ball(0,-130,0,20,24,20,0x8a5b1c);
  D.pop();
 }
+// The same bursts as below, as light and dust instead of little solids.
+function bursts(D){
+ if(s.kick?.fast){const a=atan2(-s.vy,s.dir*SPEED);for(let j=0;j<5;j++)D.puff(s.x-cos(a)*(26+j*13),-s.y+30-sin(a)*(26+j*13),0,15-2*j,0xffb04a,.5-.08*j,1,0,1,2)}
+ if(s.zip&&!reduced)for(let i=0;i<7;i++){const u=(time*5+i/7)%1;D.puff(s.x-8-u*62,-wire(s.zip,s.x)-u*u*46+7*sin(i*5),10,3.4*(1-u),0xffc860,1,1,0,1,5)}
+ if(s.glide>.3)for(let j=0;j<4;j++){const u=(time*2.4+j*.25)%1;D.puff(s.x-26-u*90,-s.y+30+12*sin(j*2.5)-12*u,4,2.6,0xffffff,.5*(1-u)*s.glide,2,PI/2,9,1.2)}
+ for(const p of particles){
+   const u=(time-p.t)/p.l,k=1-u*u;if(k<.01)continue;const x=p.x+p.vx*u,y=-p.y-p.vy*u-78*u*u;
+   if(p.kind==='star'){D.puff(x,y,34,15*k,0xffd23a,1,1,0,1,3.4);D.puff(x,y,35,4.5*k,0xffffff,1,1,0,1,4)}
+   else if(p.kind==='dust')D.puff(x,y,34,9+22*u,0xeadcc4,.62*k,0,p.a+p.spin*u*.4);
+   else if(p.kind==='feather')D.puff(x,y,34,12,0xfffaf0,k,3,p.a+p.spin*u);
+   else D.puff(x,y,34,5*k,p.color||0xffb04a,1,1,0,1,3.6);
+ }
+ // Wash behind anything that is under way.
+ for(const q of s.solids)if(q.kind==='ferry'&&q.going&&q.l<q.ride&&D.near(q.l))for(let i=0;i<16;i++){const u=(time*1.5+i/16)%1;D.puff(q.l-10-u*150,-q.y-104+26*sin(PI*u)*rand7(i),30*sin(i*3)+20,16+26*u,0xf2fffd,.55*(1-u),0,i)}
+ for(const q of s.solids)if(q.kind==='rocket'&&q.hit!==undefined&&s.age-q.hit<1.3){const a=s.age-q.hit;for(let i=0;i<20;i++){const u=i/20,y=-q.y+Math.min(1700*a*a,900)*u;D.puff((q.l+q.r)/2+14*sin(i*4+time*3),y,8,20+46*a,0xfff0dc,.5*(1-a/1.3)*(1-u*.4),0,i)}for(let i=0;i<16;i++)D.puff((q.l+q.r)/2+40*sin(i*7)*a*2,-q.y+1700*a*a-30-50*rand7(i),14,6,0xffa040,Math.max(0,1-a*1.6),1,0,1,6)}
+}
 function sparks(D){
+ if(D.fancy){bursts(D);return}
  if(s.kick?.fast){
    const a=atan2(-s.vy,s.dir*SPEED);
    D.push(s.x,-s.y+30,-17,0,0,a);for(let j=-1;j<=1;j++)D.ball(-58,j*13,0,60-18*j*j,4,4,j?0xfff2b0:0xff8721);D.pop();
