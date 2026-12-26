@@ -24,19 +24,23 @@ const GLIDE=190,FLAP=430;
 // that will take a hand. It keeps the run going and earns nothing.
 const VAULT=60,CLEAR=74,STEPUP=46;
 // Awnings throw the bird up, and higher with the button down.
-const SPRING=[960,1250];
+const SPRING=[960,1250],ROCKET=1650;
+// Hands on a zip line are this far above the feet.
+const HANG=66;
 
-function begin(stage){
- const s={state:'ready',stage:0,x:120,y:0,vy:0,dir:1,ground:true,held:false,hold:0,flags:[],rising:false,free:false,
+function begin(build,stage=0){
+ const s={state:'ready',stage,tick:0,flip:false,zips:[],neon:[],unzip:0,x:120,y:0,vy:0,dir:1,ground:true,held:false,hold:0,flags:[],rising:false,free:false,
    coyote:0,want:0,late:0,wall:null,kick:null,air:0,hearts:3,inv:0,hurtAge:9,rewind:0,safe:null,
    perch:null,steams:[],coins:0,found:0,combo:0,best:0,age:0,outro:0,bell:0,flaps:0,nudge:0,
    // What the shared character art reads.
    slide:0,duck:0,vault:null,hops:0,mantle:null,zip:null,deflect:0,rush:0,exitRamp:null,flap:0,glide:0,dive:false,leg:0,
    freeze:0,tumble:0,blocked:false,boss:null,shots:[],missiles:[],decks:[],drums:[],pots:[],peppers:[],vents:[],blocks:[],
-   ...stage()};
- s.y=s.solids[0].y;s.safe=s.stops[0];
+   ...build()};
+ s.y=s.solids[0].y;s.safe=s.stops[0];s.movers=s.solids.filter(q=>q.kind==='plank'||q.drive||q.amp||q.sink||q.ride);nearby(s);
  return s;
 }
+// Only what is around the bird is worth checking. Refreshed every few steps.
+function nearby(s){s.close=s.solids.filter(q=>q.l<s.x+1500&&q.r>s.x-900)}
 function press(s,emit){
  if(s.held)return;
  s.held=true;s.hold=0;
@@ -52,12 +56,18 @@ function landing(s,reach=.2){
  for(let t=.02;t<=reach;t+=.02){
    const x=s.x+SPEED*s.dir*t,y=s.y+s.vy*t+.5*(s.vy<0?RISE:FALL)*t*t;
    if(s.chefs.some(e=>!e.dead&&e.type!=='spike'&&abs(e.x-x)<e.w+HALF&&y>e.y-e.h&&s.y<=e.y-e.h+20))return true;
-   if(s.vy>0&&s.solids.some(q=>x+HALF>q.l&&x-HALF<q.r&&s.y<=q.y+.5&&y>=q.y))return true;
+   if(s.vy>0&&s.close.some(q=>there(s,q)&&x+HALF>q.l&&x-HALF<q.r&&s.y<=q.y+.5&&y>=q.y))return true;
  }
  return false;
 }
 function takeoff(s,v,free=false){
- s.vy=-v;s.ground=false;s.rising=true;s.free=free;s.want=s.coyote=s.air=0;s.flaps=0;s.wall=s.vault=null;
+ s.vy=-v;s.ground=false;s.rising=true;s.free=free;s.want=s.coyote=s.air=0;s.flaps=0;s.wall=s.vault=s.zip=null;
+}
+// Every jump off the ground flips the switch blocks.
+// Only between the lights, and it always starts from red.
+function leapUp(s,emit){takeoff(s,JUMP);if(s.neon.some(z=>s.x>z.l&&s.x<z.r)){s.flip=!s.flip;emit('flip')}emit('jump')}
+function fling(s,q,emit){
+ const high=s.held||s.want>0;takeoff(s,q.kind==='rocket'?ROCKET:SPRING[+high],true);s.perch=q.y;q.hit=s.age;emit(q.kind==='rocket'?'rocket':'boing',high);
 }
 function gravity(s){
  if(s.vy<0){
@@ -71,26 +81,33 @@ function step(s,dt,emit){
  s.age+=dt;s.hurtAge+=dt;s.inv=Math.max(0,s.inv-dt);s.late=Math.max(0,s.late-dt);if(s.held)s.hold+=dt;
  if(s.kick&&(s.kick.age+=dt)>.42)s.kick=null;
  s.flap=Math.max(0,s.flap-dt);
- crowd(s,dt);
+ if(s.tick++%12===0)nearby(s);
+ s.unzip=Math.max(0,s.unzip-dt);crowd(s,dt);
  if(s.rewind>0){carry(s,dt);return}
  // ---- What the button does right now ----
  if(s.want>0){
    if(s.vault){
      // A tap mid-hop springs off the hat, or jumps on from the crate.
      const e=s.vault.e;
-     if(e){s.perch=e.y;out(s,e,emit,'rise');takeoff(s,LEAP,true);emit('leap')}else{takeoff(s,JUMP);emit('jump')}
+     if(e){s.perch=e.y;out(s,e,emit,'rise');takeoff(s,LEAP,true);emit('leap')}else leapUp(s,emit);
+   }else if(s.zip){takeoff(s,860);s.unzip=.35;emit('jump')
    }else if(s.wall&&!s.ground)kick(s,emit);
-   else if(s.ground||s.coyote>0){takeoff(s,JUMP);emit('jump')}
+   else if(s.ground||s.coyote>0)leapUp(s,emit);
    else if(!s.flaps&&s.air>.12&&s.vy>-140&&!landing(s)){s.flaps=1;s.want=0;s.flap=.36;s.vy=-FLAP;s.rising=s.free=true;emit('flap')}
  }
  s.want=Math.max(0,s.want-dt);
  if(s.vault){hopping(s,dt,emit);after(s,emit);return}
  if(s.ground&&s.dir>0&&hopOver(s)){emit('hop');hopping(s,dt,emit);after(s,emit);return}
+ if(s.zip){
+   const z=s.zip;s.x+=SPEED*dt;s.y=wire(z,s.x)+HANG;s.vy=0;s.leg+=.5*dt;
+   if(s.x>=z.x1){takeoff(s,520,true);s.unzip=.4;emit('unzip')}
+   after(s,emit);return;
+ }
  // ---- Sideways ----
  const was=s.x;let block=null;
  s.x+=SPEED*s.dir*dt;
- for(const q of s.solids){
-   if(q.thin||q.soft||s.y<=q.y+.5||s.y-TALL>=q.b||s.x+(s.ground?STAND:HALF)<=q.l||s.x-HALF>=q.r)continue;
+ for(const q of s.close){
+   if(q.thin||q.soft||!there(s,q)||s.y<=q.y+.5||s.y-TALL>=q.b||s.x+(s.ground?STAND:HALF)<=q.l||s.x-HALF>=q.r)continue;
    const face=s.dir>0?q.l:q.r;
    // On foot it stops an arm's length away. In the air it reaches the wall.
    const room=s.ground?STAND:HALF;
@@ -120,43 +137,49 @@ function step(s,dt,emit){
    if(hot)wings=true;
    s.glide=clamp(s.glide+(wings?dt*8:-dt*10),0,1);
    s.y+=s.vy*dt;
-   if(s.vy<0)for(const q of s.solids){
+   // A line overhead is caught on the way past, up or down.
+   if(!s.unzip&&!s.wall&&s.dir>0)for(const z of s.zips)if(s.x>z.x0&&s.x<z.x1-40&&abs(s.y-HANG-wire(z,s.x))<15&&s.vy>-520){
+     s.zip=z;s.flaps=0;s.glide=0;s.free=s.rising=false;s.perch=null;s.combo=0;emit('zip');return;
+   }
+   if(s.vy<0)for(const q of s.close){
      // Bumping the head. A corner that is only just caught lets the bird by.
-     if(q.thin||from-TALL<q.b||s.y-TALL>=q.b||s.x+HALF-12<=q.l||s.x-HALF+12>=q.r)continue;
+     if(q.thin||!there(s,q)||from-TALL<q.b||s.y-TALL>=q.b||s.x+HALF-12<=q.l||s.x-HALF+12>=q.r)continue;
      s.y=q.b+TALL;s.vy=0;
      if(q.kind==='lucky'&&!q.used){q.used=true;q.hit=s.age;s.coins+=5;emit('lucky',q)}else emit('bump');
    }
-   if(s.vy>=0)for(const q of s.solids){
-     if(from>q.y+.5||s.y<q.y||s.x+HALF-3<=q.l||s.x-HALF+3>=q.r)continue;
+   if(s.vy>=0)for(const q of s.close){
+     if(!there(s,q)||from>(q.was??q.y)+.5||s.y<q.y||s.x+HALF-3<=q.l||s.x-HALF+3>=q.r)continue;
      s.y=q.y;
-     if(q.kind==='cloth'){
-       const high=s.held||s.want>0;takeoff(s,SPRING[+high],true);s.perch=q.y;q.hit=s.age;emit('boing',high);break;
-     }
+     if(q.kind==='cloth'||q.kind==='rocket'){fling(s,q,emit);break}
      land(s,q,emit);break;
    }
  }else{
-   const p=s.solids.find(q=>abs(q.y-s.y)<.6&&s.x+HALF-3>q.l&&s.x-HALF+3<q.r);
+   // Whatever moves carries the bird up and down with it.
+   const over=q=>s.x+HALF-3>q.l&&s.x-HALF+3<q.r;let p=s.on;
+   if(!p||!(p.amp||p.sink)||!over(p)||!there(s,p))p=s.close.find(q=>there(s,q)&&over(q)&&abs(q.y-s.y)<(q.wave||p?.wave?24:.6));
    if(!p){s.ground=false;s.vy=0;s.air=0;s.coyote=LATE;s.rising=false}
-   else{s.on=p;if(p.kind==='plank'&&p.t===undefined){p.t=0;emit('creak',p)}}
-   if(p?.vy)s.y=p.y;
+   else{s.on=p;if(p.kind==='plank'&&p.t===undefined){p.t=0;emit('creak',p)}s.y=p.y}
  }
  after(s,emit);
 }
 function after(s,emit){
  for(const c of s.stops)if(s.ground&&s.x>c.x&&c.x>s.safe.x&&abs(s.y-c.y)<4)s.safe=c;
+ for(const z of s.neon)if(s.x>z.l&&s.x-SPEED*STEP*1.5<z.l)s.flip=false;
  for(const f of s.flags)if(!f.done&&s.x>f.x){f.done=true;s.hearts=Math.max(s.hearts,Math.min(3,s.hearts+1));emit('flag',f)}
  if(!s.vault)meet(s,emit);gather(s,emit);
- if(s.y>s.floorAt(s.x)+420)lose(s,emit,'fall');
+ if(s.y>sunk(s))lose(s,emit,'fall');
  if(s.x>=s.finish&&s.state==='run'){
    s.state='clear';s.bell=clamp(Math.ceil((s.bellFoot-s.y)/TILE),1,8);s.coins+=s.bell*5;s.held=false;emit('clear',s.bell);
  }
 }
+// How far down is lost: under the water, or well below the lowest ground.
+function sunk(s){const p=s.pools.find(p=>s.x>p.l&&s.x<p.r);return p?p.y+70:s.floorAt(s.x)+420}
 // The next low thing in the way, once it is close enough to reach.
 function hopOver(s){
- for(const e of s.chefs)if(!e.dead&&e.type!=='spike'&&!e.fly&&abs(e.y-s.y)<4&&e.x>s.x&&e.x-s.x<=VAULT){
+ for(const e of s.chefs)if(!e.dead&&tame(e)&&!e.fly&&abs(e.y-s.y)<4&&e.x>s.x&&e.x-s.x<=VAULT){
    s.vault={e,u:0,y0:s.y,y1:s.y};s.ground=false;s.hops++;return true;
  }
- for(const q of s.solids)if((!q.thin||q.low)&&!q.soft&&q.l>s.x&&q.l-s.x<=STEPUP&&s.y-q.y>10&&s.y-q.y<=TILE+4){
+ for(const q of s.close)if((!q.thin||q.low)&&there(s,q)&&!q.soft&&q.l>s.x&&q.l-s.x<=STEPUP&&s.y-q.y>10&&s.y-q.y<=TILE+4){
    s.vault={q,u:0,x0:s.x,y0:s.y,y1:q.y};s.ground=false;s.hops++;return true;
  }
  return false;
@@ -172,13 +195,15 @@ function hopping(s,dt,emit){
  }
  if(v.u<1)return;
  s.vault=null;s.y=v.y1;s.vy=0;
- const p=s.solids.find(q=>abs(q.y-s.y)<.6&&s.x+HALF-3>q.l&&s.x-HALF+3<q.r);
- if(p?.kind==='cloth'){const high=s.held||s.want>0;takeoff(s,SPRING[+high],true);s.perch=p.y;p.hit=s.age;emit('boing',high)}
- else if(p){s.ground=true;s.on=p;s.flaps=0;emit('step')}else{s.ground=false;s.vy=120;s.air=0;s.coyote=LATE}
+ const p=s.close.find(q=>there(s,q)&&abs(q.y-s.y)<.6&&s.x+HALF-3>q.l&&s.x-HALF+3<q.r);
+ if(p?.kind==='cloth'||p?.kind==='rocket')fling(s,p,emit);
+ else if(p){s.ground=true;s.on=p;s.flaps=0;emit('step')}
+ else{s.ground=false;s.vy=120;s.air=0;s.coyote=LATE}
 }
 function land(s,q,emit){
  if(s.ground)return;
  const hard=s.vy;
+ if(q.ride&&!q.going){q.going=true;emit('ride')}
  s.ground=true;s.vy=0;s.on=q;s.perch=null;s.wall=null;s.dir=1;s.glide=0;s.kick=null;s.rising=false;s.combo=0;s.flaps=0;
  emit('land',hard);
 }
@@ -191,7 +216,7 @@ function out(s,e,emit,how){
 }
 function meet(s,emit){
  for(const e of s.chefs){
-   if(e.dead||abs(e.x-s.x)>e.w+HALF)continue;
+   if(e.dead||e.away||abs(e.x-s.x)>e.w+HALF)continue;
    const up=e.y-s.y;
    if(up>e.h||up<-TALL)continue;
    if(s.vy>0&&!s.ground&&up>14){
@@ -200,7 +225,11 @@ function meet(s,emit){
      // Straight back up off the hat. Tapped in time, or held: twice as high.
      s.nudge+=e.h-up;s.y=e.y-e.h;
      const high=s.held||s.want>0;takeoff(s,high?LEAP:HOP,true);if(!high)s.late=LATE*1.2;
-     s.perch=e.y;out(s,e,emit,high?'rise':'stomp');if(high)emit('leap');
+     s.perch=e.y;
+     // Some take more than one.
+     if(e.float){e.reel=s.age;recoil7(e,true)}
+     if(e.hp>1&&!e.soft){e.hp--;e.reel=s.age;s.combo++;emit('guard',e)}else out(s,e,emit,high?'rise':'stomp');
+     if(high)emit('leap');
      return;
    }
    if(s.vy<0&&up>30||s.inv>0)continue;
@@ -224,14 +253,27 @@ function carry(s,dt){
  const b=s.back,c=s.safe,u=Math.min(1,(b.t+=dt)/.75),k=u*u*(3-2*u);
  s.x=mix(b.x,c.x,k);s.y=mix(b.y,c.y,k)-190*sin(PI*u);s.vy=0;s.ground=false;s.rewind=1;
  if(u<1)return;
- for(const e of s.chefs)if(e.x0>c.x)Object.assign(e,{dead:false,x:e.x0,y:e.y0,t:0});
- for(const q of s.solids)if(q.t!==undefined&&q.l>c.x){q.y=q.y0;q.t=undefined;q.fall=0}
+ for(const e of s.chefs)if(e.x0>c.x)Object.assign(e,{dead:false,x:e.x0,y:e.y0,t:0,hp:e.hp0,off:undefined,away:false});
+ for(const q of s.movers)if(q.x1>c.x){q.y=q.y0;q.r+=q.x0-q.l;q.l=q.x0;q.t=q.a=undefined;q.fall=q.dip=0;q.going=false}
  Object.assign(s,{perch:null,rewind:0,x:c.x,y:c.y,ground:true,dir:1,wall:null,vault:null,kick:null,combo:0,want:0,air:0});
- s.inv=1.1;
+ s.zip=null;s.on=null;s.inv=1.1;s.flip=false;nearby(s);
 }
+const wire=(z,x)=>{const u=clamp((x-z.x0)/(z.x1-z.x0),0,1);return mix(z.y0,z.y1,u)+z.sag*4*u*(1-u)};
+const there=(s,q)=>q.flip===undefined||q.flip===s.flip;
+// Who can be leapfrogged without a thought.
+const tame=e=>e.type==='wok'||e.type==='lid'||e.type==='dog';
 // Everyone waits until the bird is close, so they are always met mid-move.
 function crowd(s,dt){
- for(const q of s.solids){
+ for(const q of s.movers){
+   if(q.x1<s.x-1600||q.x0>s.x+1800)continue;
+   q.was=q.y;
+   if(q.sink){
+     // A small boat goes down under the bird, and comes back up without it.
+     const on=s.ground&&s.on===q;q.dip=clamp((q.dip||0)+(on?q.sink:-60)*dt,0,900);q.y=q.y0+q.dip;
+   }else if(q.wave)q.y=q.y0-q.amp*sin(s.age*q.wave-q.l*.012);
+   else if(q.amp&&s.x>q.x0-q.wake){q.a=(q.a||0)+dt;q.y=q.y0-q.amp*sin(2*PI*q.a/q.beat)}
+   // A ride keeps pace with whoever stepped on it, as far as its own landing.
+   if(q.ride&&q.going&&q.l<q.ride){const d=Math.min(SPEED*dt,q.ride-q.l);q.l+=d;q.r+=d}
    // Planks give way just after they are stepped on.
    if(q.t!==undefined&&(q.t+=dt)>.3){q.fall=(q.fall||0)+1500*dt;q.y+=q.fall*dt;if(q.t>1.4)q.y=1e6}
    // Traffic moves once the bird is near enough to see it.
@@ -240,9 +282,32 @@ function crowd(s,dt){
  for(const e of s.chefs){
    if(e.dead||s.x<e.x0-e.wake)continue;
    e.t+=dt;
+   if(e.float){duel(s,e,dt);continue}
+   if(e.mode==='charge')e.timer=e.t;
    if(e.walk){e.x-=e.walk*dt;e.leg=e.t*9;if(e.x<e.lo)e.walk=-abs(e.walk);if(e.x>e.hi)e.walk=abs(e.walk)}
    if(e.bob)e.y=e.y0-e.bob*sin(e.t*2*PI/e.beat);
+   if(e.hop)e.y=e.y0-e.hop*abs(sin(PI*e.t/e.beat));
+   if(e.leap){const u=(e.t+(e.lag||0))%e.beat/e.up;e.y=e.y0-(u<1&&u>0?e.leap*sin(PI*u)**.35:0)}
  }
+}
+// The head chef on his parade float. It keeps pace with the bird, so he is the
+// one who runs: he winds up at the far end, charges, and hops back to try
+// again. Each hit makes him quicker.
+function recoil7(e,hit){e.mode='retreat';e.timer=0;e.recoil=.95;e.wasHit=hit;e.away=true;e.from=e.off}
+function duel(s,e,dt){
+ const q=e.float,far=q.r-q.l-70;
+ e.y=q.y;if(e.off===undefined){e.off=far;e.mode='wait';e.timer=0}
+ if(q.going){
+   e.timer+=dt;const rush=.62-.1*(3-e.hp);
+   if(e.mode==='wait'&&e.timer>.35){e.mode='brace';e.timer=0}
+   else if(e.mode==='brace'&&e.timer>rush){e.mode='charge';e.timer=0}
+   else if(e.mode==='charge'){e.off-=(300+45*(3-e.hp))*dt;if(e.off<24)recoil7(e,false)}
+   else if(e.mode==='retreat'){
+     e.recoil=Math.max(0,.95-e.timer);const u=Math.min(1,e.timer/.8);e.off=mix(e.from,far,u);e.y=q.y-190*sin(PI*u);
+     if(u===1){e.away=false;e.mode='wait';e.timer=.2}
+   }
+ }
+ e.x=q.l+e.off;e.p.y=e.y;
 }
 // After the bell the bird drops to the ground, trots on and stops to cheer.
 function finishing(s,dt){
@@ -252,5 +317,5 @@ function finishing(s,dt){
  if(!s.ground){s.vy=Math.min(DROP,s.vy+(s.vy<0?CUT:FALL)*dt);s.y+=s.vy*dt;const f=s.floorAt(s.x);if(s.y>=f){s.y=f;s.ground=true;s.vy=0}}
 }
 // ---- Stand-ins for the shared art ----
-const FOES={},flowTier=s=>Math.min(3,Math.floor(s.combo/3));
+const FOES={dog:1,monkey:1,crow:1,croc:1,lantern:1,lion:1},flowTier=s=>Math.min(3,Math.floor(s.combo/3));
 const phase=(s,e)=>e.dead?'stunned':abs(e.x-s.x)<90&&s.y>e.y-120?'strike':e.x-s.x>0&&e.x-s.x<260?'windup':'guard';

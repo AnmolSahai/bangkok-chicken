@@ -12,8 +12,10 @@ function wanted(){
  if(s.state==='clear')return s.bellFoot-H*.17;
  if(s.ground||lens.lane===undefined)lens.lane=s.y;
  // Hats that climb are floors too, so the next one is always in view.
- else if(s.perch!=null&&abs(s.perch-lens.lane)>TILE*1.5&&s.perch<s.floorAt(s.x)+TILE*3)lens.lane=s.perch;
- else if(s.y>lens.lane)lens.lane=s.y;
+ else if(s.perch!=null&&s.y<s.perch+TILE&&abs(s.perch-lens.lane)>TILE*1.5&&s.perch<s.floorAt(s.x)+TILE*3)lens.lane=s.perch;
+ else if(s.y>lens.lane)lens.lane=Math.min(s.y+Math.max(0,s.vy)*.16,Math.max(s.y,s.floorAt(s.x)));
+ // On a line, look at where it leads: down under the bird, or up over it.
+ if(s.zip)lens.lane=s.y+H*(s.zip.y1<s.zip.y0?.14:.34);
  // A wall climb or a tall chain carries the view along instead.
  const top=H*(s.wall||s.kick?.42:.50);
  if(s.y<lens.lane-top)lens.lane=s.y+top;
@@ -23,13 +25,17 @@ function wanted(){
 }
 function chase(dt){
  // It goes back with the bird, with some slack so a wall kick stays put.
- const slack=130;
+ const slack=Math.min(130,W*.14);
+ // A narrow screen makes room behind the bird while it climbs between walls.
+ const lead=lens.lead=follow(lens,'l',lens.lead||0,W<900&&(s.wall||s.kick)?W*.13:0,5,dt);
  lens.at=Math.max(s.x,Math.min(lens.at??s.x,s.x+slack));
- viewX=lens.at-anchor;farX=s.x;
- cameraY=follow(lens,'y',cameraY,wanted(),s.rewind>0?6:s.wall||s.kick?8:6.2,dt);
+ viewX=lens.at-anchor-lead;farX=s.x;
+ // The nearer the bird gets to an edge, the harder the view chases it.
+ const at=(Y+s.y-30-cameraY)/H,near=Math.max(0,.24-at,at-.74);
+ cameraY=follow(lens,'y',cameraY,wanted(),(s.rewind>0?6:s.wall||s.kick?8:6.2)+near*90,dt);
 }
 function centerCam(){
- lens.lane=undefined;lens.at=s.x;lens.y=0;cameraY=wanted();viewX=s.x-anchor;farX=s.x;
+ lens.lane=undefined;lens.at=s.x;lens.y=lens.l=lens.lead=0;cameraY=wanted();viewX=s.x-anchor;farX=s.x;
 }
 function groundBelow(){
  let best;for(const p of s.solids)if(p.l-6<=s.x&&p.r+6>=s.x&&s.y<=p.y+6&&(!best||p.y<best.y))best=p;
@@ -50,19 +56,171 @@ function backdrop(D,colors){
 }
 // ---- The course ----
 // Bright on top, quiet below: the top edge is the only line that matters.
-const faces=[
+const faces=[[
  {top:0xffcf6b,lip:0xfff0b0,edge:0xf08a2c,wall:[0x2f9a94,0x35a69e],trim:0x1d6f70,inset:0x1a5560,glow:0xd9cf9c},
  {top:0xffc25e,lip:0xffe9a8,edge:0xe5633a,wall:[0xa8455a,0xb44f62],trim:0x6f2a45,inset:0x54203c,glow:0xe0a35c},
  {top:0xffcb70,lip:0xffefb8,edge:0xd8643f,wall:[0x6d55a8,0x775fb4],trim:0x463577,inset:0x352762,glow:0xe0a066},
  {top:0xffc964,lip:0xffeeb0,edge:0xe0503f,wall:[0x37407f,0x3e4889],trim:0x222a5e,inset:0x1a204d,glow:0xe8b860}
-];
+],[
+ {top:0xe6ab66,lip:0xfff0c0,edge:0x1fa08e,trim:0x6b4030,inset:0x3f2a30,glow:0xffd98a},
+ {top:0xd9a058,lip:0xffe9b0,edge:0xe8643a,trim:0x5c4632,inset:0x3a2c2a,glow:0xffd98a},
+ {top:0x9aaabd,lip:0xeef4ff,edge:0xffc23a,trim:0x34465c,inset:0x22303f,glow:0xffd98a},
+ {top:0xe6ab66,lip:0xfff0c0,edge:0xf0503c,trim:0x6b4030,inset:0x3f2a30,glow:0xffd98a}
+],[
+ {top:0xc9d66a,lip:0xf6ffc0,edge:0x4b9a3c,trim:0x4f6a2c,inset:0x2c3f20,glow:0xfff0a0},
+ {top:0xa9cfa8,lip:0xe9ffe4,edge:0x4f9a5c,trim:0x55756c,inset:0x2f4a44,glow:0xe8fff0},
+ {top:0xf0b070,lip:0xffe9c0,edge:0xd8563f,trim:0x8a3c34,inset:0x4a2230,glow:0xffd070},
+ {top:0xf4e2ff,lip:0xffffff,edge:0x8fd6a0,trim:0x7a6fb0,inset:0x4c4480,glow:0xfff2c0}
+],[
+ {top:0xd6e0ee,lip:0xffffff,edge:0xff8a5c,trim:0x2b3358,inset:0x1a2044,glow:0xffbd73},
+ {top:0xcfd8f0,lip:0xffffff,edge:0xff5fd0,trim:0x241a4e,inset:0x150f36,glow:0x7df0ff},
+ {top:0x9a9cb4,lip:0xe6e8ff,edge:0xffb02e,trim:0x23283f,inset:0x141828,glow:0xffd98a},
+ {top:0xa4b6d6,lip:0xf2f8ff,edge:0xffb45e,trim:0x5a4a6a,inset:0x2c2a48,glow:0xfff0b8}
+],[
+ {top:0xffd070,lip:0xfff3c8,edge:0xd8443a,trim:0x8a2a3c,inset:0x4a1630,glow:0xffe08a},
+ {top:0xeefaf6,lip:0xffffff,edge:0x3fa89c,trim:0x3f7f88,inset:0x1f4a5c,glow:0xd8fff0},
+ {top:0xffd070,lip:0xfff3c8,edge:0xe0503f,trim:0x7a2350,inset:0x3c1034,glow:0xffd05a},
+ {top:0xffd070,lip:0xfff3c8,edge:0xc92f4a,trim:0x8a2a3c,inset:0x4a1630,glow:0xffe08a}
+]];
+// Everything that is not ground: one small drawing each.
+const parts={
+ raft(D,q,f){
+   const w=q.r-q.l,x=(q.l+q.r)/2,y=-q.y+2*sin(time*2+q.i);
+   if(s.stage===4){
+     // A lily pad with a lotus at one side.
+     D.cyl(x,y-5,0,w,10,112,0x2f9f6b);D.cyl(x,y-1,0,w-12,4,98,0x62d08c);for(let i=0;i<5;i++)D.box(x+w*.2*cos(i*1.26),y+1,34*sin(i*1.26),w*.36,1.5,2,0x2f9f6b,0,-i*1.26);
+     for(let i=0;i<7;i++)D.ball(q.l+18+10*cos(i*.9),y+12,34+10*sin(i*.9),12,24,9,i%2?0xff8fc0:0xffc4de,.3*sin(i*.9),0,-.45*cos(i*.9));D.ball(q.l+18,y+13,34,10,10,10,0xffd34d);return;
+   }
+   // A longtail boat: high at the bow, a ribbon for luck, an engine on a pole.
+   const c=[0x1fa08e,0xe0553e,0x2f7fb8,0xe0a02c][q.i%4];
+   D.box(x,y-5,0,w,10,92,0xd99a56);for(let i=-1;i<=1;i++)D.box(x+i*w*.3,y-1,0,5,5,94,0x8a5b34);
+   D.box(x,y-17,0,w+10,18,100,c);D.box(x,y-11,51,w+14,6,4,0xffe08a);D.box(x,y-31,0,w-14,16,84,dim7(c,.7));
+   D.rod(q.r-4,y-16,0,q.r+44,y+26,0,20,c);D.rod(q.r+40,y+22,0,q.r+50,y+48,0,11,0x8a5b34);
+   for(let i=0;i<3;i++)D.ball(q.r+40-3*i,y+18-9*i,8,15,9,15,[0xff5a7a,0xffd34d,0xfff6e6][i],0,0,.4*sin(time*4+i));
+   D.rod(q.l+6,y-4,10,q.l-46,y-36,10,6,0x4b566f);D.box(q.l+8,y+6,10,24,18,22,0x3a3f5c);
+ },
+ ferry(D,q,f){
+   const w=q.r-q.l,x=(q.l+q.r)/2,y=-q.y+1.5*sin(time*2);
+   D.box(x,y-6,0,w,12,112,0xe6ab66);D.box(x,y-2,56,w,6,5,0xfff0c0);
+   for(let j=0;j<4;j++)D.box(x,y-26-j*24,0,w-14*j,24,116-8*j,[0x1f8f86,0xf6ead0,0xd9482f,0x6b1f33][j]);
+   for(let i=0;i<w/72-1;i++){D.cyl(q.l+50+i*72,y-38,60,36,9,36,0x2b2040,PI/2);D.cyl(q.l+50+i*72,y-38,64,20,6,20,0x8a93b0,PI/2)}
+   D.rod(q.r-8,y-10,0,q.r+48,y+34,0,24,0x1f8f86);garland7(D,q.r+44,y+30,8,1.3,.12*sin(time*2));
+   // Its canopy stands behind the deck, so it never hides a jump.
+   for(const u of [.2,.5,.8])D.cyl(q.l+w*u,y+64,-66,7,128,7,0xfff3d8);for(let i=0;i<8;i++)D.box(q.l+w*(.14+.09*i+.045),y+130,-66,w*.09,9,60,i%2?0xfff3d8:0xe8485a);
+   if(q.going&&q.l<q.ride)for(let i=0;i<8;i++){const u=(time*1.6+i/8)%1;D.ball(q.l-20-u*120,y-86-6*u,40*sin(i*3),52*(1-u),20*(1-u),30*(1-u),0xf2fffb)}
+ },
+ float(D,q,f){
+   const w=q.r-q.l,x=(q.l+q.r)/2,y=-q.y;
+   D.box(x,y-7,0,w,14,112,0xffd070);D.box(x,y-3,56,w,6,5,0xfff3c8);D.box(x,y-44,0,w-10,60,106,0xc92f4a);
+   swag7(D,q.l+8,q.r-8,y-18,60,34,17);for(let i=0;i<w/84;i++){const u=q.l+42+i*84;D.box(u,y-44,56,30,30,6,0xffc04a,0,0,PI/4);D.ball(u,y-44,61,15,15,6,i%2?0x1fa08e:0xfff3dc)}
+   for(let i=0;i<w/120;i++){D.cyl(q.l+60+i*120,y-86,44,48,16,48,0x2b2040,PI/2);D.cyl(q.l+60+i*120,y-86,54,30,6,30,0xffc04a,PI/2)}
+   for(const e of [-1,1]){D.cyl(x+e*(w/2-12),y+70,-60,12,140,12,0xffc04a);D.cone(x+e*(w/2-12),y+158,-60,30,60,30,0xffd98a)}
+   for(let i=0;i<w/40;i++)D.ball(q.l+20+i*40,y+6,-52,34,30+8*(i%3),26,[0xff8fb0,0xffc233,0xfff6e6][i%3]);
+ },
+ lift(D,q){
+   // A shipping container on a crane.
+   const w=q.r-q.l,x=(q.l+q.r)/2,y=-q.y,c=[0xd9482f,0x2f7fb8,0x3f9a6a][q.i%3];
+   D.box(x,y-3,0,w,6,112,0xb7c4d4);D.box(x,y-56,0,w-4,100,106,c);for(let i=0;i<w/24-1;i++)D.box(q.l+24+i*24,y-56,55,8,86,4,dim7(c,.76));
+   D.box(x,y-10,54,w,8,6,dim7(c,.7));D.box(x,y-104,54,w,8,6,dim7(c,.7));script7(D,x,y-54,60,1.1,0xfff6e6,q.i,4);
+   for(const e of [-1,1])D.rod(x+e*(w/2-6),y,-40,x,y+260,-60,5,0x2b2040);D.rod(x,y+260,-60,x,y+1500,-60,8,0x2b2040);D.box(x,y+262,-60,50,30,30,0xffc23a);
+ },
+ gondola(D,q){
+   const w=q.r-q.l,x=(q.l+q.r)/2,y=-q.y,c=[0xd8563f,0x2fa08f,0xe0a02c][q.i%3];
+   D.box(x,y-5,0,w,10,104,0xffe9b0);D.box(x,y-58,0,w-16,96,96,c);D.box(x,y-54,49,w-50,52,4,0x9fe6f0);for(let i=-1;i<=1;i++)D.box(x+i*w*.2,y-54,52,6,54,3,0xfff3dc);D.box(x,y-104,0,w-40,10,90,dim7(c,.7));
+   for(const e of [-1,1])D.rod(x+e*w*.3,y,-50,x,y+190,-70,7,0x4a3a4c);D.cyl(x,y+192,-70,34,12,34,0x4a3a4c,PI/2);
+   D.rod(x-900,y+150,-70,x+900,y+240,-70,5,0x4a3a4c);
+ },
+ girder(D,q){
+   const w=q.r-q.l,x=(q.l+q.r)/2,y=-q.y,c=0xe0553e;
+   D.box(x,y-5,0,w,10,104,0xd6e0ee);D.box(x,y-16,50,w,14,8,c);D.box(x,y-62,50,w,12,8,c);const n=Math.round(w/52),d=w/n;
+   for(let i=0;i<n;i++)D.rod(q.l+i*d,y-(i%2?20:58),50,q.l+(i+1)*d,y-(i%2?58:20),50,8,dim7(c,.85));
+   for(const e of [-1,1])D.rod(x+e*(w/2-8),y,-46,x+e*(w/2-8),y+1400,-46,5,0x2b2040);
+ },
+ flip(D,q){
+   // On: a lit neon block. Off: only its outline, waiting for the next jump.
+   const on=there(s,q),w=q.r-q.l,x=(q.l+q.r)/2,y=-q.y,c=q.flip?0x35c8ff:0xff4f8a,pop=on?1:.9;
+   if(on){D.box(x,y-14,0,w,28,96,dim7(c,.55));D.box(x,y-4,0,w-4,9,98,c);D.box(x,y-15,49,w-10,14,3,0xffffff);D.box(x,y-15,51,w-16,9,3,c)}
+   else for(const [a,b,u,v] of [[0,-3,w,4],[0,-26,w,4],[-w/2+2,-14,4,26],[w/2-2,-14,4,26]])D.box(x+a,y+b,40,u*pop,v,4,dim7(c,.75));
+   for(let i=0;i<Math.floor(w/44);i++)D.box(q.l+28+i*44,y-15,on?53:42,q.flip?16:7,q.flip?5:12,3,on?0xffffff:dim7(c,.6));
+ },
+ naga(D,q){
+   // One drawing for the whole animal, from its first piece.
+   if(!q.first)return;
+   const all=s.solids.slice(q.i,q.i+q.n),t=time;
+   for(const [i,p] of all.entries()){
+     const n=all[i+1]||p,x=(p.l+p.r)/2,u=(i+.5)/q.n,d=p.r-p.l;if(!D.near(x,80))continue;
+     const a=Math.atan2(-(n.y-p.y),d),r=Math.min(1,.45+u*6,.6+(1-u)*5);
+     D.push(x,-p.y,0,0,0,a);D.cyl(0,-40*r,0,76*r,d+5,96*r,i%2?0x149a78:0x1fb58c,0,0,PI/2);D.box(0,-3,0,d+4,7,70*r,i%2?0xffd24a:0xffe58a);D.ball(0,-62*r,0,d+12,36*r,84*r,0xffe9b8);
+     D.ball(0,-32*r,47*r,d*.95,30*r,9,i%2?0x7fe0b0:0xffc233);D.pop();
+     if(i%7===3)D.rod(x,-p.y-60*r,-10,x,-p.y-900,-10,10,0xc98a3a);
+   }
+   const p=all.at(-1),hx=p.r+10,hy=-p.y-6+5*sin(t*3);if(!D.near(hx,260))return;
+   D.push(hx+34,hy+6,-120,0,0,.08*sin(t*3-.6),1.25);
+   D.ball(0,0,0,92,76,82,0x1fb58c);D.ball(46,-8,0,88,38,56,0x2fc79a);D.ball(44,-30-7*sin(t*5),0,76,17,48,0x149a78);D.box(46,-21,0,72,9,44,0xc92f4a);D.ball(84,4,0,22,24,30,0xffc233);
+   D.ball(22,20,30,33,30,18,0xffffff);D.ball(31,20,35,14,17,9,0x291b37);D.ball(18,38,29,46,10,14,0xffc233,0,0,.25);
+   for(const e of [56,74])D.cone(e,-21,20,8,16,7,0xffffff,PI);
+   for(let i=0;i<5;i++)D.cone(14-i*13,68+[30,14,4,-6,-14][i],0,32-i*3,[118,92,72,54,38][i],16,i%2?0xe8485a:0xffc233,0,0,.18+.22*i);
+   D.pop();
+ },
+ rocket(D,q){
+   const x=(q.l+q.r)/2,y=-q.y,a=q.hit===undefined?9:s.age-q.hit,lit=a<.9,up=lit?1700*a*a:0;
+   D.box(x,y-30,0,78,14,84,0x7a3a34);for(const e of [-1,1])D.rod(x+e*30,y-34,20,x+e*16,y-4,10,8,0x7a3a34);
+   if(up>900)return;
+   for(const e of [-1,0,1]){D.cyl(x+e*22,y-18+up,0,20,38,20,[0xe8325a,0xffc233,0x2fa0c8][e+1]);D.cone(x+e*22,y+10+up,0,24,22,24,0xfff3dc);D.box(x+e*22,y-16+up,10,21,6,3,0xfff3dc);
+     if(lit)D.cone(x+e*22,y-54+up,0,18,40+14*sin(time*50+e),18,0xffb02e,PI);else D.ball(x+e*22,y-40,0,7+4*sin(time*20+e),8,7,0xffe36a)}
+   for(let i=0;i<2;i++)for(const e of [-1,1])D.box(x+e*13,y+44+i*16+5*sin(time*6)+up,0,30,7,4,0xffe36a,0,0,-e*.6);
+ },
+ signal(D,q,f){
+   // Hung from the wires: something to stay under.
+   const w=q.r-q.l,x=(q.l+q.r)/2,h=q.b-q.y,y=-q.y-h/2;
+   D.box(x,y,0,w,h,96,0x2b3358);D.box(x,y,2,w-12,h-12,96,0x3c4678);for(let i=0;i<3;i++)D.cyl(x,y+h*.28-i*h*.28,52,w*.42,8,w*.42,i===Math.floor(time*2)%3?[0xff5a4a,0xffc23a,0x43e08f][i]:0x1a2044,PI/2);
+   for(let i=0;i<6;i++)D.box(q.l+w*(i+.5)/6,-q.b+5,49,w/7,10,4,i%2?0x2b2040:0xffc23a);D.rod(x,-q.y,0,x,-q.y+1200,0,12,0x2b3358);
+ },
+ roof(D,q,f){
+   // The tunnel above the tunnel.
+   const w=q.r-q.l,x=(q.l+q.r)/2,h=Math.min(q.b-q.y,H*1.2),low=-q.b;
+   D.box(x,low+h/2,0,w,h,104,f.trim);D.box(x,low+5,0,w+4,10,108,f.edge);D.box(x,low+20,53,w,12,4,dim7(f.edge,.6));
+   const n=Math.max(1,Math.round(w/150)),d=w/n;for(let i=0;i<n;i++){const u=q.l+d*(i+.5);if(!D.near(u,d))continue;for(let r=0;r<h/110-1;r++)D.box(u+(r%2?30:-30),low+88+r*110,53,d*.62,70,3,dim7(f.trim,1.16+.1*((i+r)%2)));D.box(u,low-4,30,54,7,16,0xfffbe0)}
+ },
+ gantry(D,q,f){
+   const w=q.r-q.l,x=(q.l+q.r)/2,y=-q.y;
+   D.box(x,y-5,0,w,10,100,f.top);D.box(x,y-2,50,w,5,5,f.lip);D.box(x,y-17,48,w,14,6,f.edge);const n=Math.max(1,Math.round(w/48)),d=w/n;
+   for(let i=0;i<n;i++)D.rod(q.l+i*d,y-(i%2?24:50),40,q.l+(i+1)*d,y-(i%2?50:24),40,7,f.trim);D.box(x,y-52,40,w,8,8,f.trim);
+   for(const e of [q.l+12,q.r-12])D.rod(e,y-20,-40,e,y-1000,-46,14,f.trim);
+ }
+};
+// Zip lines, from pole to pole, with a trolley while they are in use.
+function wires(D){
+ for(const z of s.zips)if(z.x1>viewX-160&&z.x0<viewX+W+160){
+   const n=Math.ceil((z.x1-z.x0)/70);for(let i=0;i<n;i++){const a=mix(z.x0,z.x1,i/n),b=mix(z.x0,z.x1,(i+1)/n);if(D.near(a,90))D.rod(a,-wire(z,a),0,b,-wire(z,b),0,6,0xffe9b0)}
+   for(const [x,y,e] of [[z.x0,z.y0,-1],[z.x1,z.y1,1]]){D.rod(x,-y+10,-20,x,-y-2400,-60,14,0x7a4a30);D.ball(x,-y+12,0,26,26,26,0xff4a3c);for(let i=0;i<3;i++)D.box(x+e*(16+i*15),-y+16+4*sin(time*5-i),0,15,22-i*5,3,i%2?0xffc53a:0xff4a3c)}
+   if(s.zip===z){const y=-wire(z,s.x);D.ball(s.x,y,0,18,18,15,0x4b566f);D.rod(s.x,y,0,s.x+2,y-12,0,6,0x2b2040);D.rod(s.x-14,y-13,0,s.x+16,y-13,0,7,0xff4a3c)}
+ }
+}
+// Water stands in front of whatever is in it, up to its own level.
+function water(D,colors){
+ const c=colors[2],tone=k=>Math.round(c.r*255*k)*65536+Math.round(c.g*255*k)*256+Math.round(c.b*255*k),t=reduced?0:time;
+ for(const p of s.pools){
+   const a=Math.max(p.l,viewX-200),b=Math.min(p.r,viewX+W+200);if(b<=a)continue;
+   const x=(a+b)/2,y=-p.y,w=b-a,deep=H*1.3;
+   D.box(x,y-deep/2-20,-70,w,deep,280,tone(.82));D.box(x,y-10,-70,w,20,284,tone(1.02));
+   for(let i=0;i<Math.ceil(w/90);i++){const u=a+((i*97.3+t*36*(i%2?1:-1))%w+w)%w;D.ball(u,y-24-i*53%150,74,44+22*sin(i*5+t),6,6,i%3?tone(1.25):0xc8fff4)}
+   for(let i=0;i<w/64+1;i++){const u=Math.floor(a/64)*64+i*64;if(u>p.l&&u<p.r)D.ball(u,y+1+3*sin(t*3+i*1.3+Math.floor(a/64)*1.3),66,66,11,14,0xe4fff8)}
+ }
+}
 function course(D){
- const seen=(a,b)=>b>viewX-120&&a<viewX+W+120,ink=0x2b2040,deep=104;
+ const seen=(a,b)=>b>viewX-120&&a<viewX+W+120,ink=0x2b2040,deep=104,ground=[];
  for(const q of s.solids){
-   if(!seen(q.l,q.r))continue;
+   if(!seen(q.l,q.first?q.l+q.span:q.r))continue;
    // Fronts run down past the bottom of the screen, however high the roof is.
    const reach=Math.max(300,H*1.05,cameraY+H-Y+90-q.y);
-   const f=faces[actAt((q.l+Math.min(q.r,q.l+400))/2)],y=-q.y,w=q.r-q.l,x=(q.l+q.r)/2;
+   if(parts[q.kind]){parts[q.kind](D,q,faces[s.stage][actAt((q.l+q.r)/2)],reach);continue}
+   // Everywhere but the market the ground is a boat, a train, a temple...
+   if(q.kind==='shop'&&s.stage){ground.push({l:q.l,r:q.r,y:q.y,i:q.i,kind:q.i%3,act:actAt(q.l+Math.min(200,(q.r-q.l)/2))});
+     // Tall ones need more wall than the art comes with.
+     const skin=scenes[s.stage][ground.at(-1).act].skin,wall={containers:0x26384c,moss:0x5b706c,cloister:0x7a3029,palace:0xc9b48e,marble:0x9fc4c4,express:0x1b2340,freight:0x1a2038}[skin];
+     if(wall&&reach>850)D.box((q.l+q.r)/2,-q.y-800-(reach-800)/2,-3,q.r-q.l,reach-800,132,wall);continue}
+   const f=faces[s.stage][actAt((q.l+Math.min(q.r,q.l+400))/2)],y=-q.y,w=q.r-q.l,x=(q.l+q.r)/2;
    if(q.kind==='shelf'){
      // A cloth awning: soft from below, solid from above.
      const n=Math.max(2,Math.round(w/40)),d=w/n;
@@ -130,7 +288,7 @@ function course(D){
    const tower=q.kind==='tower',foot=tower?q.b-q.y:reach,z=deep/2;
    D.box(x,y-foot/2,0,w,foot,deep,f.trim);
    if(tower){
-     D.box(x,y-foot/2,3,w-14,foot-14,deep,f.wall[0]);
+     D.box(x,y-foot/2,3,w-14,foot-14,deep,f.wall?.[0]??dim7(f.trim,1.35));
      for(let i=0;i<foot/110-1;i++){D.box(x,y-70-i*110,z+4,w-40,54,5,f.inset);script7(D,x,y-72-i*110,z+8,.8,f.glow,i+q.i,Math.max(2,Math.round(w/44)))}
      D.box(x,y-foot+5,0,w+8,12,deep+8,f.edge);
    }else{
@@ -154,6 +312,8 @@ function course(D){
    for(let i=0;i<n;i++){const u=q.l+d*(i+.5);if(seen(u-d,u+d))D.box(u,y-7,0,d+.4,14,deep+6,i%2?f.top:dim7(f.top,.95))}
    D.box(x,y-22,2,w+2,15,deep+6,f.edge);D.box(x,y-2.2,z+4,w,5,5,f.lip);
  }
+ if(ground.length){s.roofs=ground;platforms7(D);s.roofs=[]}
+ wires(D);
 }
 function pickups(D){
  const t=reduced?0:time;
@@ -174,6 +334,16 @@ function pickups(D){
 // The bell at the end hangs from a tall frame. The higher the bird meets the
 // rope, the more it pays, so the last bounce is worth holding.
 function steamy(D,t){
+ if(s.stage){
+   // Wind through leaves, tunnel fans, or a fountain: streaks that all go up.
+   const c=[0,0xe4fff8,0xf4fffb,0x9fe8ff,0xd8fff4][s.stage],d=[0,0x8fd8f0,0x8bd35f,0x5fa8ff,0xff9fcb][s.stage];
+   for(const q of s.steams)if(D.near((q.l+q.r)/2,q.r-q.l+80)){
+     const w=q.r-q.l,lo=-q.foot,h=q.foot-q.top;
+     for(let i=0;i<30;i++){const u=(t*(.6+.16*sin(i*7))+i*.381)%1,k=sin(PI*u),x=q.l+(i*.618%1)*w+12*sin(u*7+i),y=lo+u*(h+40);D.rod(x,y,-30-20*(i%3),x+5*sin(u*9),y+70*k+10,-30-20*(i%3),6*k+.8,i%3?c:d);if(i%4===0)D.ball(x+18,y,-12,17,s.stage===2?6:15,10,d,t*3+i,0,t*4+i)}
+     for(const x of [q.l+24,q.r-24])for(let i=0;i<2;i++){const u=(t*.7+i*.5)%1;for(const e of [-1,1])D.box(x+e*12,lo+h*.25+u*h*.75,-6,30*sin(PI*u)+2,8,5,0xffffff,0,0,-e*.62)}
+   }
+   return;
+ }
  for(const q of s.steams)if(D.near((q.l+q.r)/2,q.r-q.l+80)){
    const x=(q.l+q.r)/2,w=q.r-q.l,lo=-q.foot,h=q.foot-q.top;
    // A noodle pot the size of a boat, simmering far below.
@@ -227,7 +397,7 @@ function overlay(D){
 }
 function draw(){
  const D=world7,colors=D.begin();backdrop(D,colors);
- D.course();course(D);
+ D.course();course(D);water(D,colors);
  D.layer?.(2);const p=groundBelow();if(p&&!s.ground)D.shadow(s.x,-p.y,0,Math.max(40,86-(p.y-s.y)*.12),46);
  steamy(D,reduced?0:time);
  D.layer?.(3);pickups(D);

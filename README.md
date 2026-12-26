@@ -53,17 +53,17 @@ The game never explains itself during a run. "How to play" on the title lists ev
 
 ## The flat run (prototype)
 
-`python3 build.py` also writes `dist/run.html`, a one-stage rebuild on a flat, side-on plane. It shares the art in `src/` and nothing else.
+`python3 build.py` also writes `dist/run.html`, a rebuild on a flat, side-on plane with five levels. It shares the art in `src/` and nothing else.
 
 | Change | Source |
 | --- | --- |
-| Jump, glide, flap, auto-hop, bounce and wall kick | `run/sim.js` |
-| Awnings, planks, tuk-tuks, steam, lucky crates and flags | `run/sim.js` for the rules, `run/view.js` for the looks |
-| The stage, laid out by hand in tiles, with the ideal run the coins follow | `run/stage.js` in `hats()` |
+| Jump, glide, flap, auto-hop, bounce, wall kick, and the rules of everything the bird touches | `run/sim.js` |
+| The parts a level can be made of | `run/stage.js` in `lay()` |
+| The levels, laid out by hand in tiles, with the ideal run the coins follow | `run/levels/1.js` to `5.js` |
 | Camera and drawing | `run/view.js` |
-| Input, clock, sounds and screens | `run/play.js`, `run/page.html` and `run/page.css` |
+| Input, clock, sounds, level picker and saved eggs | `run/play.js`, `run/page.html` and `run/page.css` |
 
-`tests/flat.js` plays the ideal run, checks that every press has room for error, sends a clumsy player through all four districts, and mashes at random to look for dead ends.
+`node tests/flat.js` plays the ideal run of every level, checks that every press has room for error and that the bird stays on screen both ways up, and sends clumsy players through to look for dead ends and unfair spots. Add a number to test one level: `node tests/flat.js 3`.
 
 ## Where to edit
 

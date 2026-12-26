@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bangkok Chicken · Flat run</title>
-<meta name="claude:search" content="A one-button side-scrolling platformer, in the spirit of an auto-runner. The chicken runs by itself across Bangkok rooftops; tap to jump, hold to go higher and glide, tap in midair to flap, bounce off chefs' hats, ride tuk-tuk roofs and steam, kick up walls and ring the bell at the end. One hand-built stage of about a minute, bright 3D toy characters on a flat 2D plane.">
+<meta name="claude:search" content="A one-button side-scrolling platformer, in the spirit of an auto-runner. The chicken runs by itself across Bangkok rooftops; tap to jump, hold to go higher and glide, tap in midair to flap, bounce off chefs' hats, ride tuk-tuk roofs and steam, kick up walls and ring the bell at the end. Five hand-built levels of about a minute each, from a market to a palace, bright 3D toy characters on a flat 2D plane.">
 <meta name="theme-color" content="#11cfd0">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cellipse cx='23' cy='27' rx='19' ry='17' fill='white' stroke='%23252424' stroke-width='3'/%3E%3Cpath d='M12 12 Q9 -1 20 6 Q25 -4 29 7 Q41 3 32 14 Z' fill='%23ff5037' stroke='%23252424' stroke-width='2'/%3E%3Ccircle cx='29' cy='22' r='3'/%3E%3Cpath d='M35 25 L47 29 L35 34 Z' fill='%23ffba16' stroke='%23252424' stroke-width='2'/%3E%3C/svg%3E">
 <style>
@@ -104,12 +104,13 @@ h1:after{left:auto;right:-.49em;transform:scaleX(-1) rotate(10deg);top:10%}
  <button id="pause" aria-label="Pause" title="Pause (P)" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path class="stop" d="M5 3H10V21H5ZM14 3H19V21H14Z"/><path class="play" d="M5 2L22 12L5 22Z"/></svg></button>
  </div>
 </header>
-<div id="title"><h1><span>Bangkok</span> <em>Chicken</em></h1></div>
-<div id="runUI" hidden><div id="track"><div id="progress"></div></div></div>
+<div id="title"><h1><span>Bangkok</span> <em>Chicken</em></h1><div id="strap"><span id="name"></span></div></div>
+<div id="runUI" hidden><span id="stage"></span><div id="track"><div id="progress"></div></div></div>
 <div id="bottom">
  <button id="action"><svg viewBox="0 0 24 24"><path d="M5 2L22 12L5 22Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round" stroke-width="3"/></svg><span>Play</span></button>
+ <div id="levels" role="group" aria-label="Choose a level"></div>
 </div>
-<div id="card" hidden><div class="paper"><h2 id="result"></h2><p id="stats"></p><button id="again">Again</button></div></div>
+<div id="card" hidden><div class="paper"><h2 id="result"></h2><p id="stats"></p><button id="again">Again</button><button id="menu">Levels</button></div></div>
 </main>
 <script>
 /*ENGINE*/
