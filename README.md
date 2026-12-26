@@ -53,13 +53,14 @@ The game never explains itself during a run. "How to play" on the title lists ev
 
 ## The flat run (prototype)
 
-`python3 build.py` also writes `dist/run.html`, a rebuild on a flat, side-on plane with five levels. It shares the art in `src/` and nothing else.
+`python3 build.py` also writes `dist/run.html`, a rebuild on a flat, side-on plane with ten levels. It shares the art in `src/` and nothing else.
 
 | Change | Source |
 | --- | --- |
 | Jump, glide, flap, auto-hop, bounce, wall kick, and the rules of everything the bird touches | `run/sim.js` |
 | The parts a level can be made of | `run/stage.js` in `lay()` |
-| The levels, laid out by hand in tiles, with the ideal run the coins follow | `run/levels/1.js` to `5.js` |
+| The levels, laid out by hand in tiles, with the ideal run the coins follow | `run/levels/1.js` to `10.js` |
+| Looks, toys, backdrops and weather of levels six to ten | `run/places.js` |
 | Camera and drawing | `run/view.js` |
 | Input, clock, sounds, level picker and saved eggs | `run/play.js`, `run/page.html` and `run/page.css` |
 

@@ -312,6 +312,8 @@ function scenery7(D,kit){
  const palms=()=>row(-543,667,-176,188,(x,i,z)=>palm(x,base,z,.94+hash(i)*.44,i));
  const boats=()=>{row(-408,820,-t*92+634,321,(x,i,z)=>longtail(x,base,z,i))};
  starfield(s.stage===0?within(3):s.stage===2?within(3):s.stage===4?within(1):0);
+ // The flat run goes further, to places of its own.
+ if(s.stage>4)return places7(D,{...kit,strings,bush,temples,palms,shophouses,tents,karsts,crowd,hall,mount,starfield});
  return [
    [()=>{skyline();temples();houses();palms();parasols()},()=>{skyline();shophouses();row(-600,2100,1050,520,(x,i,z)=>giantSwing7(D,x,base,z,.92,t));row(-440,520,t*46,200,(x,i,z)=>tuktuk7(D,x,base,z,1.05,[0x2f7fb8,0x2fa06a,0xe0a02c][mod(i,3)],i,t));strings(-380,300,[0xfff1c0,0xffd35a,0xff9ac0,0x8af0e0])},mount,()=>{skyline();temples();shophouses();tents()}],
    [()=>{skyline();temples();houses();palms();boats();row(-353,300,55,124,(x,i,z)=>{D.push(x,base+4*sin(t*2+i),z,0,.2*sin(i));D.box(0,10,0,170,26,54,0x7a4436);D.box(0,24,0,180,6,60,gold);for(let j=0;j<5;j++)D.ball(j*28-56,36,0,30,28,32,[0xf59a2e,0x8ccf4a,0xe9505c,0xf7d84a][mod(i+j,4)]);D.pop()})},stiltHouses,docks,estuary],

@@ -35,7 +35,7 @@ function prepare(from=null){
  particles=[];labels=[];tossed=[];shake=ended=owed=0;paused=false;lens.at=undefined;
  $('card').hidden=true;$('title').hidden=$('bottom').hidden=!!from;$('runUI').hidden=!from;$('pause').setAttribute('aria-pressed','false');$('name').textContent=levels[now].name;$('stage').textContent=(now+1)+'  '+levels[now].name;picker();hud();measure();
 }
-// Five doors. All of them open, each showing the eggs found so far.
+// Ten doors. All of them open, each showing the eggs found so far.
 function picker(){
  $('levels').innerHTML=levels.map((l,i)=>`<button data-n="${i}" aria-pressed="${i===now}" aria-label="Level ${i+1}, ${l.name}, ${count(done[i]?.eggs)} of 5 eggs"><b>${i+1}</b><i>${[0,1,2,3,4].map(e=>`<u class="${done[i]?.eggs>>e&1?'on':''}"></u>`).join('')}</i></button>`).join('');
 }
@@ -68,7 +68,14 @@ function effect(kind,b){
  else if(kind==='unzip')play('pop',.25,1.3);
  else if(kind==='flip')play('pop',.4,s.flip?1.9:1.5);
  else if(kind==='ride')play('launch',.3,.8);
- else if(kind==='guard'){play('hit',.8,.9);buzz(16);if(!reduced)shake=4;scatter(b.x,b.y-90,10,'star',1);label(b.x,b.y-150,(3-b.hp)+' / 3',SUN,38,.7)}
+ else if(kind==='jar'){play('pop',.5,.7);scatter(x,y-40,5,'spark',.6)}
+ else if(kind==='shot'){play('launch',.8,1.25);scatter(x,y-40,10,'spark',1.3);buzz(12);if(!reduced)shake=3}
+ else if(kind==='kicker'){play('launch',.5,1.5);ring(x,y,6,90)}
+ else if(kind==='jelly'){play('bounce',.75,scale[Math.min(s.combo,8)-1]);scatter(b.x,b.y-40,6,'star',.8);if(s.combo>1)label(b.x,b.y-86,'×'+s.combo,s.combo>4?SUN:CREAM,24+Math.min(s.combo,8)*2,.5);hud()}
+ else if(kind==='slam'){play('hit',.6,.5);if(!reduced)shake=5;ring((b.l+b.r)/2,b.y+10,8,110)}
+ else if(kind==='jet')play('launch',.16,2);
+ else if(kind==='flare')play('pop',.14,.5);
+ else if(kind==='guard'){play('hit',.8,.9);buzz(16);if(!reduced)shake=4;scatter(b.x,b.y-90,10,'star',1);label(b.x,b.y-150,(b.hp0-b.hp)+' / '+b.hp0,SUN,38,.7)}
  else if(kind==='creak')play('pop',.16,.6);
  else if(kind==='flag'){kept={x:b.x,y:b.y,coins:s.coins,found:s.found};play('spice',.8,1.2);label(b.x+50,b.y-190,'CHECKPOINT',CREAM,32,.9);hud()}
  else if(kind==='flap'){play('launch',.2,1.5);scatter(x-10,y-20,5,'feather',.5)}

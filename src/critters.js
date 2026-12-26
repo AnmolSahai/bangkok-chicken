@@ -121,5 +121,5 @@ function critter7(D,e,dead=false){
    for(let i=0;i<3;i++)D.cyl(4,44+i*13,0,31-i*8,4,31-i*8,i%2?0x2fa0c8:0xb87a3a);
    D.ball(4,97,0,10,10,10,0xffc233);
    D.pop();
- }
+ }else extras7[e.type]?.(D,e,dead);
 }

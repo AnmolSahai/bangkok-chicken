@@ -52,7 +52,7 @@ function backdrop(D,colors){
    for(let k=-1;k<=1;k++)D.ball(k*127,17+sin(k*2.5+j)*22,0,222,123+66*cos(k*1.1),156,0xfff9ee);
    D.pop();
  }
- diorama7(D);weather7(D);
+ diorama7(D);weather7(D);air7(D);
 }
 // ---- The course ----
 // Bright on top, quiet below: the top edge is the only line that matters.
@@ -90,6 +90,11 @@ const parts={
      // A lily pad with a lotus at one side.
      D.cyl(x,y-5,0,w,10,112,0x2f9f6b);D.cyl(x,y-1,0,w-12,4,98,0x62d08c);for(let i=0;i<5;i++)D.box(x+w*.2*cos(i*1.26),y+1,34*sin(i*1.26),w*.36,1.5,2,0x2f9f6b,0,-i*1.26);
      for(let i=0;i<7;i++)D.ball(q.l+18+10*cos(i*.9),y+12,34+10*sin(i*.9),12,24,9,i%2?0xff8fc0:0xffc4de,.3*sin(i*.9),0,-.45*cos(i*.9));D.ball(q.l+18,y+13,34,10,10,10,0xffd34d);return;
+   }
+   if(s.stage===9){
+     // A stack of plates, afloat in the washing up.
+     for(let i=0;i<3;i++)D.cyl(x+5*sin(i*3+q.i),y-24+i*9,0,w*(.78+.11*i),8,96+8*i,[0xbfe4f4,0xffffff,0xf6fbff][i]);D.cyl(x,y-1,0,w*.7,3,78,[0x7fd0e8,0xff9a8a,0xffd070][q.i%3]);
+     for(let i=0;i<7;i++)D.ball(q.l+w*(i+.5)/7,y-38+3*sin(time*3+i),44,38,28,24,i%2?0xffffff:0xe0f6ff);return;
    }
    // A longtail boat: high at the bow, a ribbon for luck, an engine on a pole.
    const c=[0x1fa08e,0xe0553e,0x2f7fb8,0xe0a02c][q.i%4];
@@ -199,7 +204,7 @@ function wires(D){
 }
 // Water stands in front of whatever is in it, up to its own level.
 function water(D,colors){
- const c=colors[2],tone=k=>Math.round(c.r*255*k)*65536+Math.round(c.g*255*k)*256+Math.round(c.b*255*k),t=reduced?0:time;
+ const c=colors[2],part=(v,k)=>Math.min(255,Math.round(v*255*k)),tone=k=>part(c.r,k)*65536+part(c.g,k)*256+part(c.b,k),t=reduced?0:time;
  for(const p of s.pools){
    const a=Math.max(p.l,viewX-200),b=Math.min(p.r,viewX+W+200);if(b<=a)continue;
    const x=(a+b)/2,y=-p.y,w=b-a,deep=H*1.3;
@@ -216,7 +221,9 @@ function course(D){
    const reach=Math.max(300,H*1.05,cameraY+H-Y+90-q.y);
    if(parts[q.kind]){parts[q.kind](D,q,faces[s.stage][actAt((q.l+q.r)/2)],reach);continue}
    // Everywhere but the market the ground is a boat, a train, a temple...
-   if(q.kind==='shop'&&s.stage){ground.push({l:q.l,r:q.r,y:q.y,i:q.i,kind:q.i%3,act:actAt(q.l+Math.min(200,(q.r-q.l)/2))});
+   const here=scenes[s.stage][actAt(q.l+Math.min(200,(q.r-q.l)/2))];
+   if(q.kind==='shop'&&here.land){const f=faces[s.stage][scenes[s.stage].indexOf(here)];lands[here.land](D,q,f,reach);brim(D,q,f);continue}
+   if(q.kind==='shop'&&s.stage&&here.skin!=='shop'){ground.push({l:q.l,r:q.r,y:q.y,i:q.i,kind:q.i%3,act:actAt(q.l+Math.min(200,(q.r-q.l)/2))});
      // Tall ones need more wall than the art comes with.
      const skin=scenes[s.stage][ground.at(-1).act].skin,wall={containers:0x26384c,moss:0x5b706c,cloister:0x7a3029,palace:0xc9b48e,marble:0x9fc4c4,express:0x1b2340,freight:0x1a2038}[skin];
      if(wall&&reach>850)D.box((q.l+q.r)/2,-q.y-800-(reach-800)/2,-3,q.r-q.l,reach-800,132,wall);continue}
@@ -336,8 +343,8 @@ function pickups(D){
 function steamy(D,t){
  if(s.stage){
    // Wind through leaves, tunnel fans, or a fountain: streaks that all go up.
-   const c=[0,0xe4fff8,0xf4fffb,0x9fe8ff,0xd8fff4][s.stage],d=[0,0x8fd8f0,0x8bd35f,0x5fa8ff,0xff9fcb][s.stage];
-   for(const q of s.steams)if(D.near((q.l+q.r)/2,q.r-q.l+80)){
+   const c=[0,0xe4fff8,0xf4fffb,0x9fe8ff,0xd8fff4,0xe4fff8,0xe4fff8,0xe8e4ff,0xffffff,0xffffff][s.stage],d=[0,0x8fd8f0,0x8bd35f,0x5fa8ff,0xff9fcb,0x8fd8f0,0x7fe0e0,0x9a90e0,0x8fc4ff,0xffd0b0][s.stage];
+   for(const q of s.steams)if(!q.every&&D.near((q.l+q.r)/2,q.r-q.l+80)){
      const w=q.r-q.l,lo=-q.foot,h=q.foot-q.top;
      for(let i=0;i<30;i++){const u=(t*(.6+.16*sin(i*7))+i*.381)%1,k=sin(PI*u),x=q.l+(i*.618%1)*w+12*sin(u*7+i),y=lo+u*(h+40);D.rod(x,y,-30-20*(i%3),x+5*sin(u*9),y+70*k+10,-30-20*(i%3),6*k+.8,i%3?c:d);if(i%4===0)D.ball(x+18,y,-12,17,s.stage===2?6:15,10,d,t*3+i,0,t*4+i)}
      for(const x of [q.l+24,q.r-24])for(let i=0;i<2;i++){const u=(t*.7+i*.5)%1;for(const e of [-1,1])D.box(x+e*12,lo+h*.25+u*h*.75,-6,30*sin(PI*u)+2,8,5,0xffffff,0,0,-e*.62)}
@@ -355,6 +362,10 @@ function steamy(D,t){
    }
    for(let i=0;i<3;i++){const u=(t*.9+i/3)%1,k=sin(PI*u);for(const e of [-1,1])D.box(x+e*13,lo+h*.3+u*h*.7,-8,34*k+2,9,5,0xffffff,0,0,-e*.62)}
  }
+}
+// The tough chef shows when he is about to go over the top.
+function omen(D){
+ for(const e of s.chefs)if(e.float&&!e.dead&&e.over&&(e.mode==='brace'||e.mode==='charge'))for(let i=0;i<2;i++)for(const q of [-1,1])D.box(e.x+q*17,-e.y+172+i*26+7*sin(time*14),20,42,12,7,0xffe36a,0,0,-q*.62);
 }
 function flagpole(D,t){
  for(const f of s.flags)if(D.near(f.x,120)){
@@ -401,7 +412,7 @@ function draw(){
  D.layer?.(2);const p=groundBelow();if(p&&!s.ground)D.shadow(s.x,-p.y,0,Math.max(40,86-(p.y-s.y)*.12),46);
  steamy(D,reduced?0:time);
  D.layer?.(3);pickups(D);
- D.layer?.(4);cast7(D);
+ D.layer?.(4);cast7(D);devices(D);omen(D);
  D.layer?.(5);sparks(D);
  D.end();overlay(D);
 }

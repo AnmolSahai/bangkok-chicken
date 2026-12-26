@@ -4,7 +4,8 @@
 #runUI{top:max(26px,env(safe-area-inset-top))}
 @media(max-height:550px){#eggs svg{width:18px;height:18px}}
 @media(max-aspect-ratio:1/1){#runUI{top:68px;left:auto;right:16px;transform:none;width:42vw}}
-#levels{display:flex;gap:9px;pointer-events:auto}
+#levels{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;pointer-events:auto}
+@media(max-width:760px) and (min-height:551px){#levels{max-width:350px}}
 #levels button{width:58px;height:54px;border-radius:15px;flex-direction:column;gap:4px;font:400 25px/1 Bangers,sans-serif}
 #levels button[aria-pressed=true]{background:#ffdb35;transform:translateY(-4px)}
 #levels i{display:flex;gap:2px}#levels u{width:6px;height:8px;border-radius:50%;background:#cdbfa6}#levels u.on{background:#ff5a3c}

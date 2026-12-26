@@ -2,9 +2,9 @@
 // `J` and `T` are the ideal run: where to press and how long to hold. The coins
 // are laid along it, and the tests play it.
 const levels=[];
-const level=(name,build)=>levels.push({name,build});
+const level=(name,build,look)=>levels.push({name,build,look});
 function lay(build){
- const solids=[],chefs=[],eggs=[],stops=[],acts=[],go=[],steams=[],zips=[],neon=[],pools=[],extra=[];
+ const solids=[],chefs=[],eggs=[],stops=[],acts=[],go=[],steams=[],zips=[],neon=[],pools=[],jars=[],flames=[],extra=[];
  const U=n=>n*TILE;
  const solid=(l,r,h,foot,kind,more)=>{const q={l:U(l),r:U(r),y:-U(h),y0:-U(h),x0:U(l),b:foot===null?1e5:-U(foot),kind,home:0,i:solids.length,...more};q.x1=Math.max(q.r,q.ride||0);solids.push(q);return q};
  // Ground, with a safe place to come back to. `quay` is ground below the street.
@@ -60,10 +60,28 @@ function lay(build){
  // The head chef charging along the street, or fighting it out on a float.
  const charger=(x,h,v=120,wake=14)=>boss(x,h,{walk:v,lo:-1e9,hi:1e9,mode:'charge',wake:U(wake)});
  const float=(l,r,h,to)=>{const q=ride(l,r,h,to,'float');boss(r-1.5,h,{float:q,hp:3,wake:U(60)});return q};
- const kit={pool,charger,float,U,G,B,P,lucky,cloth,planks,tuk,steam,chef,walker,rider,spike,wok,post,egg,coins,J,T,act,raft,lift,ride,zip,red,blue,lights,naga,rocket,dog,monkey,croc,lantern,crow,lion,boss,solid};
+ const showdown=(l,r,h,to,hp=5)=>{const q=ride(l,r,h,to,'float');boss(r-1.5,h,{float:q,hp,tough:true,wake:U(60)});return q};
+ // ---- Second half of the game ----
+ // Floors that slope. A slide runs down, a ramp kicks the bird off its end.
+ const slide=(l,h,r,h2,kind='slide',more)=>solid(l,r,h,Math.min(h,h2)-.4,kind,{thin:true,y2:-U(h2),...more});
+ const ramp=(l,h,r,h2,kick=760)=>slide(l,h,r,h2,'ramp',{kick});
+ // Water that comes up on a beat and takes whatever is over it along.
+ const jet=(l,r,foot,top,every=2,on=1,lag=0,wake=14)=>steams.push({l:U(l),r:U(r),foot:-U(foot),top:-U(top),every,on,lag,wake:U(wake)});
+ const jar=(x,h,v=1150,wait=.55)=>jars.push({x:U(x),y:-U(h),v,wait,t:0,cool:0});
+ const swing=(l,r,h,len=9,amp=.45,beat=2.6,lag=0,kind='swing')=>solid(l,r,h,h-.4,kind,{thin:true,swing:{len:U(len),amp,beat},lag,wake:U(16)});
+ const blink=(l,r,h,beat=2,lag=0)=>solid(l,r,h,h-.6,'ghost',{thin:true,blink:beat,lag,wake:U(13)});
+ const belt=(l,r,h,v)=>solid(l,r,h,null,'belt',{belt:v});
+ // Falls out of the sky and stays. `wake`: how far off the bird is by then.
+ const slam=(l,r,h,foot,wake=9,kind='pillar')=>solid(l,r,h,foot,kind,{drop:U(16),wake:U(wake)});
+ const elevator=(l,r,h,up)=>solid(l,r,h,h-.4,'cabin',{thin:true,up:U(up)});
+ const glass=(l,n,h)=>{for(let i=0;i<n;i++)solid(l+i*2,l+i*2+1.94,h,h-.3,'glass',{thin:true,brittle:.31})};
+ const flame=(l,r,h,tall=2.4,every=1.8,on=.8,lag=0,wake=13)=>flames.push({l:U(l),r:U(r),y:-U(h),h:U(tall),every,on,lag,wake:U(wake)});
+ const jelly=(x,h,bob=0,beat=2)=>chef(x,h,{type:'jelly',h:44,w:32,size:1,spring:true,bob:U(bob),beat,p:{}});
+ const boulder=(x,h,wake=13,v=130)=>chef(x,h,{type:'boulder',h:84,w:30,size:1,walk:v,lo:-1e9,hi:1e9,wake:U(wake)});
+ const kit={showdown,slide,ramp,jet,jar,swing,blink,belt,slam,elevator,glass,flame,jelly,boulder,pool,charger,float,U,G,B,P,lucky,cloth,planks,tuk,steam,chef,walker,rider,spike,wok,post,egg,coins,J,T,act,raft,lift,ride,zip,red,blue,lights,naga,rocket,dog,monkey,croc,lantern,crow,lion,boss,solid};
  const s=build(kit);
  for(const [i,a] of acts.entries())a.r=acts[i+1]?.l??s.finish+2000;
- return {solids,chefs,eggs,stops,acts,go,steams,zips,neon,coinsList:extra.map(([x,y],i)=>({x,y,i})),...s,roofs:[],
+ return {solids,chefs,eggs,stops,acts,go,steams,zips,neon,jars,flames,coinsList:extra.map(([x,y],i)=>({x,y,i})),...s,roofs:[],
    pools,
    // The lowest ground under a point. Over a gap, the lower of its two sides.
    floorAt(x){
@@ -85,7 +103,7 @@ function* ghost(s,emit=()=>{}){
    if(s.go[k]?.[0]==='wall'&&s.ground){const m=s.go.findIndex((g,i)=>i>k&&g[0]!=='wall');if(m>0&&s.x>s.go[m][0]-TILE*6)k=m}
    const next=s.go[k];
    if(off!==null&&s.age>=off){release(s);off=null}
-   if(next&&off===null&&(next[0]==='wall'?s.wall&&!s.ground&&s.wall.wait>.03:next[0]==='boss'?s.ground&&s.chefs.some(e=>e.float&&!e.dead&&e.mode==='charge'&&e.x-s.x<165):s.x>=next[0]&&next[0]>0&&(!next[2]||s.vy>0&&landing(s,.07)))){press(s,emit);off=s.age+next[1];k++}
+   if(next&&off===null&&(next[0]==='wall'?s.wall&&!s.ground&&s.wall.wait>.03:next[0]==='boss'?s.ground&&s.chefs.some(e=>e.float&&!e.dead&&e.mode==='charge'&&!e.over&&e.x-s.x<165&&e.x>s.x):s.x>=next[0]&&next[0]>0&&(!next[2]||s.vy>0&&landing(s,.07)))){press(s,emit);off=s.age+next[1];k++}
    if(s.state==='run')step(s,STEP,emit);else finishing(s,STEP);
    yield s;
  }
