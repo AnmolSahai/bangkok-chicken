@@ -60,15 +60,8 @@ The game never explains itself during a run. "How to play" on the title lists ev
 | Jump, glide, flap, auto-hop, bounce, wall kick, and the rules of everything the bird touches | `run/sim.js` |
 | The parts a level can be made of | `run/stage.js` in `lay()` |
 | The levels, laid out by hand in tiles, with the ideal run the coins follow | `run/levels/1.js` to `5.js` |
-| Camera, and what is drawn where | `run/view.js` |
-| Renderer: passes, quality levels, materials by colour | `run/gfx/render.js` |
-| Shaders: PBR surfaces, sky, bounce light, fog, water, particles, finish | `run/gfx/shaders.js` |
-| Sun height, haze and clouds of each district | `run/gfx/sky.js` in `skies` |
-| Weather particles | `run/gfx/air.js` |
-| Procedural palms, trees, bushes and street clutter | `run/gfx/nature.js` |
+| Camera and drawing | `run/view.js` |
 | Input, clock, sounds, level picker and saved eggs | `run/play.js`, `run/page.html` and `run/page.css` |
-
-The renderer is plain WebGL 2. Each frame draws a shadow map, a small atmosphere, the scene with physically based materials, one bounce of light gathered in screen space, fog walked through the shadow map, water that refracts and reflects the scene, particles, and bloom with a film curve. It has three quality levels. On Auto it lowers resolution and then effects when frames come late, and the pause card can fix a level by hand. Without WebGL 2 it falls back to the plain canvas painter in `src/fallback.js`.
 
 `node tests/flat.js` plays the ideal run of every level, checks that every press has room for error and that the bird stays on screen both ways up, and sends clumsy players through to look for dead ends and unfair spots. Add a number to test one level: `node tests/flat.js 3`.
 

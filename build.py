@@ -41,9 +41,8 @@ def font_face(name, weight):
 # The flat one-button prototype shares the art and nothing else.
 RUN_MODULES = (
     'run/sim', 'run/stage', 'run/levels/1', 'run/levels/2', 'run/levels/3', 'run/levels/4', 'run/levels/5',
-    'ink', 'audio', 'motion', 'fallback', 'scenery',
-    'run/gfx/sky', 'run/gfx/shaders', 'run/gfx/air', 'run/gfx/nature', 'run/gfx/render',
-    'thai', 'critters', 'cast', 'skins', 'platforms', 'diorama', 'run/view', 'run/play',
+    'ink', 'audio', 'motion', 'fallback', 'scenery', 'engine', 'thai', 'critters', 'cast', 'skins', 'platforms', 'diorama',
+    'run/view', 'run/play',
 )
 
 

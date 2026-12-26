@@ -323,9 +323,8 @@ function scenery7(D,kit){
 // Weather and air. Each district has its own, and they fade across.
 function weather7(D){
  const cx=viewX+W*.5,baseY=-cameraY,t=reduced?0:time,st=s.stage;
- // The full renderer has weather of its own.
- const flakes=(n,k,f)=>{if(D.fancy)return;for(let i=0;i<n*k;i++){const x=viewX-110+((i*171.7+viewX*.82+t*28)%(W+240)+W+240)%(W+240),u=(t*.122+i*.614)%1;f(x,baseY+(1-u)*(H+135)-115,-145-5*i,i)}};
- const glow=(n,k,c)=>{if(D.fancy)return;for(let i=0;i<n;i++){const x=viewX-60+((i*197.3-viewX*.2+40*sin(t*.7+i))%(W+120)+W+120)%(W+120),y=baseY-120+(i*113.7+36*sin(t+i*2))%(H*.8),r=(7+6*sin(t*2.6+i*2.1))*k;if(r>1)D.ball(x,y,-60-i*9,r,r,r,c)}};
+ const flakes=(n,k,f)=>{for(let i=0;i<n*k;i++){const x=viewX-110+((i*171.7+viewX*.82+t*28)%(W+240)+W+240)%(W+240),u=(t*.122+i*.614)%1;f(x,baseY+(1-u)*(H+135)-115,-145-5*i,i)}};
+ const glow=(n,k,c)=>{for(let i=0;i<n;i++){const x=viewX-60+((i*197.3-viewX*.2+40*sin(t*.7+i))%(W+120)+W+120)%(W+120),y=baseY-120+(i*113.7+36*sin(t+i*2))%(H*.8),r=(7+6*sin(t*2.6+i*2.1))*k;if(r>1)D.ball(x,y,-60-i*9,r,r,r,c)}};
  const act=k=>s.boss?k===3?1:0:within(k);
  let k;
  if(st===0&&(k=act(0))>.05){
@@ -338,7 +337,7 @@ function weather7(D){
  }
  if(st===1&&(k=act(1))>.05)glow(16,k,0xfff6a8);
  if(st===1&&(k=act(2))>.05){
-   for(let i=0;i<(D.fancy?0:145*k);i++){const x=viewX-150+(i*131.58+74012-t*181-cx*.24)%(W+300),y=baseY+(1-(t*1.9+i*.738)%1)*(H+260)-182;D.rod(x,y,-303,x-11,y-36,-303,2.5,0xb6edff)}
+   for(let i=0;i<145*k;i++){const x=viewX-150+(i*131.58+74012-t*181-cx*.24)%(W+300),y=baseY+(1-(t*1.9+i*.738)%1)*(H+260)-182;D.rod(x,y,-303,x-11,y-36,-303,2.5,0xb6edff)}
    // Lightning over the far cranes, never bright enough to hide the roofs.
    const q=(t*.21)%1;if(!reduced&&q<.035){const x=viewX+W*(.2+.6*((Math.floor(t*.21)*.618)%1));let a=x,b=baseY+H*1.05;for(let i=1;i<9;i++){const c=x+60*sin(i*5+Math.floor(t*.21)*3),d=baseY+H*(1.05-.1*i);D.rod(a,b,-1400,c,d,-1400,13-i,0xeaf6ff);a=c;b=d}}
  }
@@ -349,8 +348,8 @@ function weather7(D){
  if(st===2&&(k=act(0))>.05)flakes(34,k,(x,y,z,i)=>D.ball(x,y,z,14,4,6,i%2?0xffb490:0xe6df71,0,t,i+t*2.3));
  if(st===2&&(k=act(1))>.05)for(let i=0;i<14;i++){const f=(t*.2+i*.37)%1;D.ball(viewX+((i*211+viewX*.6)%(W+200)+W+200)%(W+200)-100,baseY-160+f*150,-190-i*9,170*k*(.5+f),46*k*(1-f),60,0xe4fff6)}
  if(st===2&&(k=act(2))>.05)flakes(26,k,(x,y,z,i)=>D.ball(x,y,z,16,5,9,i%2?0xff8a4a:0xffc15a,t+i,t,i+t*1.7));
- if(st===3&&(k=act(1))>.05)for(let i=0;i<(D.fancy?0:70*k);i++){const x=viewX-100+((i*157.3-t*60-cx*.2)%(W+200)+W+200)%(W+200),y=baseY+(1-(t*1.5+i*.618)%1)*(H+200)-150;D.rod(x,y,-260,x-3,y-30,-260,2,i%3?0x8fa8ff:0xff8fd8)}
- if(st===3&&!D.fancy&&(k=act(2))>.05)for(let i=0;i<16;i++){const x=viewX+((i*173-t*900)%(W+300)+W+300)%(W+300)-150;D.rod(x,baseY-130+i*71%H,-120,x+70*k,baseY-130+i*71%H,-120,2.6*k,0xffd98a)}
+ if(st===3&&(k=act(1))>.05)for(let i=0;i<70*k;i++){const x=viewX-100+((i*157.3-t*60-cx*.2)%(W+200)+W+200)%(W+200),y=baseY+(1-(t*1.5+i*.618)%1)*(H+200)-150;D.rod(x,y,-260,x-3,y-30,-260,2,i%3?0x8fa8ff:0xff8fd8)}
+ if(st===3&&(k=act(2))>.05)for(let i=0;i<16;i++){const x=viewX+((i*173-t*900)%(W+300)+W+300)%(W+300)-150;D.rod(x,baseY-130+i*71%H,-120,x+70*k,baseY-130+i*71%H,-120,2.6*k,0xffd98a)}
  if(st===4&&(k=act(1))>.05)glow(22,k,0xd8ffb0);
  if(st===4&&(k=act(2))>.05)flakes(54,k,(x,y,z,i)=>D.box(x,y,z,12,8,2,[0xffd24a,0xff5a7a,0x4fe0c8,0xffffff][i%4],t*3+i,t*2,i));
  if(st===4&&(k=Math.max(act(2),act(3)))>.05)for(let i=0;i<3;i++){
